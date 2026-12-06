@@ -9,6 +9,12 @@ const NOT_FILES = new Set(['xmlhttprequest', 'fetch', 'beacon']); // API calls a
 const FRAMES_PER_VIEW = 20;
 const ms = (value) => Math.round(value * 10) / 10;
 
+// When the page was last shown, on the performance clock. A hidden tab can report one long "frame" that spans all the
+// time it was hidden (12,214 ms on dev's hidden pane, Phase 1.34), so onFrames leaves out a frame that started before
+// this. 0: shown since the load, so every frame counts. Infinity: hidden now, so none does. startPageElements sets it,
+// never this line: api.js imports this file, and a read of `document` at load time broke three test suites.
+let shownAt = 0;
+
 // A file's address without its query: its path here, or its host and path on another origin.
 export function fileAddress(url) {
   try {
@@ -149,9 +155,11 @@ function frameScript(entry) {
 }
 
 // browser.long_frame, at most 20 a view. A frame belongs to the view open when it ended, so a route change's own
-// render counts for the new page. The view's total takes the frames before it was ready.
+// render counts for the new page. The view's total takes the frames before it was ready. A frame that started before
+// the page was last shown overlaps a hidden stretch, so it's neither logged nor counted.
 function onFrames(list) {
   for (const entry of list.getEntries()) {
+    if (entry.startTime < shownAt) continue;
     const owner = viewAt(entry.startTime + entry.duration);
     if (!owner) continue;
     if (!owner.done) owner.totals.framesMs += entry.duration;
@@ -179,8 +187,16 @@ function onQuery(event) {
   else if (event.type === 'updated' && event.action?.type === 'fetch') owner.totals.fetched += 1;
 }
 
-// Called by installUiLog. The observers read the buffered entries, so the first load's files and frames count.
+// Called by installUiLog. The observers read the buffered entries, so the first load's files and frames count, unless
+// the tab opened in the background: then no frame counts until the page is shown (see shownAt).
 export function startPageElements() {
+  shownAt = document.visibilityState === 'hidden' ? Infinity : 0;
+  document.addEventListener(
+    'visibilitychange',
+    safely(() => {
+      shownAt = document.visibilityState === 'hidden' ? Infinity : performance.now();
+    })
+  );
   queryClient.getQueryCache().subscribe(safely(onQuery));
   performance.setResourceTimingBufferSize?.(500); // W4: 250 by default
   new PerformanceObserver(safely(onFiles)).observe({ type: 'resource', buffered: true });

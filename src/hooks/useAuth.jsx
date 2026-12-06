@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import authService from '../services/authService';
 import api from '../services/api';
 import { resetTeacherSession, sessionGeneration } from '../services/queryCache.js';
+import { leaveSpaces } from '../services/spaces.js';
 
 const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
@@ -19,6 +20,7 @@ export const AuthProvider = ({ children }) => {
     // Rebuilds the signed-in user from the stored token; runs at start and when another tab signs in or out.
     const restore = async (initial = false) => {
       const generation = resetTeacherSession({ preserveDrafts: initial && Boolean(localStorage.getItem('authToken')) });
+      if (!localStorage.getItem('authToken')) leaveSpaces(); // signed out here or in another tab
       setUser(null);
       setIsAuthLoading(true);
       try {
@@ -84,6 +86,7 @@ export const AuthProvider = ({ children }) => {
   }, []);
   const logout = useCallback(() => {
     resetTeacherSession();
+    leaveSpaces(); // the tab's space goes and the organisation's name with it; only its id is kept for next time
     setUser(null);
     setIsAuthLoading(false);
     localStorage.removeItem('authToken');
@@ -97,9 +100,16 @@ export const AuthProvider = ({ children }) => {
     return data;
   }, []);
   const register = useCallback((payload) => authService.register(payload), []);
+  // Reads the account again, returning it: joining through an invite link gives a parent-only account teacher mode.
+  const refreshUser = useCallback(async () => {
+    const generation = sessionGeneration();
+    const current = await authService.getMe();
+    if (generation === sessionGeneration()) setUser(current);
+    return current;
+  }, []);
   const value = useMemo(
-    () => ({ user, isAuthenticated: !!user, isAuthLoading, login, logout, register, enableMode }),
-    [user, isAuthLoading, login, logout, register, enableMode]
+    () => ({ user, isAuthenticated: !!user, isAuthLoading, login, logout, register, enableMode, refreshUser }),
+    [user, isAuthLoading, login, logout, register, enableMode, refreshUser]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

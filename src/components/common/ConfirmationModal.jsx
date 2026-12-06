@@ -1,9 +1,9 @@
 // A reusable confirmation dialog with Cancel and a red confirm button, shown before deleting something.
-// Used on the class, assessment and AI tool history screens.
+// Used on the class, assessment, AI tool history and organisation screens.
 // Area: platform
 
 import React from 'react';
-import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material';
+import { Alert, Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, Button } from '@mui/material';
 
 /**
  * A generic, reusable modal for confirming a user action.
@@ -15,6 +15,9 @@ import { Dialog, DialogTitle, DialogContent, DialogContentText, DialogActions, B
  * @param {string} props.title - The title to display in the modal header.
  * @param {string} props.description - The descriptive text/question for the modal body.
  * @param {string} [props.cancelLabel] - The words on the button that keeps things as they are.
+ * @param {string} [props.busyLabel] - The words on the confirm button while it works.
+ * @param {string} [props.error] - A failure to show above the buttons.
+ * @param {boolean} [props.destructive] - False for a plain primary confirm button instead of the red one.
  */
 const ConfirmationModal = ({
   open,
@@ -25,6 +28,9 @@ const ConfirmationModal = ({
   busy = false,
   confirmLabel = 'Confirm',
   cancelLabel = 'Cancel',
+  busyLabel = 'Deleting…',
+  error = '',
+  destructive = true,
 }) => {
   return (
     <Dialog
@@ -36,14 +42,25 @@ const ConfirmationModal = ({
     >
       <DialogTitle id="confirmation-dialog-title">{title}</DialogTitle>
       <DialogContent>
-        <DialogContentText id="confirmation-dialog-description">{description}</DialogContentText>
+        {description ? <DialogContentText id="confirmation-dialog-description">{description}</DialogContentText> : null}
+        {error ? (
+          <Alert severity="error" sx={{ mt: description ? 2 : 0 }}>
+            {error}
+          </Alert>
+        ) : null}
       </DialogContent>
       <DialogActions>
         <Button data-mst="cancel" disabled={busy} onClick={onClose} variant="outlined">
           {cancelLabel}
         </Button>
-        <Button data-mst="confirm" disabled={busy} onClick={onConfirm} color="error" variant="contained">
-          {busy ? 'Deleting…' : confirmLabel}
+        <Button
+          data-mst="confirm"
+          disabled={busy}
+          onClick={onConfirm}
+          color={destructive ? 'error' : 'primary'}
+          variant="contained"
+        >
+          {busy ? busyLabel : confirmLabel}
         </Button>
       </DialogActions>
     </Dialog>

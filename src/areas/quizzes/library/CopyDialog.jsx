@@ -1,5 +1,5 @@
-// Make a copy (design.md §3.1, L10): the copy's name, selected, with "(copy)" added; "For which classes?", which opens
-// the class chooser and is optional; and what a copy takes. Mounted afresh for each quiz, so it starts from that quiz.
+// Make a copy (design.md §3.1, L10; §3.7): the copy's name, selected, with "(copy)" added; "For which classes?", which
+// opens the class chooser and is optional (a shared quiz starts with none); and what a copy takes. Mounted afresh per quiz.
 // Area: quizzes
 
 import { useState } from 'react';
@@ -20,6 +20,8 @@ import { useTeacherData } from '../../../hooks/useTeacherData';
 import ClassNames from '../shared/ClassNames';
 import { copyQuiz, setClasses } from './api';
 import { useRecentClasses } from './queries';
+import { copyStartClasses, isGone } from './sharing';
+import { copyToSpace } from './sharingApi';
 import { LIBRARY } from './words';
 
 const NAME_MAX = 200; // a quiz title's limit (models/quiz_model.py)
@@ -30,19 +32,23 @@ const namesOf = (audience, classes, groups) => [
   ...(groups || []).filter((item) => audience.tag_ids.includes(item.id)),
 ];
 
-// quiz: the library item to copy; onCopied(copyId) once the copy is made (and its classes set, if changed).
-export default function CopyDialog({ quiz, onClose, onCopied }) {
+// quiz: the library item to copy; onCopied(copyId) once the copy is made (and its classes set, if changed). shared: it's
+// a colleague's shared quiz, copied through the sharing route, and it starts with no classes, never the original's: those
+// are another teacher's. onGone(): the server says it isn't shared any more, so the list can read again.
+export default function CopyDialog({ quiz, shared = false, onClose, onCopied, onGone }) {
   const { showSnackbar } = useSnackbar();
   const allClasses = useTeacherData('classes').data;
   const allGroups = useTeacherData('tags').data?.tags;
   const [name, setName] = useState(() => LIBRARY.copyDefault(quiz.title).slice(0, NAME_MAX));
-  const [audience, setAudience] = useState(null); // the chooser's choice; null keeps the original's classes
+  const [audience, setAudience] = useState(null); // the chooser's choice; null keeps the original's classes, if it has any
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const [gone, setGone] = useState(false); // refused as not shared any more: a copy could only be refused again
   const recent = useRecentClasses(choosing);
-  const shown = audience ? namesOf(audience, allClasses, allGroups) : quiz.classes || [];
-  const value = audience || { class_ids: (quiz.classes || []).map((item) => item.id), tag_ids: [], mode: 'union' };
+  const kept = copyStartClasses(quiz, shared);
+  const shown = audience ? namesOf(audience, allClasses, allGroups) : kept;
+  const value = audience || { class_ids: kept.map((item) => item.id), tag_ids: [], mode: 'union' };
 
   const save = async (event) => {
     event.preventDefault();
@@ -51,9 +57,13 @@ export default function CopyDialog({ quiz, onClose, onCopied }) {
     setError('');
     let copy;
     try {
-      copy = await copyQuiz(quiz.id, name.trim());
+      copy = shared ? await copyToSpace(quiz.id, { name: name.trim() }) : await copyQuiz(quiz.id, name.trim());
     } catch (failure) {
       setError(failure.message);
+      if (shared && isGone(failure)) {
+        setGone(true);
+        onGone?.();
+      }
       setBusy(false);
       return;
     }
@@ -109,7 +119,7 @@ export default function CopyDialog({ quiz, onClose, onCopied }) {
           <Button disabled={busy} onClick={onClose}>
             {LIBRARY.cancel}
           </Button>
-          <Button type="submit" variant="contained" disabled={busy || !name.trim()}>
+          <Button type="submit" variant="contained" disabled={busy || gone || !name.trim()}>
             {busy ? LIBRARY.copying : LIBRARY.makeCopy}
           </Button>
         </DialogActions>

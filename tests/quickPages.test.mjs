@@ -89,7 +89,7 @@ test('the upload panel needs only answer sheets, with the paper and key as Optio
   const page = words(QuickUploadPanel, panel(none, false));
   assert.match(
     page,
-    /50 files · 100 pages · 50 MB total Question paper and answer key Optional If you have them, they make the marks more accurate\./
+    /Up to 50 files, 100 pages and 50 MB Question paper and answer key Optional If you have them, they make the marks more accurate\./
   );
   assert.match(page, /Add answer key Answer key or mark scheme · PDF or images/);
   assert.match(page, /No class · Grade automatically Optional/);
@@ -140,11 +140,29 @@ test('a held question shows its label, marks and reason, and Mark by hand opens 
   const html = results([heldQuestion(7, { markedByHand: 3 })]);
   assert.match(
     text(html),
-    /1 question wasn't marked 01\.7 · 1 mark — Figure 2 is missing from the question paper \(copyright notice\)\. Marked by hand for 3 of 30 students\. Mark by hand/
+    /1 question still needs marking 01\.7 · 1 mark — Figure 2 is missing from the question paper \(copyright notice\)\. Marked by hand for 3 of 30 students\. Mark by hand/
   );
   assert.match(html, /href="\/assessments\/job-1\/review\/student-7\?question=q7"/);
   assert.doesNotMatch(text(html), /Leave it out|Add the figure/);
   assert.equal(results([]), '');
+});
+
+// Phase 1.54, #138: the title says what was left until a hand mark is made, then what still needs marking.
+test('the held alert’s title keeps its words until a question has a hand mark, then says what still needs marking', () => {
+  const said = (held) => text(results(held));
+  assert.match(said([heldQuestion(7)]), /1 question wasn't marked 01\.7/);
+  assert.match(said([1, 2].map((n) => heldQuestion(n))), /2 questions weren't marked 01\.1/);
+  assert.match(said([heldQuestion(7, { markedByHand: 1 })]), /1 question still needs marking 01\.7/);
+  const mixed = said([heldQuestion(1), heldQuestion(2, { markedByHand: 2 })]);
+  assert.match(mixed, /2 questions still need marking 01\.1/);
+  assert.doesNotMatch(mixed, /weren't marked|wasn't marked/);
+});
+
+test('Mark by hand is an outlined button, and Show all stays a text button', () => {
+  const html = results([1, 2, 3, 4].map((n) => heldQuestion(n)));
+  assert.match(html, /<a [^>]*MuiButton-outlined[^>]*>Mark by hand/);
+  assert.doesNotMatch(html, /MuiButton-text[^>]*>Mark by hand/);
+  assert.match(html, /<button [^>]*MuiButton-text[^>]*>Show all 4 questions/);
 });
 
 test('more than 3 held questions show the first 3, then Show all', () => {
@@ -180,7 +198,7 @@ test('the read-only answer key tags who wrote each answer, shows a held reason a
   const html = markup(QuickSchemeReview, { config, held });
   assert.match(
     text(html),
-    /Question 1 Written by the AI .*Not marked: Figure 2 is missing from the question paper \(copyright notice\)\./
+    /Question 1 Written by the AI .*Not marked\. Figure 2 is missing from the question paper \(copyright notice\)\./
   );
   assert.doesNotMatch(text(html), /Edit question|Check the answer key Written/);
   const editorHtml = markup(QuickSchemeReview, { config, held: {}, changeQuestion() {} });
@@ -221,7 +239,7 @@ test('a mark 2 of the 3 markings gave says so, with the other marking behind "Wh
 test('a held answer says why it has no mark, once', () => {
   assert.match(
     words(HeldReason, { reason: 'The script describes a drawing instead of showing it.' }),
-    /^ ?Not marked: The script describes a drawing instead of showing it\. ?$/
+    /^ ?Not marked\. The script describes a drawing instead of showing it\. ?$/
   );
 });
 

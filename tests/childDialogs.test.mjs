@@ -25,19 +25,23 @@ const packages = {
   },
   'react-router-dom': { useNavigate: () => (to, options) => went.push([to, options]) },
 };
-// Stand-ins: the parent, the cache and the API client (both record what they're asked), the dialog address (`dialog`
-// is the open one; show and hide are recorded), MUI's icons and the CSS.
+// Stand-ins: the parent, the cache and the API client (both record what they're asked; `server.refuse` makes a request
+// fail), the dialog address (`dialog` is the open one; show, hide and open-by-name are recorded; `closed` is Back
+// having closed the dialog meanwhile), MUI's icons and the CSS.
 const standIns = {
   useAuth: "export const useAuth = () => ({ user: { id: 'parent-1' } });",
   queryCache:
     'export const sessionGeneration = () => 3;' +
     ' export const queryClient = { setQueryData: () => {}, invalidateQueries: async () => {} };',
   api:
-    'export const calls = []; const call = (method) => async (url, body) => (calls.push([method, url, body]), { data: {} });' +
+    'export const calls = []; export const server = { refuse: false };' +
+    ' const call = (method) => async (url, body) => {' +
+    ' calls.push([method, url, body]); if (server.refuse) throw new Error("Refused"); return { data: {} }; };' +
     " export default { get: call('get'), put: call('put'), patch: call('patch'), delete: call('delete') };",
   useDialogParam:
-    "export const address = { dialog: '', log: [] };" +
-    ' export const openAt = () => true; export const useLiveLocation = () => ({ current: {} });' +
+    "export const address = { dialog: '', closed: false, log: [] };" +
+    ' export const openAt = () => !address.closed; export const useLiveLocation = () => ({ current: {} });' +
+    ' export const useOpenDialog = () => (name, state, options) => address.log.push(["open", name, options]);' +
     ' export default (name) => [address.dialog === name, () => address.log.push(["show", name]),' +
     ' () => address.log.push(["hide", name])];',
   css: '',
@@ -45,7 +49,7 @@ const standIns = {
 const bundle = await build({
   stdin: {
     contents: `export { default } from './src/areas/family/child/ChildDialogs';
-export { calls } from './src/services/api';
+export { calls, server } from './src/services/api';
 export { address } from './src/areas/family/useDialogParam';`,
     resolveDir: process.cwd(),
   },
@@ -79,15 +83,17 @@ new Function('require', 'module', 'exports', bundle.outputFiles[0].text)(
   dialogs,
   dialogs.exports
 );
-const { default: ChildDialogs, calls, address } = dialogs.exports;
+const { default: ChildDialogs, calls, server, address } = dialogs.exports;
 
 const sam = { id: 'child-1', displayName: 'Sam', gradeLevel: 'Year 4', notes: 'Finds reading aloud hard' };
 const mia = { id: 'child-2', displayName: 'Mia', gradeLevel: 'Year 1', notes: '' };
 
 async function open(dialog) {
   address.dialog = dialog;
+  address.closed = false;
   address.log.length = 0;
   calls.length = 0;
+  server.refuse = false;
   went.length = 0;
   let view;
   await act(async () => {
@@ -158,7 +164,8 @@ test('Save changes saves the name, year and note, then closes', async () => {
 test("Remove asks first, in design's words, then archives the child and opens the next child's page", async () => {
   const view = await open('edit-child');
   await act(async () => byMst(view, 'family-remove-child').props.onClick());
-  assert.deepEqual(address.log, [['show', 'remove-child']]);
+  // The confirm takes the edit dialog's place in the history, so Back never has to pass both (#197).
+  assert.deepEqual(address.log, [['open', 'remove-child', { replace: true }]]);
   const confirmView = await open('remove-child');
   const [edit, confirm] = byType(confirmView, 'Dialog');
   // The edit dialog stays open under its confirm.
@@ -178,6 +185,28 @@ test("Remove asks first, in design's words, then archives the child and opens th
   await act(async () => removeButton.props.onClick());
   assert.deepEqual(calls, [['delete', '/api/parent/settings/manual-learners/child-1', undefined]]);
   assert.deepEqual(went, [['/family/children/child-2', { replace: true }]]);
+});
+
+test("Keep, closing the confirm and a failed removal put the edit dialog back in the confirm's place (#197)", async () => {
+  const back = [['open', 'edit-child', { replace: true }]];
+  const view = await open('remove-child');
+  const [, confirm] = byType(view, 'Dialog');
+  await act(async () => button(confirm, 'Keep Sam').props.onClick());
+  assert.deepEqual(address.log, back);
+  address.log.length = 0;
+  await act(async () => confirm.props.onClose());
+  assert.deepEqual(address.log, back);
+  // A removal that fails says so in the edit dialog, which comes back the same way, and nothing leaves the page.
+  address.log.length = 0;
+  server.refuse = true;
+  await act(async () => byMst(view, 'family-confirm-remove').props.onClick());
+  assert.deepEqual([address.log, went], [back, []]);
+  assert.match(textOf(view.root), /Could not remove\. Please try again\./);
+  // If Back closed the confirm while the request was out, nothing is opened again.
+  address.log.length = 0;
+  address.closed = true;
+  await act(async () => byMst(view, 'family-confirm-remove').props.onClick());
+  assert.deepEqual(address.log, []);
 });
 
 test('Add a child says what it needs, then what is missing under each field, and is a full-screen sheet on phones', async () => {

@@ -11,6 +11,7 @@ import {
   groupRows,
   mergeRows,
   plainText,
+  plural,
   reasonWords,
   removeFile,
   rowProblem,
@@ -231,4 +232,12 @@ test("the list's words: classes, skipped names and the notice after adding", () 
     'Added 20 students · 2 linked from your other classes · 3 already in this class.'
   );
   assert.equal(addedNotice({ created: 1, linked: 0, skipped: 0 }), 'Added 1 student.');
+});
+
+// Phase 1.54 (#43): the assessment pages count their questions with it, so one question reads "1 question".
+test('plural counts one thing without an s, and none or several with one', () => {
+  assert.equal(plural(1, 'question'), '1 question');
+  assert.equal(plural(2, 'question'), '2 questions');
+  assert.equal(plural(12, 'question'), '12 questions');
+  assert.equal(plural(0, 'question'), '0 questions');
 });

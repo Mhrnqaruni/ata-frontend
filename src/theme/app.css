@@ -4,7 +4,7 @@
 
 /* =====================================================================================================
    MySmartTeach app surface: tokens, the ground, glass, motion. Values: the designer's spec of 2026-10-12
-   (sign-in look carried into the app). Light is the default; dark keys off <html data-theme-mode="dark">,
+   (sign-in look carried into the app). Dark is the default; :root is light, dark keys off <html data-theme-mode="dark">,
    which index.html sets before React loads and useThemeMode keeps in step.
    Rules: real backdrop blur only on floating layers (sidebar, page header, dialogs, menus, sticky bars);
    cards get their glass from translucency + rim + highlight + shadow. The AI gradient is for AI moments only.

@@ -36,6 +36,11 @@ main:has(.mst-qe) > .mst-footer { display: none; }
   white-space: nowrap;
 }
 .mst-qe .mst-page-head-adorn { flex: none; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+/* the header's actions hold Share only in an organisation, and a step's own buttons only on some steps */
+.mst-qe .mst-page-head-actions:empty { display: none; }
+/* an open card's buttons are one group that wraps whole, with a line after Move down (Phase 1.52 L11) */
+.mst-qe-open-actions { display: flex; flex: none; align-items: center; margin-left: auto; }
+.mst-qe-divider { width: 1px; height: 20px; margin: 0 6px; background: var(--mst-edge); }
 .mst-qe-body { display: flex; flex-direction: column; gap: 16px; min-width: 0; margin-bottom: 16px; }
 
 /* the context line: the facts cut with "…", while the warning link and the saving words always show */

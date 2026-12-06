@@ -210,6 +210,7 @@ export default function OverviewPage() {
         <div className="owner-span-6">
           <ChartCard
             axisFormat={cost}
+            caption="Days are in UTC."
             completeFrom={data.complete_from}
             format={cost}
             lines={(point) => [`${count(point.tasks)} AI tasks`, `${tokens(point.tokens, { short: true })} tokens`]}

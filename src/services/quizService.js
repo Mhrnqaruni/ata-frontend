@@ -5,6 +5,7 @@
 import { invalidateAfter, cacheFamilies } from './queryCache';
 
 import apiClient, { apiError } from './api';
+import { filenameFrom } from '../utils/saveBlob';
 
 const quizService = {
   // ==================== QUIZ CRUD OPERATIONS ====================
@@ -168,22 +169,6 @@ const quizService = {
     } catch (error) {
       console.error(`Error deleting question ${questionId}:`, error);
       const errorMessage = error.response?.data?.detail || 'Failed to delete question.';
-      throw new Error(errorMessage);
-    }
-  },
-
-  /**
-   * Reorder questions in a quiz
-   */
-  reorderQuestions: async (quizId, questionOrder) => {
-    try {
-      const response = await apiClient.put(`/api/quizzes/${quizId}/questions/reorder`, {
-        question_order: questionOrder,
-      });
-      return response.data;
-    } catch (error) {
-      console.error(`Error reordering questions for quiz ${quizId}:`, error);
-      const errorMessage = error.response?.data?.detail || 'Failed to reorder questions.';
       throw new Error(errorMessage);
     }
   },
@@ -473,15 +458,8 @@ const quizService = {
 
       // Create download link
       const url = window.URL.createObjectURL(new Blob([response.data]));
-      const contentDisposition = response.headers['content-disposition'];
-      let fileName = `quiz_session_${sessionId}_analytics.csv`;
-
-      if (contentDisposition) {
-        const fileNameMatch = contentDisposition.match(/filename="(.+)"/);
-        if (fileNameMatch && fileNameMatch.length === 2) {
-          fileName = fileNameMatch[1];
-        }
-      }
+      // The server's name, whole (filename*) when it has letters outside ASCII; else today's fallback.
+      const fileName = filenameFrom(response.headers) || `quiz_session_${sessionId}_analytics.csv`;
 
       const link = document.createElement('a');
       link.href = url;
@@ -831,7 +809,6 @@ export default invalidateAfter(
     'addQuestion',
     'updateQuestion',
     'deleteQuestion',
-    'reorderQuestions',
     'createSession',
     'startSession',
     'endSession',

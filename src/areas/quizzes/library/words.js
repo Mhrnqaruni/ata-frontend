@@ -82,9 +82,10 @@ export const LIBRARY = {
   nobodyYet: 'nobody has finished yet',
   notRunYet: 'Not run yet',
   averageLine: (average, open) => (open ? `Average ${average} so far` : `Average ${average}`),
-  // Status words, only where the teacher must act (R12): Live now and Draft come from ../words.js.
-  homeworkDue: (day) => `Homework · due ${day}`,
-  homeworkOpen: 'Homework · open',
+  // Status words (L1, design.md §3.2): every state shows. Draft, Ready, Live now, Finished and Archived come from
+  // ../words.js; open homework adds its due date.
+  homeworkDue: (day) => `Homework open · due ${day}`,
+  homeworkOpen: 'Homework open',
   // The table's states (design.md §4).
   nothingMatches: (text) => (text ? `No quizzes match “${text}”` : 'No quizzes match these filters'),
   allArchived: 'Every quiz is archived. The Archived filter shows them.',

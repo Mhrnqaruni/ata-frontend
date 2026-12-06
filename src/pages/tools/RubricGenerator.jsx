@@ -143,7 +143,7 @@ const SettingsPanel = ({ formState, setFormState, onSubmit, isLoading, libraryTr
               value={formState.education}
               legacy={formState.grade_level}
               disabled={isLoading}
-              onChange={(education) => handleInputChange({ target: { name: 'education', value: education } })}
+              onChange={(education) => setFormState((prev) => ({ ...prev, education }))}
             />
 
             {/* --- Render the first SourceInputBlock for the Assignment Context --- */}

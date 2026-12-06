@@ -22,7 +22,7 @@ export function queryString(params) {
 export const failure = (error, fallback) =>
   Object.assign(apiError(error, fallback), { status: error?.response?.status ?? null, data: error?.response?.data });
 
-const call = async (request, fallback) => {
+export const call = async (request, fallback) => {
   try {
     return (await request()).data;
   } catch (error) {

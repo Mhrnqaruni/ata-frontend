@@ -10,14 +10,21 @@ import { sentence, withoutLabel } from './HeldReason';
 const SHOWN = 3; // then "Show all {n} questions", like Quick's file lists
 const touch = { '@media (pointer: coarse)': { minHeight: 44 } };
 
+// The title says what the AI left; once a question has a hand mark, it says what is still to do (TODO #138).
+const titleOf = (held) => {
+  const one = held.length === 1;
+  if (held.some((question) => question.markedByHand > 0)) {
+    return one ? '1 question still needs marking' : `${held.length} questions still need marking`;
+  }
+  return one ? "1 question wasn't marked" : `${held.length} questions weren't marked`;
+};
+
 export default function HeldQuestionsAlert({ jobId, held }) {
   const [all, setAll] = useState(false);
   if (!held.length) return null;
   return (
     <Alert severity="warning" sx={{ mb: 2 }}>
-      <AlertTitle>
-        {held.length === 1 ? "1 question wasn't marked" : `${held.length} questions weren't marked`}
-      </AlertTitle>
+      <AlertTitle>{titleOf(held)}</AlertTitle>
       {(all ? held : held.slice(0, SHOWN)).map((question, i) => (
         <Box key={question.questionId} sx={{ mt: i ? 2 : 0 }}>
           <Box sx={{ fontSize: 14, lineHeight: '20px', color: 'var(--mst-ink)' }}>
@@ -32,6 +39,7 @@ export default function HeldQuestionsAlert({ jobId, held }) {
           {question.nextEntityId && (
             <Button
               size="small"
+              variant="outlined"
               component={RouterLink}
               to={`/assessments/${jobId}/review/${question.nextEntityId}?question=${encodeURIComponent(question.questionId)}`}
               sx={{ mt: 1, ...touch }}

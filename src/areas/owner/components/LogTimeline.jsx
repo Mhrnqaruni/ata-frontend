@@ -49,7 +49,7 @@ function Details({ call }) {
   );
 }
 
-function Call({ call, expanded }) {
+function Call({ call, expanded, mixed }) {
   const [open, setOpen] = useState(false);
   useEffect(() => {
     if (expanded !== undefined) setOpen(expanded);
@@ -71,19 +71,41 @@ function Call({ call, expanded }) {
           )}
         </span>
         <CallChip call={call} />
-        {call.filled_in ? <FilledInTag /> : null}
+        {mixed && call.filled_in ? <FilledInTag /> : null}
       </button>
       {open ? <Details call={call} /> : null}
     </li>
   );
 }
 
-export default function LogTimeline({ calls, expanded }) {
+// The column heads (D14), on the same grid as a call's head: its arrow column and its tag column have no head.
+function Heads() {
   return (
-    <ol className="owner-log">
-      {calls.map((call, index) => (
-        <Call call={call} expanded={expanded} key={`${call.occurred_at}-${index}`} />
-      ))}
-    </ol>
+    <div className="owner-call-labels">
+      <span />
+      <span>Time (UTC)</span>
+      <span>Step</span>
+      <span>Model</span>
+      <span className="owner-call-num">Duration</span>
+      <span className="owner-call-num">Tokens</span>
+      <span className="owner-call-num">Estimated cost</span>
+      <span>Outcome</span>
+      <span />
+    </div>
+  );
+}
+
+// `mixed`: the task has both live and filled-in calls, so each filled-in call is tagged; otherwise the task's own
+// badge in its header says it (D13).
+export default function LogTimeline({ calls, expanded, mixed }) {
+  return (
+    <>
+      {calls.length ? <Heads /> : null}
+      <ol className="owner-log">
+        {calls.map((call, index) => (
+          <Call call={call} expanded={expanded} key={`${call.occurred_at}-${index}`} mixed={mixed} />
+        ))}
+      </ol>
+    </>
   );
 }

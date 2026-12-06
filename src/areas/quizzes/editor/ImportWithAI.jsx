@@ -3,24 +3,14 @@
 // Area: quizzes
 
 import { useState } from 'react';
-import {
-  Alert,
-  Button,
-  Checkbox,
-  Dialog,
-  DialogActions,
-  DialogContent,
-  DialogTitle,
-  ListItemText,
-  MenuItem,
-  TextField,
-} from '@mui/material';
+import { Alert, Button, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
-import NumberField from '../../../components/common/NumberField';
 import UploadDropzone from '../../../components/common/UploadDropzone';
 import { readWithAI } from './api';
+import ImportFields from './ImportFields';
+import { importDefaults, typesOk } from './importChoice';
 import { importedQuestion } from './questionModel';
-import { IMPORT, TYPE_WORDS } from './words';
+import { IMPORT } from './words';
 
 const FILES = {
   'application/pdf': ['.pdf'],
@@ -31,7 +21,6 @@ const FILES = {
   'text/csv': ['.csv'],
   'text/plain': ['.txt'],
 };
-const WRITABLE = ['multiple_choice', 'true_false', 'short_answer']; // AI writes no polls
 
 // The form today's import takes: the file, or the pasted text as a text file, and the choices.
 function importForm({ file, text, kind, grade, count, types, level }) {
@@ -49,20 +38,11 @@ function importForm({ file, text, kind, grade, count, types, level }) {
 }
 
 function ImportForm({ onAdd, onBusy, onClose }) {
-  const [choice, setChoice] = useState({
-    file: null,
-    text: '',
-    kind: 'questions_and_answers',
-    grade: '',
-    count: 10,
-    types: ['multiple_choice'],
-    level: 'medium',
-  });
+  const [choice, setChoice] = useState({ file: null, ...importDefaults() });
   const [reading, setReading] = useState(false);
   const [error, setError] = useState('');
   const set = (patch) => setChoice((now) => ({ ...now, ...patch }));
-  const material = choice.kind === 'lecture_material';
-  const ready = (choice.file || choice.text.trim()) && (!material || choice.types.length) && !reading;
+  const ready = (choice.file || choice.text.trim()) && typesOk(choice) && !reading;
 
   const run = async () => {
     setReading(true);
@@ -86,98 +66,24 @@ function ImportForm({ onAdd, onBusy, onClose }) {
       <DialogTitle>{IMPORT.title}</DialogTitle>
       <DialogContent className="mst-qe-import">
         {error ? <Alert severity="error">{error}</Alert> : null}
-        <TextField
-          select
-          label={IMPORT.startFrom}
-          value={choice.kind}
-          disabled={reading}
-          onChange={(e) => set({ kind: e.target.value })}
-        >
-          {Object.entries(IMPORT.kinds).map(([value, label]) => (
-            <MenuItem key={value} value={value}>
-              {label}
-            </MenuItem>
-          ))}
-        </TextField>
-        {reading ? (
-          <div className="mst-ai-progress" role="status">
-            <div className="mst-ai-bar" />
-            <span>{IMPORT.reading}</span>
-          </div>
-        ) : (
-          <UploadDropzone
-            accept={FILES}
-            files={choice.file ? [choice.file] : []}
-            hint={IMPORT.fileHint}
-            onDrop={(files) => set({ file: files[0] })}
-            onRemove={() => set({ file: null })}
-            size="compact"
-            title={choice.file ? IMPORT.chooseAnother : IMPORT.choose}
-          />
-        )}
-        <TextField
-          multiline
-          minRows={2}
-          maxRows={4}
-          label={IMPORT.pasted}
-          placeholder={IMPORT.pastedPlaceholder}
-          value={choice.text}
-          disabled={reading}
-          onChange={(e) => set({ text: e.target.value })}
-        />
-        <div className="mst-qe-import-row">
-          <TextField
-            label={IMPORT.grade}
-            placeholder={IMPORT.gradePlaceholder}
-            value={choice.grade}
-            disabled={reading}
-            onChange={(e) => set({ grade: e.target.value })}
-          />
-          {material ? (
-            <NumberField
-              label={IMPORT.howMany}
-              value={choice.count}
-              disabled={reading}
-              inputProps={{ min: 1, max: 50 }}
-              onChange={(e) => set({ count: Number(e.target.value) })}
+        <ImportFields choice={choice} set={set} disabled={reading}>
+          {reading ? (
+            <div className="mst-ai-progress" role="status">
+              <div className="mst-ai-bar" />
+              <span>{IMPORT.reading}</span>
+            </div>
+          ) : (
+            <UploadDropzone
+              accept={FILES}
+              files={choice.file ? [choice.file] : []}
+              hint={IMPORT.fileHint}
+              onDrop={(files) => set({ file: files[0] })}
+              onRemove={() => set({ file: null })}
+              size="compact"
+              title={choice.file ? IMPORT.chooseAnother : IMPORT.choose}
             />
-          ) : null}
-        </div>
-        {material ? (
-          <div className="mst-qe-import-row">
-            <TextField
-              select
-              label={IMPORT.types}
-              value={choice.types}
-              disabled={reading}
-              SelectProps={{
-                multiple: true,
-                renderValue: (values) => values.map((value) => TYPE_WORDS[value].label).join(', '),
-              }}
-              onChange={(e) => set({ types: e.target.value })}
-            >
-              {WRITABLE.map((value) => (
-                <MenuItem key={value} value={value}>
-                  <Checkbox checked={choice.types.includes(value)} size="small" />
-                  <ListItemText primary={TYPE_WORDS[value].label} />
-                </MenuItem>
-              ))}
-            </TextField>
-            <TextField
-              select
-              label={IMPORT.difficulty}
-              value={choice.level}
-              disabled={reading}
-              onChange={(e) => set({ level: e.target.value })}
-            >
-              {Object.entries(IMPORT.levels).map(([value, label]) => (
-                <MenuItem key={value} value={value}>
-                  {label}
-                </MenuItem>
-              ))}
-            </TextField>
-          </div>
-        ) : null}
+          )}
+        </ImportFields>
         <p className="mst-qe-note">{IMPORT.check}</p>
       </DialogContent>
       <DialogActions>

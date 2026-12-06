@@ -142,19 +142,19 @@ export default function AiUsePage() {
         data-count="4"
         data-refreshing={summary.isPlaceholderData || problems.isPlaceholderData ? 'true' : undefined}
       >
-        <StatTile icon={PaymentsOutlined} label="Estimated cost" value={cost(total.cost_usd ?? 0)} />
-        <StatTile
-          context={`${tokens(total.cached_tokens, { short: true })} cached`}
-          icon={TokenOutlined}
-          label="Tokens"
-          value={tokens(total.tokens, { short: true })}
-        />
         <StatTile
           context={`${count(total.calls)} AI calls`}
           hint="A task is one piece of work, such as marking an assessment. It can make several AI calls."
           icon={DataUsageOutlined}
           label="AI tasks"
           value={count(total.tasks)}
+        />
+        <StatTile icon={PaymentsOutlined} label="Estimated cost" value={cost(total.cost_usd ?? 0)} />
+        <StatTile
+          context={`${tokens(total.cached_tokens, { short: true })} cached`}
+          icon={TokenOutlined}
+          label="Tokens"
+          value={tokens(total.tokens, { short: true })}
         />
         <StatTile
           context={category ? 'In every category' : capital(range.during)}

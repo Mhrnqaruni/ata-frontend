@@ -1,5 +1,5 @@
-// One quiz in the list (Phase 1.47 design.md §3.10): title and tags, classes, Last used, Average, status words where the
-// teacher must act, Open on running rows; one 48 px line, two below 1100 px, one cell on a phone. A click opens it.
+// One quiz in the list (Phase 1.47 design.md §3.10): title, the Shared chip and tags, classes, Last used, Average, its
+// state (all six, Phase 1.52 L1), Open on running rows; one 48 px line, two below 1100 px, one cell on a phone.
 // Area: quizzes
 
 import { Box, Checkbox, IconButton, TableCell, TableRow, Tooltip } from '@mui/material';
@@ -19,25 +19,36 @@ const classesShown = (classes) => ((classes?.[0]?.name.length ?? 0) + (classes?.
 const line2 = { ...ellipsis, fontSize: 12, lineHeight: '16px', color: 'var(--mst-ink-2)' };
 
 // The Quiz cell: the title and the tags that fit, then the second line when the row takes two.
-function QuizCell({ quiz, title, to, layout, now, tagRoom, maxTags }) {
+function QuizCell({ quiz, title, to, layout, now, tagRoom, maxTags, badge }) {
   return (
     <>
-      <TagChips title={title} description={quiz.description} tags={quiz.tags} to={to} room={tagRoom} max={maxTags} />
+      <TagChips
+        title={title}
+        description={quiz.description}
+        tags={quiz.tags}
+        to={to}
+        room={tagRoom}
+        max={maxTags}
+        badge={badge}
+      />
       {layout === 'wide' ? null : <Box sx={line2}>{metaLine(quiz, now)}</Box>}
     </>
   );
 }
 
-// A phone's one cell across the card (the Designer's L2): the title beside ⋯, and under it the status words when the
-// teacher must act, otherwise "Average 76% · Last used 3 Oct". There's no Open: a tap on the row opens the quiz.
-function PhoneCell({ quiz, title, to, now, more }) {
+// A phone's one cell across the card (the Designer's L2): the title beside ⋯, and under it the state, then the rest:
+// "Ready · Edited 1 Oct", "Finished · Average 76% · Last used 3 Oct" (Phase 1.52 L1, design.md §3.2). There's no Open:
+// a tap on the row opens the quiz.
+function PhoneCell({ quiz, title, to, now, more, badge }) {
   const status = rowStatus(quiz, now);
+  const meta = metaLine(quiz, now, { classes: false });
   return (
     <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minWidth: 0 }}>
       <Box sx={{ flex: 1, minWidth: 0 }}>
-        <TagChips title={title} description={quiz.description} to={to} max={0} />
+        <TagChips title={title} description={quiz.description} to={to} max={0} badge={badge} />
         <Box sx={line2}>
-          {status ? <RowStatus status={status} tip={false} /> : metaLine(quiz, now, { classes: false })}
+          <RowStatus status={status} tip={false} />
+          {status && meta ? ` · ${meta}` : meta}
         </Box>
       </Box>
       {more}
@@ -65,9 +76,11 @@ function Average({ quiz, now }) {
 
 // columns: the table's, in order; tagRoom and maxTags: the Quiz cell's inside width and the most tag chips it shows;
 // picked/onPick: the tick box (when the list can tick); onMenu(anchor, quiz): ⋯; highlight: a new copy, outlined for a
-// moment; onAction(action, quiz): Open; onOpen(path): a click on the row.
+// moment; onAction(action, quiz): Open; onOpen(path): a click on the row; sharedBadge(quiz): the Shared chip's { label, tip },
+// or null; given in an organisation, where a shared quiz of the teacher's shows it, naming who has it.
 export default function QuizRow(props) {
   const { quiz, columns, layout, now, tagRoom, maxTags, highlight, onAction, onOpen, picked, onPick, onMenu } = props;
+  const badge = props.sharedBadge ? props.sharedBadge(quiz) : null;
   const to = openPath(quiz);
   const title = displayTitle(quiz);
   const used = lastUsed(quiz, now);
@@ -89,9 +102,18 @@ export default function QuizRow(props) {
     ),
     quiz: () =>
       layout === 'phone' ? (
-        <PhoneCell quiz={quiz} title={title} to={to} now={now} more={onMenu ? more() : null} />
+        <PhoneCell quiz={quiz} title={title} to={to} now={now} more={onMenu ? more() : null} badge={badge} />
       ) : (
-        <QuizCell quiz={quiz} title={title} to={to} layout={layout} now={now} tagRoom={tagRoom} maxTags={maxTags} />
+        <QuizCell
+          quiz={quiz}
+          title={title}
+          to={to}
+          layout={layout}
+          now={now}
+          tagRoom={tagRoom}
+          maxTags={maxTags}
+          badge={badge}
+        />
       ),
     classes: () => <ClassNames classes={quiz.classes} max={classesShown(quiz.classes)} />,
     used: () => (

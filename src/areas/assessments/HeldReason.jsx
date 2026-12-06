@@ -1,4 +1,4 @@
-// The line that says why an answer has no mark (design §3.5): a warning icon and "Not marked: {reason}", on the
+// The line that says why an answer has no mark (design §3.5): a warning icon and "Not marked. {reason}", on the
 // review page and in the answer key dialog. Also exports small helpers that tidy a reason's words.
 // Area: assessments
 
@@ -34,7 +34,7 @@ export default function HeldReason({ reason }) {
         aria-hidden="true"
         sx={{ fontSize: 16, mt: '2px', flexShrink: 0, color: 'var(--mst-warn)' }}
       />
-      <span>Not marked: {sentence(reason)}</span>
+      <span>Not marked. {sentence(reason)}</span>
     </Box>
   );
 }

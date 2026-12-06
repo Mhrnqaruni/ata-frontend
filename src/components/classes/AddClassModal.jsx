@@ -3,6 +3,8 @@
 // Area: academics
 
 import { useEffect, useState } from 'react';
+import { refusalWords } from '../../areas/organizations/otherSpace';
+import { codeOf } from '../../services/organizationService';
 import {
   Alert,
   Button,
@@ -83,7 +85,12 @@ export default function AddClassModal({ open, onClose, onCreated }) {
     setFailed(false);
     try {
       if (withRows) {
-        const made = await classService.createClassWithRows(roster.requestId(trimmed), trimmed, roster.payload);
+        const made = await classService.createClassWithRows(
+          roster.requestId(trimmed),
+          trimmed,
+          roster.payload,
+          roster.workspaceId
+        );
         const students = made.outcome.created + made.outcome.linked;
         onCreated(made.class, `Created ${made.class.name} with ${plural(students, 'student')}.`);
       } else {
@@ -92,7 +99,7 @@ export default function AddClassModal({ open, onClose, onCreated }) {
       }
     } catch (err) {
       if (withRows) {
-        setFailed(true);
+        setFailed(refusalWords(codeOf(err)) || true); // true, or the words of a refusal for the other space
         roster.retryCheck(); // a row someone took meanwhile shows as a fix
       } else {
         setNameError(err.message || 'The class could not be created. Try again.');
@@ -140,7 +147,7 @@ export default function AddClassModal({ open, onClose, onCreated }) {
           />
           {failed ? (
             <Alert className="mst-roster-error" severity="error">
-              The students weren&apos;t added. Nothing was saved, so you can try again.
+              {failed === true ? "The students weren't added. Nothing was saved, so you can try again." : failed}
             </Alert>
           ) : null}
         </div>

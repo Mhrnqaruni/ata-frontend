@@ -19,6 +19,7 @@ import useReviewSaves from '../../components/review/useReviewSaves';
 import AssessmentReviewCard from '../../areas/assessments/AssessmentReviewCard';
 import { reasonFromFeedback } from '../../areas/assessments/HeldReason';
 import * as rules from '../../areas/assessments/reviewRules';
+import { plural } from '../../components/classes/rosterImport';
 import { useSnackbar } from '../../hooks/useSnackbar';
 import reviewService from '../../services/reviewService';
 
@@ -97,7 +98,11 @@ function StudentReview({ jobId, entityId }) {
   const start = questions.find((q) => rules.idOf(q) === asked) ?? questions.find(rules.isHeld); // asked, or first held
   const viewed = byId.get(inView)?.question ?? questions[0];
   const { total, maximum } = rules.totals(questions);
-  const context = [data.assessmentName, `${questions.length} questions`, pending ? `${pending} pending review` : null];
+  const context = [
+    data.assessmentName,
+    plural(questions.length, 'question'),
+    pending ? `${pending} pending review` : null,
+  ];
 
   // "Reload this question", after it changed somewhere else.
   const reload = async (id) => {

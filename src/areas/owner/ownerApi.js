@@ -51,11 +51,7 @@ client.interceptors.response.use(
   }
 );
 
-// The words to show for a failed call: the backend's own, else the fallback.
-export const ownerError = (error, fallback) => {
-  const detail = error?.response?.data?.detail;
-  return typeof detail === 'string' && detail ? detail : fallback;
-};
+export { ownerError } from './ownerErrors.js';
 
 export async function signIn(email, password) {
   const { data } = await client.post('/api/owner/session', { email, password }, { mstSignIn: true });
@@ -76,5 +72,12 @@ export async function signOut() {
 export async function ownerGet(path, params = {}) {
   const query = Object.fromEntries(Object.entries(params).filter(([, value]) => value !== undefined && value !== ''));
   const { data } = await client.get(`/api/owner${path}`, { params: query });
+  return data;
+}
+
+// One write to the owner API (Phase 1.53): POST or PUT a JSON body to a path under /api/owner; the answer's body.
+// Every write carries its reason in the body (SOT-9), and is recorded by the server.
+export async function ownerSend(method, path, body) {
+  const { data } = await client.request({ method, url: `/api/owner${path}`, data: body });
   return data;
 }

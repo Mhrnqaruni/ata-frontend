@@ -7,6 +7,7 @@
 .mst-account-who > span { display: flex; flex-direction: column; min-width: 0; }
 .mst-account-name { font-size: 15px; line-height: 20px; font-weight: 600; color: var(--f-ink, var(--mst-ink)); overflow-wrap: anywhere; }
 .mst-account-mail { font-size: 13px; line-height: 18px; color: var(--f-ink-2, var(--mst-ink-2)); overflow-wrap: anywhere; }
+.mst-account-plan { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); overflow-wrap: anywhere; }
 .mst-mode-item.MuiMenuItem-root { align-items: flex-start; min-height: 56px; padding-top: 8px; padding-bottom: 8px; }
 .mst-mode-item .MuiListItemIcon-root { margin-top: 2px; color: var(--f-accent-ink, var(--mst-accent-ink)); }
 .mst-mode-text { display: flex; flex-direction: column; }

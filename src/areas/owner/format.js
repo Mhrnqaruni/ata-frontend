@@ -26,7 +26,9 @@ export function tokens(value, { short = false } = {}) {
   if (value === null || value === undefined) return '—';
   if (!short || value < 1000) return counts.format(value);
   const [size, unit] = value >= 1e6 ? [value / 1e6, 'M'] : [value / 1e3, 'K'];
-  return `${size >= 100 ? Math.round(size) : Number(size.toPrecision(3))}${unit}`;
+  // Three significant digits: "150K", "15.0M" beside "18.9M"; under 10 a round number drops its zeros ("2K", "1.5K").
+  if (size >= 100) return `${Math.round(size)}${unit}`;
+  return `${size >= 10 ? size.toPrecision(3) : Number(size.toPrecision(3))}${unit}`;
 }
 
 // Estimated cost: "$1,234" from $1,000, "$12.34" from $1, 3 significant digits under $1, "< $0.0001" below that.
@@ -90,7 +92,11 @@ export function relative(value, now = Date.now()) {
 // A word inside a sentence: "Last active yesterday", "just now"; a date keeps its capital: "29 Oct" (QA P3-5).
 export const sentenceCase = (text) => (/^[A-Z][a-z]/.test(text) ? text.charAt(0).toLowerCase() + text.slice(1) : text);
 
-export const percent = (share) => (share === null || share === undefined ? '' : `${Math.round(share * 100)}%`);
+// A share: "42%"; a tiny one that would round to "0%" reads "<1%" (so a column of them may seem to pass 100%).
+export function percent(share) {
+  if (share === null || share === undefined) return '';
+  return share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`;
+}
 
 // "gemini-3.7-flash" → "Gemini 3.7 Flash", everywhere, with no endpoint (design §10, A11).
 export const model = (name) =>

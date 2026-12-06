@@ -1,0 +1,65 @@
+// The owner panel's navigation (Phase 1.53, design merge 6 finding 6-2): it fits a laptop, with Needs attention under
+// Overview and Plan settings reached from Plans, and Plans stays the current item on Plan settings.
+// Area: owner
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { build } from 'esbuild';
+
+// sections.js as written, with MUI's icons as stand-ins.
+const bundle = await build({
+  entryPoints: ['src/areas/owner/sections.js'],
+  bundle: true,
+  format: 'esm',
+  platform: 'node',
+  write: false,
+  logLevel: 'error',
+  plugins: [
+    {
+      name: 'icons',
+      setup(b) {
+        b.onResolve({ filter: /^@mui\/icons-material\// }, (args) => ({ path: args.path, namespace: 'icon' }));
+        b.onLoad({ filter: /.*/, namespace: 'icon' }, () => ({ contents: 'export default function Icon() {}' }));
+      },
+    },
+  ],
+});
+const { FOOT_SECTIONS, OWNER_SECTIONS, isCurrent } = await import(
+  `data:text/javascript,${encodeURIComponent(bundle.outputFiles[0].text)}`
+);
+const texts = (group) => group.items.map((item) => item.text);
+const all = OWNER_SECTIONS.flatMap((group) => group.items);
+
+test('Needs attention sits under Overview, and Billing has no Plan settings item of its own', () => {
+  assert.deepEqual(texts(OWNER_SECTIONS[0]), ['Overview', 'Needs attention']);
+  assert.equal(OWNER_SECTIONS[0].label, null);
+  const billing = OWNER_SECTIONS.find((group) => group.label === 'Billing');
+  assert.deepEqual(texts(billing), ['Plans', 'Business', 'Sign-ups to check', 'Over fair use', 'Billing problems']);
+  assert.equal(
+    all.some((item) => item.text === 'Plan settings'),
+    false
+  );
+  assert.deepEqual(
+    FOOT_SECTIONS.map((item) => item.text),
+    ['Owner actions', 'Access record']
+  );
+});
+
+test('the scrolling nav is eleven items, one fewer than before the fix', () => {
+  assert.equal(all.length, 11);
+  assert.equal(new Set(all.map((item) => item.path)).size, 11, 'no two items share an address');
+});
+
+test('Plans is the current item on its own pages and on Plan settings, and nothing else is', () => {
+  const plans = all.find((item) => item.text === 'Plans');
+  assert.equal(isCurrent('/owner/plans', plans), true);
+  assert.equal(isCurrent('/owner/plans/teacher_pro', plans), true);
+  assert.equal(isCurrent('/owner/plan-settings', plans), true);
+  assert.equal(isCurrent('/owner/business', plans), false);
+  const current = (pathname) => all.filter((item) => isCurrent(pathname, item)).map((item) => item.text);
+  assert.deepEqual(current('/owner/plan-settings'), ['Plans']);
+  assert.deepEqual(current('/owner'), ['Overview'], 'Overview only on its own address');
+  assert.deepEqual(current('/owner/problems'), ['Needs attention']);
+  assert.deepEqual(current('/owner/users/abc'), ['Users']);
+  assert.deepEqual(current('/owner/organizations/org-1'), ['Organizations']);
+  assert.deepEqual(current('/owner/over-fair-use'), ['Over fair use']);
+});

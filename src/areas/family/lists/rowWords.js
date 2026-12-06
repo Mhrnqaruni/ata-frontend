@@ -41,8 +41,8 @@ export function rowStatus({ kind, status, summary }) {
   return { state: 'done', text: '' };
 }
 
-/** The warning chip beside a marked check's score, when it has answers to look at: "2 to look at". */
-export const lookWords = (count) => `${count} to look at`;
+/** The warning chip beside a marked check's score, when it has answers to look at: "2 answers to look at". */
+export const lookWords = (count) => `${count} ${count === 1 ? 'answer' : 'answers'} to look at`;
 
 // Each kind's name before the date line, in a list that mixes kinds (design §2.3): "Homework · marked today at 16:20".
 const KIND_NAMES = {

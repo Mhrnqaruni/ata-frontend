@@ -2,7 +2,7 @@
 // (Phase 1.38 design §6.4): glass bars, the item's line, progress, and Advanced at the end. Close goes back.
 // Area: family
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -74,6 +74,7 @@ function Result({ id, segment }) {
   const pending = useRef(null);
   const askChat = useRef(null); // The new chat Ask about this makes, which a retry reuses.
   const openDialog = useOpenDialog();
+  const titleId = useId(); // Names the viewer by its h1 (#187); a hook, so it sits above the early return below.
   const state = resultState({ activity, error: detail.error, segment, childId: child.id });
   const back = backLink({ from: location.state?.from, segment, childId: child.id, childName: child.displayName });
   const kind = kindWords[activity?.kind];
@@ -297,7 +298,14 @@ function Result({ id, segment }) {
     : null;
   const line = state === 'show' ? itemLine(activity, child.displayName, new Date(), tried) : '';
   return (
-    <Dialog open fullScreen className="fam-viewer" onClose={() => close()} transitionDuration={{ enter: 240, exit: 0 }}>
+    <Dialog
+      open
+      fullScreen
+      className="fam-viewer"
+      aria-labelledby={titleId}
+      onClose={() => close()}
+      transitionDuration={{ enter: 240, exit: 0 }}
+    >
       {/* Teacher's ground behind the glass bars, as on every other page. */}
       <div className="mst-ground" aria-hidden />
       <header className="fam-viewer-head">
@@ -311,7 +319,7 @@ function Result({ id, segment }) {
           Close
         </Button>
         <div className="fam-viewer-title">
-          <Typography component="h1" className="fam-viewer-name">
+          <Typography component="h1" id={titleId} className="fam-viewer-name">
             {title}
           </Typography>
           {line && <span className="fam-viewer-line">{line}</span>}

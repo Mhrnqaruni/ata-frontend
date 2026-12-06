@@ -1,11 +1,15 @@
-// Users (/owner/users): every teacher and parent account, with its totals and the range's AI use (§3.3).
-// The columns are grouped by period (A3), the role sits under the name (M1), and any column sorts.
+// Users (/owner/users): every teacher and parent account, with its plan, its totals and the range's AI use (§3.3).
+// The columns are grouped (A3), the role sits under the name (M1), any AI column sorts, and the list pages by cursor.
 // Area: owner
 
 import { useSearchParams } from 'react-router-dom';
 import { ToggleButton, ToggleButtonGroup, Tooltip } from '@mui/material';
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import PageHeader from '../../../components/common/PageHeader';
+import LaunchBanner from '../billing/LaunchBanner';
+import PeopleFilters from '../billing/PeopleFilters';
+import { filterQuery, hasFilters, pagerFor, readFilters, withChanges } from '../billing/listState';
+import { planColumns } from '../billing/planColumns';
 import DataNote from '../components/DataNote';
 import OwnerTable from '../components/OwnerTable';
 import { LoadError, Loading } from '../components/PageState';
@@ -39,6 +43,7 @@ const COLUMNS = [
       </span>
     ),
   },
+  ...planColumns((user) => user.plan),
   {
     key: 'last_active',
     label: 'Last active',
@@ -50,7 +55,15 @@ const COLUMNS = [
       </Tooltip>
     ),
   },
-  { key: 'cost', label: 'Estimated cost', numeric: true, sortable: true, render: (user) => cost(user.cost_usd) },
+  {
+    key: 'cost',
+    label: 'Estimated cost',
+    numeric: true,
+    sortable: true,
+    // No AI tasks in the range cost $0; tasks whose cost isn't known keep the dash (D10). Both numbers come from
+    // the same row of the users query, for the same range.
+    render: (user) => cost(user.cost_usd ?? (user.ai_tasks ? null : 0)),
+  },
   { key: 'ai_tasks', label: 'AI tasks', numeric: true, sortable: true, render: (user) => count(user.ai_tasks) },
   {
     key: 'tokens',
@@ -88,30 +101,25 @@ export default function UsersPage() {
   usePageTitle('Users');
   const range = useRange();
   const [params, setParams] = useSearchParams();
-  const q = params.get('q') || '';
+  const filters = readFilters(params);
   const role = params.get('role') || '';
   const sort = params.get('sort') ? { key: params.get('sort'), order: params.get('order') || 'desc' } : null;
-  const page = Math.max(1, Number(params.get('page')) || 1);
   const { data, error, isLoading, isPlaceholderData, refetch } = useUsers({
     ...range.query,
-    q,
+    ...filterQuery(filters, params),
     role,
     sort: sort?.key,
     order: sort?.order,
-    page,
   });
 
-  const set = (changes) => {
-    const next = new URLSearchParams(params);
-    Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, String(value)) : next.delete(key)));
-    if (!('page' in changes)) next.delete('page');
-    setParams(next);
-  };
+  // Any change goes back to page 1: the list pages by cursor, and a cursor belongs to one filter and one sort.
+  const set = (changes) => setParams(withChanges(params, changes));
 
   const counts = data?.counts;
+  // The counts arrive with the data, so a blank line keeps the subtitle's height while loading (D17).
   const subtitle = counts
     ? `${count(counts.accounts)} accounts: ${count(counts.teachers)} teachers, ${count(counts.parents)} parents (${count(counts.both)} have both)`
-    : null;
+    : '\xa0';
   const header = <PageHeader actions={<RangeMenu />} subtitle={subtitle} title="Users" />;
   if (isLoading || error) {
     return (
@@ -121,23 +129,25 @@ export default function UsersPage() {
       </>
     );
   }
-  const filtered = Boolean(q || role);
+  const filtered = hasFilters(filters) || Boolean(role);
   return (
     <>
       {header}
+      <LaunchBanner launched={data.launched} />
       <DataNote completeFrom={data.complete_from} start={range.start} />
       <OwnerTable
         columns={COLUMNS}
         empty={filtered ? 'No account matches.' : 'No accounts yet.'}
         groups={[
-          { label: '', span: 2 },
+          { label: '', span: 1 },
+          { label: 'Plan', span: 4 },
+          { label: '', span: 1 },
           { label: range.label, span: 4 },
           { label: 'All time', span: 4 },
         ]}
         label="Users"
-        onPage={(next) => set({ page: next })}
         onSort={(next) => set({ sort: next?.key, order: next?.order })}
-        page={{ page, pageSize: data.page_size, total: data.total }}
+        pager={pagerFor(params, data, setParams)}
         refreshing={isPlaceholderData}
         rowKey={(user) => user.user_id}
         rowTo={(user) => range.linkTo(`/owner/users/${user.user_id}`)}
@@ -145,7 +155,7 @@ export default function UsersPage() {
         sort={sort || { key: 'last_active', order: 'desc' }}
         toolbar={
           <>
-            <TableSearch placeholder="Search by name or email" />
+            <TableSearch compact placeholder="Name, email, PO, Stripe" />
             <ToggleButtonGroup
               exclusive
               onChange={(_, next) => next && set({ role: next === 'all' ? null : next })}
@@ -156,6 +166,7 @@ export default function UsersPage() {
               <ToggleButton value="teacher">Teachers</ToggleButton>
               <ToggleButton value="parent">Parents</ToggleButton>
             </ToggleButtonGroup>
+            <PeopleFilters filters={filters} set={set} />
             <span className="owner-grow" />
             {filtered ? (
               <span className="owner-table-count">

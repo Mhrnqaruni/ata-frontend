@@ -92,7 +92,7 @@ export function QuickUploadPanel({ files, pick, settings, setSettings, classes, 
         disabled={busy}
         onError={onError}
       />
-      <p className="qa-limits">50 files · 100 pages · 50 MB total</p>
+      <p className="qa-limits">Up to 50 files, 100 pages and 50 MB</p>
       {/* Accuracy extras a teacher who has them should see, not fixes hidden in the options (design §3.1). */}
       <Box sx={{ mt: '22px' }}>
         <Box sx={{ display: 'flex', alignItems: 'center', gap: '8px', fontSize: 14, fontWeight: 600 }}>

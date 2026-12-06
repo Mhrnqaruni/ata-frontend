@@ -86,10 +86,14 @@ test('each request sends its own reference, and its error keeps the one the logs
   assert.equal(missing.reference, backendId); // the backend's
   assert.equal(broken.reference, sentIds[2]); // no header came back: the one we sent
   assert.equal(offline.reference, undefined); // it never reached us
-  // A service's own error keeps the backend's message and the reference.
+  // A service's own error keeps the backend's message, the reference and the status (Phase 1.54, #136: a page can
+  // tell a missing item, 404, from other errors).
   assert.equal(apiError(missing, 'Could not load.').message, 'Assessment not found.');
   assert.equal(apiError(missing, 'Could not load.').reference, backendId);
+  assert.equal(apiError(missing, 'Could not load.').status, 404);
+  assert.equal(apiError(broken, 'Could not load.').status, 500);
   assert.equal(apiError(offline, 'Could not load.').message, 'Could not load.');
+  assert.equal(apiError(offline, 'Could not load.').status, undefined);
   const invalid = { response: { status: 422, data: { detail: [{ msg: 'Field required' }] } } };
   assert.equal(apiError(invalid, 'Could not load.').message, 'Could not load.'); // a validation list isn't a sentence
   assert.equal(calls.length, 0); // nothing is sent before the app turns reporting on

@@ -131,6 +131,7 @@ export default function ResultsActions({ title, run, summary, downloads }) {
             onClose={() => setChat(false)}
             open={chat}
             pageContext={run.kind === 'live' ? 'quiz_session' : 'quiz_sp_session'}
+            title={RESULTS.askAi}
           />
         </Suspense>
       ) : null}

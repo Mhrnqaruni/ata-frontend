@@ -59,6 +59,15 @@ const BlinkingCursor = styled('span')({
 const MessageBubbleComponent = ({ message }) => {
   const { user } = useAuth();
 
+  // Error handler for KaTeX. A hook, so it sits above the early returns below (rules of hooks).
+  useEffect(() => {
+    const handleKatexError = (event) => {
+      console.error('[KaTeX ERROR]:', event.detail || event);
+    };
+    window.addEventListener('katex-error', handleKatexError);
+    return () => window.removeEventListener('katex-error', handleKatexError);
+  }, []);
+
   // --- [THE FIX - STEP 1: Use 'role' instead of 'author'] ---
   const isBot = message.role === 'bot';
   // --- [END OF FIX] ---
@@ -99,15 +108,6 @@ const MessageBubbleComponent = ({ message }) => {
       </Alert>
     );
   }
-
-  // Error handler for KaTeX
-  useEffect(() => {
-    const handleKatexError = (event) => {
-      console.error('[KaTeX ERROR]:', event.detail || event);
-    };
-    window.addEventListener('katex-error', handleKatexError);
-    return () => window.removeEventListener('katex-error', handleKatexError);
-  }, []);
 
   return (
     <div className="mst-msg" data-role={isBot ? 'bot' : 'user'} data-charts={hasCharts ? 'true' : undefined}>

@@ -1,9 +1,9 @@
-// The admin panel's reads as React Query hooks, one per owner API route, keyed by its query (SOT-12, SOT-13).
-// A page keeps its last answer while the next loads, so changing the range or a page only dims it.
+// The admin panel's reads and writes as React Query hooks, one per owner API route, keyed by their query (SOT-12, SOT-13).
+// Every owner call is here, so a path changes in one place; a page keeps its last answer while the next loads.
 // Area: owner
 
-import { keepPreviousData, useQuery } from '@tanstack/react-query';
-import { ownerGet } from './ownerApi';
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { ownerGet, ownerSend } from './ownerApi';
 
 function useOwnerRead(name, path, params = {}, options = {}) {
   return useQuery({
@@ -37,6 +37,57 @@ export const useReadings = (assessment, result, enabled) =>
   );
 export const useSearch = (q) => useOwnerRead('search', '/search', { q }, { enabled: q.trim().length >= 2 });
 export const useAccess = (query) => useOwnerRead('access', '/access-events', query);
+
+// Plans and billing (Phase 1.53; SOT-9, SOT-20.12). A detail never shows another account's answer while it loads.
+const enc = encodeURIComponent;
+const ALONE = { placeholderData: undefined };
+export const usePlans = () => useOwnerRead('plans', '/plans');
+export const usePlan = (code) => useOwnerRead('plan', `/plans/${enc(code)}`, {}, ALONE);
+export const usePlanSettings = () => useOwnerRead('plan-settings', '/plan-settings');
+export const useSpaces = (query) => useOwnerRead('spaces', '/spaces', query);
+export const useSpace = (id) => useOwnerRead('space', `/spaces/${enc(id)}`, {}, { ...ALONE, enabled: Boolean(id) });
+export const useChanges = (query) => useOwnerRead('changes', '/changes', query);
+export const useBusiness = (month) => useOwnerRead('business', '/business', { month });
+export const useSignups = (query) => useOwnerRead('signups', '/signups', query);
+export const useOverFairUse = (query) => useOwnerRead('over-fair-use', '/over-fair-use', query);
+export const useBillingProblems = (query) => useOwnerRead('billing-problems', '/billing-problems', query);
+
+// A write: mutate({ id, body }), with `id` for the routes that name one. After it works, what the owner has open is
+// read again (the promise is returned, so a page can wait for the new answer); a preview changes nothing.
+const BILLING = [
+  'plans',
+  'plan',
+  'plan-settings',
+  'spaces',
+  'space',
+  'users',
+  'changes',
+  'business',
+  'signups',
+  'over-fair-use',
+  'billing-problems',
+];
+function useOwnerWrite(route, { refresh = true } = {}) {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, body }) => {
+      const [method, path] = route(id);
+      return ownerSend(method, path, body);
+    },
+    onSuccess: () =>
+      refresh
+        ? client.invalidateQueries({
+            predicate: ({ queryKey }) => queryKey[0] === 'owner' && BILLING.includes(queryKey[1]),
+          })
+        : undefined,
+  });
+}
+export const usePreviewPlan = (code) =>
+  useOwnerWrite(() => ['POST', `/plans/${enc(code)}/preview`], { refresh: false });
+export const useSavePlan = (code) => useOwnerWrite(() => ['PUT', `/plans/${enc(code)}`]);
+export const useSaveSettings = () => useOwnerWrite(() => ['PUT', '/plan-settings']);
+export const useSpaceAction = () => useOwnerWrite((id) => ['POST', `/spaces/${enc(id)}/actions`]);
+export const useResetLink = () => useOwnerWrite((id) => ['POST', `/users/${enc(id)}/reset-link`]);
 
 // Where a problem's row goes: its task's log, or, for a record with no AI task, its assessment or its owner.
 export function problemLink(problem) {

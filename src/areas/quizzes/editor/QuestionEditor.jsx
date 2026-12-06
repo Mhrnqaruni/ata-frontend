@@ -1,5 +1,5 @@
-// An open question card (design.md §3.4): its type, points and time (live only) in one row with Copy, Delete and
-// Close; the question with Picture and maths; the answers by type, with a typed answer's level; an explanation.
+// An open question card (design.md §3.4): its type, points and time (live only) in one row with Move up and Move down
+// (from 2 questions), Copy, Delete and Close; the question with Picture and maths; the answers by type; an explanation.
 // Area: quizzes
 
 import { useEffect, useRef } from 'react';
@@ -14,6 +14,8 @@ import {
   Tooltip,
 } from '@mui/material';
 import AddRounded from '@mui/icons-material/AddRounded';
+import ArrowDownwardRounded from '@mui/icons-material/ArrowDownwardRounded';
+import ArrowUpwardRounded from '@mui/icons-material/ArrowUpwardRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import ContentCopyOutlined from '@mui/icons-material/ContentCopyOutlined';
 import DeleteOutlineRounded from '@mui/icons-material/DeleteOutlineRounded';
@@ -30,7 +32,7 @@ import NumberField from '../../../components/common/NumberField';
 import { config } from '../../../config';
 import { AcceptedAnswers, ChoiceAnswers, TrueFalseAnswer } from './Answers';
 import MatchLevel from './MatchLevel';
-import { addOption, MAX_ANSWERS, POINTS, SECONDS } from './questionModel';
+import { addOption, MAX_ANSWERS, POINTS, SECONDS, wrapMaths } from './questionModel';
 import { CARD, TYPE_WORDS } from './words';
 
 const TYPE_ICONS = {
@@ -70,13 +72,6 @@ function SmallNumber({ value, unit, label, tip, bounds, icon, onValue }) {
   );
 }
 
-// Puts $ $ around the selected text, or at the cursor, so the teacher types maths between them.
-function wrapMaths(input, text) {
-  const start = input?.selectionStart ?? text.length;
-  const end = input?.selectionEnd ?? text.length;
-  return { text: `${text.slice(0, start)}$${text.slice(start, end)}$${text.slice(end)}`, cursor: end + 1 };
-}
-
 export default function QuestionEditor({
   question,
   number,
@@ -86,6 +81,8 @@ export default function QuestionEditor({
   change,
   onType,
   onCopy,
+  onMoveUp,
+  onMoveDown,
   onDelete,
   onClose,
   onPicture,
@@ -164,30 +161,61 @@ export default function QuestionEditor({
             onValue={(seconds) => change((current) => ({ ...current, time_limit_seconds: seconds }))}
           />
         ) : null}
-        <span className="mst-qe-grow" />
-        <Tooltip title={CARD.copy}>
-          <span>
-            <IconButton aria-label={`${CARD.copy}: question ${number}`} disabled={!canCopy} onClick={onCopy}>
-              <ContentCopyOutlined fontSize="small" />
+        <span className="mst-qe-open-actions">
+          {onMoveUp || onMoveDown ? (
+            <>
+              <Tooltip title={CARD.moveUp}>
+                <span>
+                  <IconButton
+                    aria-label={`${CARD.moveUp}: question ${number}`}
+                    data-move="up"
+                    disabled={!onMoveUp}
+                    onClick={onMoveUp}
+                  >
+                    <ArrowUpwardRounded fontSize="small" />
+                  </IconButton>
+                </span>
+              </Tooltip>
+              <Tooltip title={CARD.moveDown}>
+                <span>
+                  <IconButton
+                    aria-label={`${CARD.moveDown}: question ${number}`}
+                    data-move="down"
+                    disabled={!onMoveDown}
+                    onClick={onMoveDown}
+                  >
+                    <ArrowDownwardRounded fontSize="small" />
+                  </IconButton>
+                </span>
+              </Tooltip>
+              <span aria-hidden="true" className="mst-qe-divider" />
+            </>
+          ) : null}
+          <Tooltip title={CARD.copy}>
+            <span>
+              <IconButton aria-label={`${CARD.copy}: question ${number}`} disabled={!canCopy} onClick={onCopy}>
+                <ContentCopyOutlined fontSize="small" />
+              </IconButton>
+            </span>
+          </Tooltip>
+          <Tooltip title={CARD.delete}>
+            <IconButton aria-label={`${CARD.delete} ${number}`} onClick={onDelete}>
+              <DeleteOutlineRounded fontSize="small" />
             </IconButton>
-          </span>
-        </Tooltip>
-        <Tooltip title={CARD.delete}>
-          <IconButton aria-label={`${CARD.delete} ${number}`} onClick={onDelete}>
-            <DeleteOutlineRounded fontSize="small" />
-          </IconButton>
-        </Tooltip>
-        <Tooltip title={CARD.close}>
-          <IconButton aria-label={`${CARD.close} question ${number}`} onClick={onClose}>
-            <ExpandLessRounded />
-          </IconButton>
-        </Tooltip>
+          </Tooltip>
+          <Tooltip title={CARD.close}>
+            <IconButton aria-label={`${CARD.close} question ${number}`} onClick={onClose}>
+              <ExpandLessRounded />
+            </IconButton>
+          </Tooltip>
+        </span>
       </div>
 
       <MathInputWithPreview
         multiline
         minRows={1}
         maxRows={8}
+        displayFractions
         value={question.question_text || ''}
         placeholder={CARD.questionPlaceholder}
         inputRef={textRef}

@@ -4,8 +4,9 @@
 import AssessmentAnalytics from '../../components/assessments/AssessmentAnalytics';
 import TagAnalytics from '../../components/tags/TagAnalytics';
 import React, { useState, useEffect } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { Box, Alert, AlertTitle, Link, Skeleton, Tabs, Tab } from '@mui/material';
+import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
+import { Box, Alert, AlertTitle, Button, Link, Skeleton, Tabs, Tab } from '@mui/material';
+import ExploreOffOutlined from '@mui/icons-material/ExploreOffOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 import FunctionsOutlined from '@mui/icons-material/FunctionsOutlined';
 import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
@@ -15,6 +16,7 @@ import ResultsTable from '../../components/assessments/ResultsTable';
 import StatusChip from '../../components/assessments/StatusChip';
 import PageHeader from '../../components/common/PageHeader';
 import InfoCard from '../../components/home/InfoCard';
+import EmptyState from '../../components/common/EmptyState';
 import ErrorAlert from '../../components/common/ErrorAlert';
 import HeldQuestionsAlert from '../../areas/assessments/HeldQuestionsAlert';
 import AnswerKeyDialog, { AnswerKeyNote } from '../../areas/assessments/QuickAnswerKey';
@@ -68,6 +70,26 @@ const AssessmentResultsPage = () => {
         </div>
         <Skeleton height={280} sx={{ mt: 4 }} variant="rectangular" />
       </Box>
+    );
+  }
+
+  // A deleted assessment, or a wrong link, gets the app's not-found card (Phase 1.54, #136); other errors keep the
+  // alert with its reference.
+  if ((error?.status ?? error?.response?.status) === 404) {
+    return (
+      <div className="mst-notfound">
+        <EmptyState
+          action={
+            <Button component={RouterLink} to="/assessments" variant="contained">
+              Back to assessments
+            </Button>
+          }
+          icon={<ExploreOffOutlined />}
+          title="This assessment isn't available"
+        >
+          It may have been deleted, or the link is wrong.
+        </EmptyState>
+      </div>
     );
   }
 

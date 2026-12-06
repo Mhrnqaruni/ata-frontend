@@ -154,6 +154,14 @@ export function setOption(question, position, text) {
   return { ...question, options };
 }
 
+// A box's words with $ $ put around the selected text, or at the cursor, so the teacher types maths between them:
+// { text, cursor }, where `input` is the box (for its selection) and `text` its words. Each Σ button uses it.
+export function wrapMaths(input, text) {
+  const start = input?.selectionStart ?? text.length;
+  const end = input?.selectionEnd ?? text.length;
+  return { text: `${text.slice(0, start)}$${text.slice(start, end)}$${text.slice(end)}`, cursor: end + 1 };
+}
+
 export function addOption(question) {
   const max = MAX_ANSWERS[question.question_type] ?? 0;
   const options = question.options || [];
@@ -221,6 +229,13 @@ export function questionMatches(questions, text) {
     return words.some((each) => typeof each === 'string' && each.toLowerCase().includes(wanted));
   });
 }
+
+// Where a question can go from its place, one place up or one down, or null at an end: the first can't move up and the
+// last can't move down (so a quiz of one question has nothing to move).
+export const moveTargets = (index, count) => ({
+  up: index > 0 ? index - 1 : null,
+  down: index < count - 1 ? index + 1 : null,
+});
 
 // The list with one item moved from one place to another.
 export function moveItem(list, from, to) {

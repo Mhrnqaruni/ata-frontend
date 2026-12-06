@@ -68,12 +68,12 @@ export function averageTip(quiz, now = new Date()) {
   return [LIBRARY.latestRun, formatDay(run.date, { now }), classes, pupils].filter(Boolean).join(' · ');
 }
 
-// The Status column's words, only where the teacher must act (R12, design.md §3.10): Live now, open homework with its
-// due date ("Homework · due Fri 20 Nov", or "Homework · open"), and Draft. Ready, finished and archived say nothing.
-// Returns { state, text } (the state gives the dot and the tooltip), or null.
+// The Status column's words (Phase 1.52 L1, design.md §3.2): every quiz says its state, one of the six: Draft, Ready,
+// Live now, Homework open (with its due date, "Homework open · due Fri 20 Nov"), Finished and Archived.
+// Returns { state, text } (the state gives the dot and the tooltip), or null for a state the list doesn't know.
 export function rowStatus(quiz, now = new Date()) {
-  if (quiz.state === 'live' || quiz.state === 'draft') return { state: quiz.state, text: STATES[quiz.state].label };
-  if (quiz.state !== 'homework') return null;
+  if (!STATES[quiz.state]) return null;
+  if (quiz.state !== 'homework') return { state: quiz.state, text: STATES[quiz.state].label };
   const due = quiz.open_run?.deadline;
   const text = due ? LIBRARY.homeworkDue(formatDate(due, { year: 'auto', weekday: true, now })) : LIBRARY.homeworkOpen;
   return { state: 'homework', text };
@@ -95,14 +95,14 @@ export function metaLine(quiz, now = new Date(), { classes = true } = {}) {
 // A row's ⋯ menu, in order (design.md §3.10): first what its state invites (Unarchive for an archived quiz, Run
 // again… once it has run, Start… or Send… when ready, Continue editing for a draft), then Results once it has runs,
 // Edit questions (a draft's first item already edits), Change name, Make a copy, Add tag and Archive. RowMenu adds
-// the divider and Delete.
+// the divider and Delete. `sharing` is the items sharing puts after Make a copy (sharing.js's sharingItems).
 const FIRST = { finished: 'again', ready: 'start', draft: 'continue' };
-export function menuItems(quiz) {
+export function menuItems(quiz, sharing = []) {
   const running = quiz.state === 'live' || quiz.state === 'homework';
   const putAway = Boolean(quiz.archived_at);
   const first = putAway && !running ? 'unarchive' : FIRST[quiz.state];
   const items = [first, quiz.run_count ? 'results' : null, first === 'continue' ? null : 'edit', 'rename', 'copy'];
-  items.push('tags', first === 'unarchive' ? null : putAway ? 'unarchive' : 'archive');
+  items.push(...sharing, 'tags', first === 'unarchive' ? null : putAway ? 'unarchive' : 'archive');
   return items.filter(Boolean);
 }
 

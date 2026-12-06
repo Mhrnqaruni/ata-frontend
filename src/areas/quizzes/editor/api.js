@@ -4,6 +4,7 @@
 
 import api from '../../../services/api';
 import tagService from '../../../services/tagService';
+import { isPlanLimit } from '../../settings/planLimit';
 import { cacheFamilies, invalidateTeacher } from '../../../services/queryCache';
 
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
@@ -13,6 +14,7 @@ const EVERY_STATE = ['draft', 'ready', 'live', 'homework', 'finished', 'archived
 // A refused call as an Error that carries the server's own sentence and the status, so the page can show it where it
 // belongs: a rule's message in the checklist, a start's in the Start window. A field error keeps its message.
 export function refusal(error, fallback) {
+  if (isPlanLimit(error)) return error; // the plan refusal keeps its marker: its dialog is open
   const detail = error?.response?.data?.detail;
   const field = Array.isArray(detail) ? String(detail[0]?.msg ?? '').replace(/^Value error, /, '') : '';
   const text = typeof detail === 'string' ? detail : field;

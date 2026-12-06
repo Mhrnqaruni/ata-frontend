@@ -1,9 +1,10 @@
-// A quiz row's ⋯ menu (Phase 1.47 design.md §3.10), solid and 220 px wide: first Run again…, Start…, Send…, Continue
-// editing or Unarchive by state, then Results · Edit questions · Change name · Make a copy · Add tag · Archive · Delete.
+// A quiz row's ⋯ menu (design.md §3.10; Phase 1.51 §3.7), solid and 220 px wide: its state's first item, then Results,
+// Edit questions, Change name, Make a copy, Share or Copy to ⟨Org⟩, Add tag, Archive and Delete.
 // Area: quizzes
 
 import { useState } from 'react';
 import { Divider, ListItemIcon, Menu, MenuItem } from '@mui/material';
+import ApartmentOutlined from '@mui/icons-material/ApartmentOutlined';
 import ArchiveOutlined from '@mui/icons-material/ArchiveOutlined';
 import BarChartOutlined from '@mui/icons-material/BarChartOutlined';
 import ContentCopy from '@mui/icons-material/ContentCopy';
@@ -14,8 +15,10 @@ import LocalOfferOutlined from '@mui/icons-material/LocalOfferOutlined';
 import PlayArrowOutlined from '@mui/icons-material/PlayArrowOutlined';
 import ReplayOutlined from '@mui/icons-material/ReplayOutlined';
 import SendOutlined from '@mui/icons-material/SendOutlined';
+import ShareOutlined from '@mui/icons-material/ShareOutlined';
 import UnarchiveOutlined from '@mui/icons-material/UnarchiveOutlined';
 import { menuItems } from './rows';
+import { sharingItems, sharingLabel } from './sharing';
 import { LIBRARY } from './words';
 
 // A solid menu, not glass, so the rows beneath never show through it (L9). Three classes' weight, as app.css makes
@@ -38,15 +41,17 @@ const ITEMS = {
   archive: [LIBRARY.archive, ArchiveOutlined],
   unarchive: [LIBRARY.unarchive, UnarchiveOutlined],
 };
+// Sharing's items (design §3.7, Phase 1.52 §3.1): Share… in an organisation, Copy to ⟨Org⟩ from Personal; sharing.js words them.
+const SHARING_ICONS = { share: ShareOutlined, copyToOrg: ApartmentOutlined };
 
-// anchor: the ⋯ button; quiz: its row; onPick(action): again, start, continue, results, edit, rename, copy, tags,
-// archive, unarchive or delete.
-export default function RowMenu({ anchor, quiz, onClose, onPick }) {
+// anchor: the ⋯ button; quiz: its row; sharing: where the teacher works (sharing.js's sharingContext); onPick(action):
+// again, start, continue, results, edit, rename, copy, share, copyToOrg, tags, archive, unarchive or delete.
+export default function RowMenu({ anchor, quiz, sharing, onClose, onPick }) {
   // The last quiz stays while the menu fades out, so its items don't vanish mid-fade.
   const [kept, setKept] = useState(quiz);
   if (quiz && quiz !== kept) setKept(quiz);
   const shown = quiz || kept;
-  const items = shown ? menuItems(shown) : [];
+  const items = shown ? menuItems(shown, sharingItems(shown, sharing)) : [];
   return (
     <Menu
       anchorEl={anchor}
@@ -57,9 +62,11 @@ export default function RowMenu({ anchor, quiz, onClose, onPick }) {
       slotProps={{ paper: { sx: { ...solidPaper, width: 220 } } }}
     >
       {items.map((action) => {
-        const [label, Icon] = ITEMS[action === 'start' && shown.mode === 'self_paced' ? 'send' : action];
+        const [label, Icon] = SHARING_ICONS[action]
+          ? [sharingLabel(action, sharing.organization.name), SHARING_ICONS[action]]
+          : ITEMS[action === 'start' && shown.mode === 'self_paced' ? 'send' : action];
         return (
-          <MenuItem key={action} onClick={() => onPick(action)}>
+          <MenuItem key={action} onClick={() => onPick(action)} sx={{ whiteSpace: 'normal' }}>
             <ListItemIcon>
               <Icon fontSize="small" />
             </ListItemIcon>

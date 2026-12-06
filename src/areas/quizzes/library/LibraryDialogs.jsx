@@ -1,28 +1,32 @@
-// The quiz list's menus and windows, one open at a time (design.md §3.1, §3.10): a row's ⋯ menu (whose run items open
-// the Start window), the tag menu, Change name (the shared rename window), Make a copy, Delete and Manage tags.
+// The quiz list's menus and windows, one open at a time (design.md §3.1, §3.10): a row's ⋯ menu (whose run items open the
+// Start window), the tag menu, Change name, Make a copy, the Share dialog, Delete and Manage tags.
 // Area: quizzes
 
 import { useMemo } from 'react';
 import RenameActivityDialog from '../../../components/common/RenameActivityDialog';
 import { useAuth } from '../../../hooks/useAuth';
+import ShareDialog from '../../organizations/share/ShareDialog';
+import { readSharedWith } from '../../organizations/share/shareRules';
 import CopyDialog from './CopyDialog';
 import DeleteDialog from './DeleteDialog';
 import ManageTags from './ManageTags';
 import RowMenu from './RowMenu';
 import TagMenu from './TagMenu';
 import { renameInLibrary } from './queries';
+import { displayTitle } from './rows';
+import { setSharing } from './sharingApi';
 import { LIBRARY } from './words';
 
 // The menu's run and page items, as the list's openers name them (useQuizOpeners): Run again…, Start… and Send… open
 // the Start window; Continue editing and Edit questions the editor; Results the results.
 const OPENERS = { again: 'start', start: 'start', continue: 'edit', edit: 'edit', results: 'results' };
 
-// open: { kind: 'menu' | 'tags' | 'rename' | 'copy' | 'delete' | 'manageTags', quizzes, anchor }, or null; the quizzes
-// are as they were when it opened. rows: the rows shown, so the tag menu's ticks follow each change. actions: the
-// list's (useLibraryActions); onAction(action, quiz): the list's openers; onCopied(copyId); onDeleted();
-// onTagGone(tagId, intoId?); toast(message).
+// open: { kind: 'menu' | 'tags' | 'rename' | 'copy' | 'share' | 'delete' | 'manageTags', quizzes, anchor },
+// or null; the quizzes are as they were when it opened. rows: the rows shown, so the tag menu's ticks follow each
+// change. sharing: where the teacher works (sharing.js's sharingContext). actions: the list's (useLibraryActions);
+// onAction(action, quiz): the list's openers; onCopied(copyId); onDeleted(); onTagGone(tagId, intoId?); toast(message).
 export default function LibraryDialogs(props) {
-  const { open, setOpen, rows, tags, actions, onAction, onCopied, onDeleted, onTagGone, toast } = props;
+  const { open, setOpen, rows, tags, sharing, actions, onAction, onCopied, onDeleted, onTagGone, toast } = props;
   const { user } = useAuth();
   const kind = open?.kind;
   const quizzes = open?.quizzes || [];
@@ -45,13 +49,26 @@ export default function LibraryDialogs(props) {
     }
     if (action === 'archive') actions.archive([quiz]);
     if (action === 'unarchive') actions.unarchive([quiz]);
-    const next = { rename: 'rename', copy: 'copy', tags: 'tags', delete: 'delete' }[action];
-    return setOpen(next ? { ...open, kind: next } : null);
+    if (action === 'copyToOrg') actions.copyToOrganization(quiz, sharing.organization);
+    const kinds = {
+      rename: 'rename',
+      copy: 'copy',
+      tags: 'tags',
+      share: 'share',
+      delete: 'delete',
+    };
+    return setOpen(kinds[action] ? { ...open, kind: kinds[action] } : null);
   };
 
   return (
     <>
-      <RowMenu anchor={kind === 'menu' ? open.anchor : null} quiz={quiz} onClose={close} onPick={pick} />
+      <RowMenu
+        anchor={kind === 'menu' ? open.anchor : null}
+        quiz={quiz}
+        sharing={sharing}
+        onClose={close}
+        onPick={pick}
+      />
       <TagMenu
         anchor={kind === 'tags' ? open.anchor : null}
         quizzes={kind === 'tags' ? fresh : []}
@@ -81,6 +98,18 @@ export default function LibraryDialogs(props) {
             toast(LIBRARY.copied);
             onCopied(copyId);
           }}
+        />
+      ) : null}
+      {kind === 'share' && quiz ? (
+        <ShareDialog
+          key={quiz.id}
+          kind="quiz"
+          title={displayTitle(quiz)}
+          organization={sharing.organization}
+          current={readSharedWith(quiz.shared_with)}
+          onSave={(choice) => setSharing(quiz.id, choice)}
+          onSaved={toast}
+          onClose={close}
         />
       ) : null}
       <DeleteDialog

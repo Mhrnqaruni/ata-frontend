@@ -118,6 +118,9 @@ export default function AiTaskPage() {
     );
   }
   const calls = allCalls ? task.timeline : task.timeline.slice(0, FIRST_CALLS);
+  // A call's own "Filled in" tag tells it from the live ones only in a task that has both (D13); the header's badge
+  // says the rest. It's judged on every call of the task, not just the ones shown.
+  const mixed = task.timeline.some((call) => call.filled_in) && task.timeline.some((call) => !call.filled_in);
   const shown = SHOWN[task.task_kind] || [];
   const payloads = Object.entries(task.content).filter(([key]) => !shown.includes(key));
   const who = [task.user_name || 'User unknown', task.organization, `${time(task.started_at)} UTC`].filter(Boolean);
@@ -156,7 +159,11 @@ export default function AiTaskPage() {
         />
         <StatTile context={callsLine(task)} icon={DataUsageOutlined} label="AI calls" value={count(task.calls)} />
         <StatTile
-          context={`In ${tokens(sum(task.timeline, 'input_tokens'))} (${tokens(sum(task.timeline, 'cached_tokens'))} cached) · Out ${tokens(sum(task.timeline, 'output_tokens'))} · Thinking ${tokens(sum(task.timeline, 'thinking_tokens'))}`}
+          context={
+            task.tokens > 0
+              ? `In ${tokens(sum(task.timeline, 'input_tokens'))} (${tokens(sum(task.timeline, 'cached_tokens'))} cached) · Out ${tokens(sum(task.timeline, 'output_tokens'))} · Thinking ${tokens(sum(task.timeline, 'thinking_tokens'))}`
+              : undefined
+          }
           icon={TokenOutlined}
           label="Tokens"
           value={tokens(task.tokens, { short: true })}
@@ -175,7 +182,7 @@ export default function AiTaskPage() {
             </Button>
           </span>
         </header>
-        <LogTimeline calls={calls} expanded={expanded} />
+        <LogTimeline calls={calls} expanded={expanded} mixed={mixed} />
         {calls.length < task.timeline.length ? (
           <Button className="owner-more" onClick={() => setAllCalls(true)} size="small">
             Show all {count(task.timeline.length)} calls

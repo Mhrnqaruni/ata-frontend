@@ -21,7 +21,7 @@ import { queryClient, sessionGeneration } from '../../../services/queryCache';
 import { familyApi, familyKeys } from '../familyApi';
 import { familyError } from '../familyErrors';
 import { familyPath } from '../familyPaths';
-import useDialogParam, { openAt, useLiveLocation } from '../useDialogParam';
+import useDialogParam, { openAt, useLiveLocation, useOpenDialog } from '../useDialogParam';
 import { ChildForm, blankChild, detailsOf, saveChild } from './ChildForm';
 
 /** `child` is the address's child, or null; `children` are the parent's active children. */
@@ -35,7 +35,8 @@ export default function ChildDialogs({ child, children }) {
   const confirm = useId();
   const [adding, , hideAdd] = useDialogParam('add-child');
   const [editing, , hideEdit] = useDialogParam('edit-child');
-  const [removing, showRemove, hideRemove] = useDialogParam('remove-child');
+  const [removing] = useDialogParam('remove-child');
+  const openDialog = useOpenDialog();
   const [form, setForm] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -51,6 +52,14 @@ export default function ChildDialogs({ child, children }) {
     setTried(false);
   }
   const close = () => (dialog === 'add' ? hideAdd() : hideEdit());
+  // Remove's confirm takes the edit dialog's place in the history, and Keep, closing the confirm or a failed removal
+  // put the edit dialog back in the confirm's place. The two never stack, so a removed child's page is passed once on
+  // Back, and Back from the edit dialog leaves for the page before it (#197).
+  const askRemove = () => openDialog('remove-child', undefined, { replace: true });
+  const backToEdit = () => {
+    // Not when Back has closed the confirm meanwhile, as hide() holds back for any dialog.
+    if (openAt(live.current, 'remove-child')) openDialog('edit-child', undefined, { replace: true });
+  };
   const name = child?.displayName || 'this child';
   const ready = form && form.name.trim() && form.year;
 
@@ -92,7 +101,7 @@ export default function ChildDialogs({ child, children }) {
     } catch (e) {
       // Back to the edit dialog, which shows what went wrong.
       setError(familyError(e, 'Could not remove. Please try again.'));
-      hideRemove();
+      backToEdit();
     } finally {
       setBusy(false);
     }
@@ -140,7 +149,7 @@ export default function ChildDialogs({ child, children }) {
               <Button
                 startIcon={<PersonRemoveOutlined />}
                 disabled={busy}
-                onClick={showRemove}
+                onClick={askRemove}
                 data-mst="family-remove-child"
               >
                 Remove {name}
@@ -166,7 +175,7 @@ export default function ChildDialogs({ child, children }) {
       <Dialog
         open={removing && !!child}
         onClose={() => {
-          if (!busy) hideRemove();
+          if (!busy) backToEdit();
         }}
         aria-labelledby={`${confirm}-title`}
         aria-describedby={`${confirm}-text`}
@@ -180,7 +189,7 @@ export default function ChildDialogs({ child, children }) {
           </DialogContentText>
         </DialogContent>
         <DialogActions>
-          <Button disabled={busy} onClick={hideRemove} data-mst="family-keep-child">
+          <Button disabled={busy} onClick={backToEdit} data-mst="family-keep-child">
             Keep {name}
           </Button>
           <Button variant="contained" color="error" disabled={busy} onClick={remove} data-mst="family-confirm-remove">

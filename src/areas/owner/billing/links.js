@@ -1,0 +1,28 @@
+// Where a row of a billing list opens: an account's page, a plan, or the settings. A space is a teacher's Personal
+// space or an organisation; a teacher's page is the better place for the first, when the row names the teacher.
+// Area: owner
+
+const enc = encodeURIComponent;
+
+// A space's page, from a row's kind, space id and teacher: an organisation's page, a teacher's page, or the space's own.
+export function spaceLink({ kind, space_id: spaceId, user_id: userId }) {
+  if (kind === 'organization') return spaceId ? `/owner/organizations/${enc(spaceId)}` : null;
+  if (userId) return `/owner/users/${enc(userId)}`;
+  return spaceId ? `/owner/organizations/${enc(spaceId)}` : null;
+}
+
+// What a recorded change was done to: its account, person or plan, or the settings.
+export function changeLink(change) {
+  switch (change.target_kind) {
+    case 'space':
+      return `/owner/organizations/${enc(change.target_id)}`;
+    case 'user':
+      return `/owner/users/${enc(change.target_id)}`;
+    case 'plan':
+      return `/owner/plans/${enc(change.target_id)}`;
+    case 'settings':
+      return '/owner/plan-settings';
+    default:
+      return null;
+  }
+}

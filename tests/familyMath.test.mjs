@@ -20,11 +20,11 @@ test('through the shared renderer, the digits reach the page as written', () => 
       .map((part) => part.content)
       .join('');
   assert.match(html('$2.350$ cm'), /2\.350/);
-  assert.doesNotMatch(
+  assert.match(
     parseTextWithMath('$2.350$ cm')
       .map((part) => part.content)
       .join(''),
     /2\.350/
-  ); // the shared path alone drops it
+  ); // the shared path alone keeps it too since Phase 1.54 (#209); it used to drop it
   assert.match(html('$\\frac{1}{2}$'), /frac|½|1/);
 });

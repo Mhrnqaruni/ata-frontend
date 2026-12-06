@@ -1,0 +1,31 @@
+/* Phone rules for the shared teacher screens, kept out of app.css while that file is over its size limit. */
+/* Each rule's added class is what beats app.css (and MUI), whatever the load order, so a later edit mustn't drop it. */
+/* Area: platform */
+
+/* #79: the condensed page head sticks below the fixed phone app bar (61 px, 65 px at most) plus the usual 12 px.
+   .mst-app-main is the teacher layout's main area (Layout.jsx), so owner, parent and pupil pages keep top: 12px. */
+@media (max-width: 899px) {
+  .mst-app-main .mst-page-head { top: 73px; }
+}
+
+/* #223: the condensed head takes 4 px less on the left and 2 px less between its buttons, so "Add students" and
+   "Analytics with AI" share one row at 390 px (the Designer measured 324 px of buttons in 328 px). */
+@media (max-width: 599px) {
+  .mst-app-main .mst-page-head[data-condensed="true"] { padding-left: 16px; }
+  .mst-app-main .mst-page-head-actions { gap: 6px; }
+}
+
+/* #81: in the stacked phone row the grade and its bar may shrink, so the bar ends inside its cell.
+   The results value keeps its own min-width (app.css, .mst-grade-fraction), so "33.0 / 36.0" stays on one line. */
+@media (max-width: 640px) {
+  .mst-responsive-table td .mst-grade { max-width: 100%; min-width: 0; }
+  .mst-responsive-table td .mst-grade-bar { flex: 0 1 64px; min-width: 32px; }
+}
+
+/* #86: the unmatched sheet's alert is a direct child of the review page. Under 600 px it wraps, and its
+   "View submitted script" button takes its own row under the note (the same pattern as the plan notice bar). */
+@media (max-width: 599px) {
+  .mst-review-page > .MuiAlert-root { flex-wrap: wrap; row-gap: 4px; }
+  .mst-review-page > .MuiAlert-root > .MuiAlert-message { flex: 1 1 0; }
+  .mst-review-page > .MuiAlert-root > .MuiAlert-action { flex-basis: 100%; justify-content: flex-end; margin-left: 0; padding: 0; }
+}

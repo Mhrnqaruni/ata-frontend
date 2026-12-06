@@ -83,7 +83,7 @@ export default function FamilyResult({
         <footer className="fam-viewer-foot" data-wide="true" data-layout="result">
           <span className="fam-grow" />
           <Button variant="outlined" disabled={busy} onClick={onNewVersion} startIcon={<AutoAwesomeRounded />}>
-            Make a mind map
+            Make a new map
           </Button>
           <Button variant="contained" disabled={busy} onClick={onMakeQuiz} startIcon={<AutoAwesomeRounded />}>
             Practise with a quiz
@@ -149,7 +149,7 @@ export default function FamilyResult({
         <span className="fam-grow" />
         {activity.kind !== 'check' && (
           <Button variant="outlined" disabled={busy} onClick={onNewVersion} startIcon={<AutoAwesomeRounded />}>
-            {{ flashcards: 'Make flashcards', mindmap: 'Make a mind map', story: 'Make a story' }[activity.kind] ||
+            {{ flashcards: 'Make new cards', mindmap: 'Make a new map', story: 'Make a new story' }[activity.kind] ||
               'Make a new one'}
           </Button>
         )}

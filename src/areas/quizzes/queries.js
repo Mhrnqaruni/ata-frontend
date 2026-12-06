@@ -16,6 +16,10 @@ export const quizKeys = {
   library: (userId, params) => teacher(userId, 'quizzes', 'library', ...(params ? [libraryParams(params)] : [])),
   // GET /api/quiz-tags: the teacher's quiz tags, with their quiz counts.
   tags: (userId) => teacher(userId, 'quizzes', 'tags'),
+  // GET /api/quiz-library/shared: the colleagues' shared quizzes in the organisation (Phase 1.51).
+  shared: (userId) => teacher(userId, 'quizzes', 'shared'),
+  // GET /api/quiz-library, for who has one quiz of the teacher's (the editor's Share button; Phase 1.52).
+  sharing: (userId, quizId) => teacher(userId, 'quizzes', 'sharing', String(quizId)),
   // GET /api/quizzes/:quizId: one quiz, with its questions.
   quiz: (userId, quizId) => teacher(userId, 'quizzes', 'quiz', String(quizId)),
   // GET /api/quizzes/:quizId/runs: the quiz's live and homework runs, newest first.

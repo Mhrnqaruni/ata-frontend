@@ -1,5 +1,5 @@
-// The panel's table: a toolbar, sortable heads, rows that open their page, a pinned name column and paging.
-// Sorting has three states (Carbon): first click, second click, then back to the page's default (§3.3, §3.13).
+// The panel's table: a toolbar, sortable heads, rows that open their page, a pinned name column, and paging by page
+// number or by cursor. Sorting has three states (Carbon): first, second, then the page's default (§3.3, §3.13).
 // Area: owner
 
 import { useNavigate } from 'react-router-dom';
@@ -37,6 +37,22 @@ function Paging({ page, onPage }) {
         Previous
       </Button>
       <Button disabled={last >= page.total} onClick={() => onPage(page.page + 1)} size="small">
+        Next
+      </Button>
+    </footer>
+  );
+}
+
+// The footer of a list paged by cursor: where we are, then Previous and Next. `pager` is listState's pagerFor().
+function CursorPaging({ pager }) {
+  if (!pager || (!pager.hasPrevious && !pager.hasNext)) return null;
+  return (
+    <footer className="owner-table-foot">
+      <span>{pager.range}</span>
+      <Button disabled={!pager.hasPrevious} onClick={pager.onPrevious} size="small">
+        Previous
+      </Button>
+      <Button disabled={!pager.hasNext} onClick={pager.onNext} size="small">
         Next
       </Button>
     </footer>
@@ -99,6 +115,7 @@ export default function OwnerTable({
   onSort,
   page,
   onPage,
+  pager,
   toolbar,
   caption,
   groups,
@@ -178,6 +195,7 @@ export default function OwnerTable({
         </Table>
       </TableContainer>
       <Paging onPage={onPage} page={page} />
+      <CursorPaging pager={pager} />
     </section>
   );
 }

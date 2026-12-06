@@ -16,11 +16,14 @@ import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import GradingOutlined from '@mui/icons-material/GradingOutlined';
 import ForumOutlined from '@mui/icons-material/ForumOutlined';
 import QuizOutlined from '@mui/icons-material/QuizOutlined';
+import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined';
 import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import AccountMenu from './AccountMenu';
+import SpaceSwitcher from '../../areas/organizations/SpaceSwitcher';
+import { useLibraryContext } from '../../areas/shared_library/useLibraryContext';
 import logo from '../../assets/mst_logo_no_bg.png';
 import { useThemeMode } from '../../hooks/useThemeMode';
 import { useAuth } from '../../hooks/useAuth';
@@ -35,6 +38,8 @@ export const NAV_GROUPS = [
       { text: 'Classes', icon: SchoolOutlined, path: '/classes', also: ['/students'] },
       { text: 'Assessments', icon: GradingOutlined, path: '/assessments' },
       { text: 'Quizzes', icon: QuizOutlined, path: '/quizzes' },
+      // the shared library exists only in an organisation (Phase 1.52)
+      { text: 'Library', icon: LibraryBooksOutlined, path: '/library', organizationOnly: true },
     ],
   },
   {
@@ -60,28 +65,32 @@ const initialsOf = (name = '') =>
     .map((part) => part[0]?.toUpperCase() || '')
     .join('') || '?';
 
-function SidebarPanel({ collapsed, onToggleCollapse, onNavigate, showCollapse }) {
+function SidebarPanel({ collapsed, onToggleCollapse, onNavigate, showCollapse, showSpace = true }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { mode, toggleThemeMode } = useThemeMode();
   const { user, logout } = useAuth();
   const prefetch = useNavigationPrefetch();
+  const { inOrganization } = useLibraryContext();
   const [menuAnchor, setMenuAnchor] = useState(null);
   const listRef = useRef(null);
   const [indicator, setIndicator] = useState(null);
 
-  // the gradient pill follows the active item: one read per route change (or collapse), never per frame
+  // the gradient pill follows the active item: one read per route change (or collapse, or Library coming or going)
   useLayoutEffect(() => {
     const list = listRef.current;
     const active = list?.querySelector('[aria-current="page"]');
     setIndicator(active ? active.offsetTop + active.offsetHeight / 2 - 10 : null);
-  }, [location.pathname, collapsed]);
+  }, [location.pathname, collapsed, inOrganization]);
 
   const name = user?.fullName || user?.full_name || user?.email || 'Your account';
   const familyMode = location.pathname === '/family';
   const groups = familyMode
     ? [{ label: null, items: [{ text: 'My family', icon: HomeOutlined, path: '/family' }] }]
-    : NAV_GROUPS;
+    : NAV_GROUPS.map((group) => ({
+        ...group,
+        items: group.items.filter((item) => !item.organizationOnly || inOrganization),
+      }));
   const role = user?.role ? user.role[0].toUpperCase() + user.role.slice(1) : 'Teacher';
 
   return (
@@ -112,6 +121,10 @@ function SidebarPanel({ collapsed, onToggleCollapse, onNavigate, showCollapse })
           </Tooltip>
         ) : null}
       </div>
+
+      {/* Where the teacher is working, for a teacher in an organisation (it renders nothing for the others). On phones
+          it sits in the top bar, so the drawer has none. */}
+      {showSpace && !familyMode ? <SpaceSwitcher variant={collapsed ? 'icon' : 'row'} /> : null}
 
       {/* data-mst names clicks in the UI log: its links log as sidebar/link:<page> */}
       <nav aria-label="Main" className="mst-side-nav" data-mst="sidebar" ref={listRef}>
@@ -185,7 +198,7 @@ const Sidebar = ({ mobileOpen, onDrawerToggle, sidebarWidth, collapsedWidth, isC
       }}
       variant="temporary"
     >
-      <SidebarPanel collapsed={false} onNavigate={onDrawerToggle} showCollapse={false} />
+      <SidebarPanel collapsed={false} onNavigate={onDrawerToggle} showCollapse={false} showSpace={false} />
     </Drawer>
     <Drawer
       open

@@ -1,5 +1,5 @@
-// One account (/owner/users/:user_id): who they are, their AI use and problems in the range, and what they made.
-// AI use comes first, then problems, then each mode's records, all time (design §3.4, §10 A13, A14).
+// One account (/owner/users/:user_id): who they are, a teacher's plan, their AI use and problems in the range, and
+// what they made. The plan comes first, then AI use, problems and each mode's records (design §3.4, §10 A13, A14).
 // Area: owner
 
 import { useEffect } from 'react';
@@ -12,6 +12,7 @@ import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import PageHeader from '../../../components/common/PageHeader';
 import StatusChip from '../../../components/assessments/StatusChip';
+import UserPlan from '../billing/UserPlan';
 import ChartCard from '../components/ChartCard';
 import { KindChip, OutcomeChip, Tag } from '../components/Chips';
 import DataNote from '../components/DataNote';
@@ -26,7 +27,7 @@ import { problemLink, taskLink, useUser } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 import useRange from '../useRange';
 
-const SECTIONS = { ai: 'AI use', problems: 'Problems', teaching: 'Teaching', parent: 'Parent' };
+const SECTIONS = { plan: 'Plan', ai: 'AI use', problems: 'Problems', teaching: 'Teaching', parent: 'Parent' };
 const KINDS = {
   check: 'Check',
   flashcards: 'Flashcards',
@@ -36,6 +37,11 @@ const KINDS = {
   story: 'Story',
 };
 const ACTIVITY_STATES = { completed: 'done', failed: 'failed' };
+
+// A user's Problems section lists the latest few; its link opens all of them on Needs attention, filtered to the user
+// (D20). "All 1 problem", "All 7 problems".
+const SHOWN_PROBLEMS = 5;
+const allProblems = (n) => `All ${count(n)} ${n === 1 ? 'problem' : 'problems'}`;
 
 function Section({ id, title, note, link, children }) {
   return (
@@ -180,6 +186,9 @@ export default function UserPage() {
       </>
     );
   }
+  // A teacher has a Personal space, and so a plan; a parent-only account has neither (R25).
+  const teacher = user.modes.includes('teacher');
+  const sections = teacher ? ['plan', ...user.sections] : user.sections;
   return (
     <>
       <PageHeader
@@ -214,7 +223,8 @@ export default function UserPage() {
             value={count(user.problems)}
           />
         </div>
-        <SectionBar sections={user.sections.map((key) => ({ id: key, label: SECTIONS[key] }))} />
+        <SectionBar sections={sections.map((key) => ({ id: key, label: SECTIONS[key] }))} />
+        {teacher ? <UserPlan user={user} /> : null}
         <Section
           id="ai"
           link={
@@ -272,7 +282,13 @@ export default function UserPage() {
         </Section>
         <Section
           id="problems"
-          link={user.problems ? <SeeAll to={range.linkTo('/owner/problems', { user_id: user.user_id })} /> : null}
+          link={
+            user.problems ? (
+              <SeeAll to={range.linkTo('/owner/problems', { user_id: user.user_id })}>
+                {allProblems(user.problems)}
+              </SeeAll>
+            ) : null
+          }
           title="Problems"
         >
           <OwnerTable
@@ -286,7 +302,7 @@ export default function UserPage() {
             label="Problems"
             rowKey={(p) => `${p.task_kind}:${p.task_id}`}
             rowTo={problemLink}
-            rows={user.latest_problems}
+            rows={user.latest_problems.slice(0, SHOWN_PROBLEMS)}
           />
         </Section>
         {user.sections.includes('teaching') ? <Teaching range={range} user={user} /> : null}

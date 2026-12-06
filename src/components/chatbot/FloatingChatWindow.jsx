@@ -52,6 +52,7 @@ const FloatingChatWindow = ({
   entityName,
   autoSendMessage = null, // NEW: Message to auto-send
   onMessageSent = null, // NEW: Callback after message is sent
+  title = 'Analytics with AI', // The header's words; quiz results say "Ask AI about these results"
 }) => {
   const { showSnackbar } = useSnackbar();
 
@@ -381,7 +382,6 @@ const FloatingChatWindow = ({
         }}
         onClick={windowState === 'minimized' ? handleRestore : undefined}
       >
-        {/* LEFT SIDE: History button + Title */}
         <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
           {windowState !== 'minimized' && (
             <Tooltip title="Chat History">
@@ -394,7 +394,7 @@ const FloatingChatWindow = ({
             <ChatIcon />
           </span>
           <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
-            Analytics with AI
+            {title}
           </Typography>
           {stage && windowState !== 'minimized' && <Chip size="small" label={stage} color="info" variant="outlined" />}
         </Box>

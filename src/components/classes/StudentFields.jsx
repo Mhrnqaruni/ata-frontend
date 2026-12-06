@@ -2,6 +2,7 @@
 // tab, where the ID may be left blank and MST makes one (Phase 1.42, D1).
 // Area: academics
 
+import { useState } from 'react';
 import { TextField } from '@mui/material';
 
 /**
@@ -14,16 +15,23 @@ import { TextField } from '@mui/material';
  */
 export default function StudentFields({ value, onChange, optionalId = false, disabled = false, onKeyDown }) {
   const change = (event) => onChange({ ...value, [event.target.name]: event.target.value });
+  // The server wants 2 or more characters. A one-letter name is flagged once the field has been left, so the hint
+  // doesn't flash red after the first keypress of a new name; an empty field gets none.
+  const [nameLeft, setNameLeft] = useState(false);
+  const tooShort = nameLeft && value.name.trim().length === 1;
   return (
     <>
       <TextField
         autoFocus
         disabled={disabled}
+        error={tooShort}
         fullWidth
+        helperText={tooShort ? 'Use at least 2 characters.' : undefined}
         id="name"
         inputProps={{ maxLength: 120 }}
         label="Full name"
         name="name"
+        onBlur={() => setNameLeft(true)}
         onChange={change}
         onKeyDown={onKeyDown}
         required
