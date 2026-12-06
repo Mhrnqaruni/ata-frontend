@@ -1,4 +1,5 @@
-// The create-account page: choose teacher or parent, enter name, email and password, and accept the terms.
+// The create-account page: choose teacher or parent, enter name, email and password, and accept the terms. Opened from
+// an invite link, it makes a teacher account, signs in and joins.
 // Area: identity
 
 // --- Core React & Router Imports ---
@@ -36,6 +37,12 @@ import lightLogo from '../assets/mst_logo_no_bg.png';
 import darkLogo from '../assets/mst_logo_dark_no_bg.png';
 import AuthFrame from '../components/auth/AuthFrame';
 import LabeledField from '../components/auth/LabeledField';
+import JoinBanner from '../areas/organizations/JoinBanner';
+import useJoinActions from '../areas/organizations/joinActions';
+import { JOIN } from '../areas/organizations/orgWords';
+import { JOIN_PATH } from '../areas/organizations/paths';
+import { SIGNUP_TERMS_VERSION } from '../areas/settings/terms';
+import useJoinInvite from '../areas/organizations/useJoinInvite';
 
 const ACCOUNT_TYPES = [
   {
@@ -56,9 +63,12 @@ const ACCOUNT_TYPES = [
 const Register = () => {
   // --- Hook Initialization ---
   const navigate = useNavigate();
-  const { register } = useAuth();
+  const { register, login } = useAuth();
   const { showSnackbar } = useSnackbar();
   const { mode } = useThemeMode();
+  // Opened from an invite link (Phase 1.51): a teacher account, then in and joined with no second click.
+  const join = useJoinInvite();
+  const { join: joinOrganization } = useJoinActions();
 
   // --- Local State Management ---
   const [formData, setFormData] = useState({
@@ -71,6 +81,7 @@ const Register = () => {
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState('');
+  const [signInInstead, setSignInInstead] = useState(false); // any 400 from an invite link's sign-up offers it
   const [showPassword, setShowPassword] = useState(false);
 
   // --- Real-time Validation Logic ---
@@ -96,10 +107,28 @@ const Register = () => {
     setErrors((prev) => ({ ...prev, [name]: validationError }));
   };
 
+  // From an invite link: sign in with the same details and join at once. If the sign-in fails, the sign-in page says
+  // "Sign in to join ..."; if joining fails, the person stays signed in and the invite page's card says why.
+  async function signInAndJoin() {
+    let current;
+    try {
+      current = await login(formData.email, formData.password);
+    } catch {
+      navigate(`/login?next=${JOIN_PATH}`, { replace: true });
+      return;
+    }
+    try {
+      await joinOrganization(join.token, current);
+    } catch {
+      navigate(JOIN_PATH, { replace: true });
+    }
+  }
+
   // --- Form Submission Handler ---
   const handleSubmit = async (event) => {
     event.preventDefault();
     setServerError('');
+    setSignInInstead(false);
     setIsLoading(true);
 
     try {
@@ -120,7 +149,9 @@ const Register = () => {
         email: formData.email,
         password: formData.password,
         accountType: formData.accountType,
+        acceptedTermsVersion: SIGNUP_TERMS_VERSION, // the box is ticked: its acceptance is recorded (Phase 1.53)
       });
+      if (join.active) return await signInAndJoin();
       const accountLabel = formData.accountType === 'parent' ? 'Parent' : 'Teacher';
       showSnackbar(`${accountLabel} account created successfully! Please sign in.`, 'success');
       navigate('/login');
@@ -128,6 +159,7 @@ const Register = () => {
       // Errors from the validate function will be caught here,
       // as well as errors from the backend.
       setServerError(err.message || 'An unexpected error occurred.');
+      setSignInInstead(join.active && err.status === 400);
     } finally {
       setIsLoading(false);
     }
@@ -145,37 +177,50 @@ const Register = () => {
 
   return (
     <AuthFrame title="Create your account" description="A clearer workspace for teaching and feedback.">
+      <JoinBanner kind="create" organizationName={join.organizationName} />
       {serverError && (
-        <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
-          {serverError}
+        <Alert
+          action={
+            signInInstead ? (
+              <Button color="inherit" component={RouterLink} size="small" to={`/login?next=${JOIN_PATH}`}>
+                {JOIN.signInInstead}
+              </Button>
+            ) : undefined
+          }
+          severity="error"
+          sx={{ width: '100%', mb: 2 }}
+        >
+          {signInInstead && /already/i.test(serverError) ? JOIN.haveAccount : serverError}
         </Alert>
       )}
 
       <Box component="form" onSubmit={handleSubmit} noValidate sx={{ width: '100%' }}>
         <Stack className="mst-auth-stack" spacing={2}>
           {/* Account type: real radio buttons, drawn as one segmented control. */}
-          <fieldset className="mst-seg" data-value={accountType.value} disabled={isLoading}>
-            <legend className="mst-field-label">I am a</legend>
-            <div className="mst-seg-track">
-              <span aria-hidden="true" className="mst-seg-thumb" />
-              {ACCOUNT_TYPES.map((type) => (
-                <label className="mst-seg-option" key={type.value}>
-                  <input
-                    aria-describedby="account-type-help"
-                    checked={formData.accountType === type.value}
-                    name="accountType"
-                    onChange={handleChange}
-                    type="radio"
-                    value={type.value}
-                  />
-                  <span>{type.label}</span>
-                </label>
-              ))}
-            </div>
-            <p className="mst-seg-help" id="account-type-help">
-              {accountType.help}
-            </p>
-          </fieldset>
+          {join.active ? null : (
+            <fieldset className="mst-seg" data-value={accountType.value} disabled={isLoading}>
+              <legend className="mst-field-label">I am a</legend>
+              <div className="mst-seg-track">
+                <span aria-hidden="true" className="mst-seg-thumb" />
+                {ACCOUNT_TYPES.map((type) => (
+                  <label className="mst-seg-option" key={type.value}>
+                    <input
+                      aria-describedby="account-type-help"
+                      checked={formData.accountType === type.value}
+                      name="accountType"
+                      onChange={handleChange}
+                      type="radio"
+                      value={type.value}
+                    />
+                    <span>{type.label}</span>
+                  </label>
+                ))}
+              </div>
+              <p className="mst-seg-help" id="account-type-help">
+                {accountType.help}
+              </p>
+            </fieldset>
+          )}
           <LabeledField
             required
             id="fullName"
@@ -242,13 +287,13 @@ const Register = () => {
             }
             label={
               <Typography variant="body2">
-                I agree to the{' '}
+                I accept the{' '}
                 <Link href="https://www.mysmartteach.com/terms" target="_blank" rel="noopener noreferrer">
-                  Terms of{'\u00a0'}Service
+                  Terms of{'\u00a0'}service
                 </Link>{' '}
                 and{' '}
                 <Link href="https://www.mysmartteach.com/privacy" target="_blank" rel="noopener noreferrer">
-                  Privacy{'\u00a0'}Policy
+                  Privacy{'\u00a0'}notice
                 </Link>
                 .
               </Typography>
@@ -263,7 +308,7 @@ const Register = () => {
 
       <Typography className="mst-auth-signup" variant="body2" color="text.secondary" align="center" sx={{ mt: 2 }}>
         {'Already have an account? '}
-        <Link component={RouterLink} to="/login" variant="body2">
+        <Link component={RouterLink} to={join.active ? `/login?next=${JOIN_PATH}` : '/login'} variant="body2">
           Sign in
         </Link>
       </Typography>

@@ -53,11 +53,13 @@ export default function StatTile({ icon: Icon, label, hint, value, context, chan
 // A tile's change on the previous period of the same length (design §10, A1): counts show the difference ("↑ 2"),
 // cost a percentage ("↑ 21%"); "No full comparison yet" when that period starts before records are complete.
 export function changeOf(current, previous, { percent = false, previousStart, completeFrom, period }) {
-  if (previous === null || previous === undefined) return null;
   const tooltip = `On the previous ${period}`;
+  // Incomplete records are checked first: a cost that can't be known for the previous period says "No full comparison
+  // yet" like the other tiles, rather than having no change line (D9).
   if (!completeFrom || (previousStart && previousStart < completeFrom)) {
     return { text: 'No full comparison yet', tooltip };
   }
+  if (previous === null || previous === undefined) return null;
   const now = Number(current || 0);
   const then = Number(previous || 0);
   if (now === then) return { text: 'Same', tooltip };

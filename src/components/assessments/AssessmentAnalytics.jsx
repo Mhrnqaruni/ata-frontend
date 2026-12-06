@@ -9,6 +9,7 @@ import DownloadRounded from '@mui/icons-material/DownloadRounded';
 import ArrowDropDownRounded from '@mui/icons-material/ArrowDropDownRounded';
 import { Link } from 'react-router-dom';
 import MathTextDisplay from '../common/MathTextDisplay';
+import { plural } from '../classes/rosterImport';
 import { getAssessmentAnalytics, downloadAssessmentAnalytics } from '../../services/assessmentAnalyticsService';
 import './assessment-analytics.css';
 const percent = (value) => (value == null ? '—' : `${value.toFixed(1)}%`);
@@ -201,7 +202,7 @@ export default function AssessmentAnalytics({ jobId, assessmentOnly = false }) {
         <section className="aa-surface aa-questions" aria-labelledby="aa-questions-title">
           <div className="aa-section-heading">
             <h2 id="aa-questions-title">Average marks by question</h2>
-            <span>{data.questions.length} questions</span>
+            <span>{plural(data.questions.length, 'question')}</span>
           </div>
           <p className="aa-description">Percentage of possible marks. Select a question for details.</p>
           <div className="aa-question-grid">

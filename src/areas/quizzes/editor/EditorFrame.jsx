@@ -10,6 +10,7 @@ import { minutesOf, unfinished } from './draft';
 import { modeOf } from './editorState';
 import { useAudienceNames } from './queries';
 import SaveStatus from './SaveStatus';
+import ShareButton from './ShareButton';
 import StepLine from './StepLine';
 import { EDITOR } from './words';
 
@@ -46,7 +47,12 @@ export default function EditorFrame({ editor, step, reached, onStep, onWarning, 
           <SaveStatus save={save} isDraft={quiz.status === 'draft'} changed={changed} onSave={() => void saveNow()} />
         }
         subtitle={context}
-        actions={actions}
+        actions={
+          <>
+            <ShareButton editor={editor} />
+            {actions}
+          </>
+        }
       />
       {step === null ? null : <StepLine step={step} reached={reached} onStep={onStep} />}
       <div className="mst-qe-body">{children}</div>

@@ -3,6 +3,7 @@
 // Area: quizzes
 
 import api, { apiError } from '../../../services/api';
+import { filenameFrom } from '../../../utils/saveBlob';
 import { neverShownIn } from '../words';
 import { PUPIL_REVIEW } from './words';
 
@@ -59,12 +60,10 @@ export async function getSummary(quizId, runId, { signal } = {}) {
 
 // Saves a downloaded file under the server's name, or the fallback.
 function saveFile(response, fallback) {
-  const header = response.headers?.['content-disposition'] ?? '';
-  const named = header.match(/filename\*?=(?:UTF-8'')?"?([^";]+)"?/i);
   const url = URL.createObjectURL(response.data instanceof Blob ? response.data : new Blob([response.data]));
   const link = document.createElement('a');
   link.href = url;
-  link.download = named ? decodeURIComponent(named[1]) : fallback;
+  link.download = filenameFrom(response.headers) || fallback;
   document.body.appendChild(link);
   link.click();
   link.remove();

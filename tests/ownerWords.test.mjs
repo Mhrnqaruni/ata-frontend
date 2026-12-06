@@ -1,9 +1,10 @@
 // The admin panel's dates and range words (Phase 1.44, QA's Section 4 P3-4, P3-5 and P3-9): a year only when it
 // isn't this year, and always on price periods; seconds on calls; the range inside a sentence; dates keep capitals.
+// Phase 1.54, lane F (D21, D23): a tiny share reads "<1%", and a short token count keeps its three digits ("15.0M").
 // Area: owner
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clock, day, fullDay, sentenceCase, time } from '../src/areas/owner/format.js';
+import { clock, day, fullDay, percent, sentenceCase, time, tokens } from '../src/areas/owner/format.js';
 import { capital, rangeOf } from '../src/areas/owner/useRange.js';
 
 const year = new Date().getUTCFullYear();
@@ -30,4 +31,27 @@ test('"Last active" lowers a word but never a date', () => {
   assert.equal(sentenceCase('Just now'), 'just now');
   assert.equal(sentenceCase('29 Oct'), '29 Oct');
   assert.equal(sentenceCase('5 min ago'), '5 min ago');
+});
+
+test('a share under half a percent reads "<1%", while none at all stays "0%" (D21)', () => {
+  assert.equal(percent(0.003), '<1%');
+  assert.equal(percent(0.0049), '<1%');
+  assert.equal(percent(0.005), '1%');
+  assert.equal(percent(0), '0%');
+  assert.equal(percent(0.42), '42%');
+  assert.equal(percent(null), '');
+});
+
+test('a short token count keeps three digits, so "15.0M" sits beside "18.9M", while "2K" and "1.5K" stay (D23)', () => {
+  const short = (value) => tokens(value, { short: true });
+  assert.equal(short(15000000), '15.0M');
+  assert.equal(short(18900000), '18.9M');
+  assert.equal(short(12345), '12.3K');
+  assert.equal(short(10000), '10.0K');
+  assert.equal(short(150000), '150K');
+  assert.equal(short(1240000), '1.24M');
+  assert.equal(short(2000), '2K');
+  assert.equal(short(1500), '1.5K');
+  assert.equal(short(999), '999');
+  assert.equal(tokens(15000000), '15,000,000', 'a table keeps the exact count');
 });

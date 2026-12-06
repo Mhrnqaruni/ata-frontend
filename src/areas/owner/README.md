@@ -1,16 +1,17 @@
 # owner (frontend)
 
-The owner's admin panel at `/owner` (Phase 1.44): the screens say "Admin", the code says "owner". It's look only: no page changes anything. Its routes sit outside the teacher `AuthProvider`, so an owner page never sends a teacher's token (design §3.0).
+The owner's admin panel at `/owner` (Phase 1.44): the screens say "Admin", the code says "owner". Until Phase 1.53 it only looked. Now its billing pages also change things (plans, plan settings, an account's plan, limits and grants), and every change needs a reason and is recorded by the server. Its routes sit outside the teacher `AuthProvider`, so an owner page never sends a teacher's token (design §3.0).
 
 | Part | What it is |
 | --- | --- |
 | `ownerSession.js`, `ownerApi.js` | The owner token in `sessionStorage` (`mst.owner.*`), and the owner API's own axios client. A 401 ends the session and goes to the sign-in. Never use `services/api.js` here: it sends the teacher's token. |
-| `ownerQueries.js` | One React Query hook per owner route, and `problemLink()` / `taskLink()`. |
+| `ownerQueries.js` | One React Query hook per owner route, reads and (Phase 1.53) writes, and `problemLink()` / `taskLink()`. Every owner call is here. `ownerApi.js`'s `ownerSend()` is the one write; `ownerErrors.js` words a refusal. |
 | `OwnerGuard.jsx`, `shell/` | The guard, and the frame: the sidebar with the Admin mark, search ("/" focuses it), the sections and the account menu. |
 | `sections.js` | The navigation, as one list. |
 | `useRange.js` | The range in the address (`?range=7d`, `?from&to`); `linkTo()` keeps it on links between pages. |
 | `format.js` | Design §5's numbers: tokens, cost, durations, UTC times and model names. |
 | `components/` | The shared parts below. |
+| `billing/` | Plans, plan settings, an account's Plan section and the owner's actions (Phase 1.53): see below. |
 | `pages/` | One file per page. |
 
 ## The shared parts (design §3.13)
@@ -28,9 +29,19 @@ The owner's admin panel at `/owner` (Phase 1.44): the screens say "Admin", the c
 
 Colours come only from the theme's tokens; charts draw one series in `--mst-accent`, with no categorical palette and no animation.
 
+## The billing part (Phase 1.53, `billing/`)
+- **Pages:** Plans, Edit plan, Plan settings, Business, Sign-ups to check, Over fair use, Billing problems, Owner actions, and an organization's page. Users and Organizations gained the plan columns and filters, and a teacher's page gained a Plan section.
+- **Pure logic, tested in `tests/owner*.test.mjs`:** `ukTime` (UK dates and the field that types them), `planRules`, `settingsRules`, `actionRules` (which actions fit an account, their fields, checks and bodies), `listState` (filters and the cursor in the address), `months`, `links`, `changeWords`, `planWords`, `businessRules`, `reasonRule`.
+- **`ReasonDialog`:** the one dialog for a change: its fields, a required Reason (5 to 500 characters) and the verb as its button. A refusal shows inside it.
+- **`PlanSection`:** an account's Plan section, with the action buttons. A new action is one entry in `actionRules.js` (its button, fields and body), not a new dialog.
+- **Lists page by cursor** (`OwnerTable`'s `pager`, from `listState.pagerFor()`): Previous needs no stored state, because the cursors before the page are in the address.
+- **Before plans launch** every billing answer says `launched: false`, and `LaunchBanner` says "Plans aren't launched yet".
+- **UK time:** the billing pages show UK dates ("Resets at midnight UK time"); the rest of the panel stays in UTC.
+
 ## Adding to the panel (design §3.15)
 Nothing new is drawn for a new feature: it reuses the parts above.
 - **A new page:** one entry in `sections.js` (label, icon, group, path), its literal route in `App.jsx`, its page name in `services/pages.js`, and a page in `pages/` built from the parts, with a `PageHeader`. It shows the range only if its data has dates. Its route comes first, as the backend's README says ("Adding a panel section").
 - **A new AI feature:** nothing here. It's one line in the backend's category registry, and then it shows up in Where the AI goes, the AI use filters and task titles, a user's By category list and Needs attention. A call without a category shows as "No category" under Data gaps.
 - **A new kind of record users make:** nothing here either. It's one entry in the backend's `TEACHING` or `PARENT` list, and it becomes one more mini on the user page.
+- **A new owner action:** one entry in `billing/actionRules.js`: its label, where it applies, its fields and its body. The dialog, the reason and the record come with it.
 - **A new section on the user page:** one entry in the page's sections, from the backend's `sections`; the section bar picks it up.

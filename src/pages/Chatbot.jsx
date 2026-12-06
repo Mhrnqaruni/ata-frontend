@@ -9,6 +9,7 @@ import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import HistoryIcon from '@mui/icons-material/History';
 import DownloadIcon from '@mui/icons-material/Download';
 
+import AssistantNote from '../areas/organizations/AssistantNote';
 import MessageList from '../components/chatbot/MessageList';
 import ChatInput from '../components/chatbot/ChatInput';
 import ChatWelcome from '../components/chatbot/ChatWelcome';
@@ -237,13 +238,13 @@ const Chatbot = () => {
           // 1. Create the session on the backend. The backend now saves the first message.
           const { sessionId: newSessionId } = await chatService.createNewChatSession(messageText, fileId);
 
-          // 2. Navigate to the new session's URL.
-          // This will trigger the useEffect hooks to load the history (which now includes
-          // the first message) and connect the WebSocket.
-          navigate(`/chat/${newSessionId}`);
+          // 2. Connect to the new chat first. This closes the old chat's socket, so the question can't reach
+          // that chat, and the question then waits in the new socket's queue and goes out when it opens.
+          connect(newSessionId);
 
-          // 3. After navigating, we also need to trigger the AI response for the first message.
-          // We do this by sending the message over the WebSocket.
+          // 3. Go to the new chat's page, whose history includes the first message, and ask for the
+          // AI's answer to it by sending it over the socket.
+          navigate(`/chat/${newSessionId}`);
           sendMessage(messageText, fileId);
         } catch (error) {
           showSnackbar(error.message, 'error');
@@ -261,7 +262,7 @@ const Chatbot = () => {
         sendMessage(messageText, fileId);
       }
     },
-    [sessionId, navigate, showSnackbar, sendMessage]
+    [sessionId, navigate, showSnackbar, sendMessage, connect]
   );
   // --- [END OF FIX] ---
 
@@ -363,7 +364,10 @@ const Chatbot = () => {
               {messages.length === 0 ? (
                 <ChatWelcome onSend={handleSendMessage} entityName={null} />
               ) : (
-                <MessageList messages={messages} isThinking={isThinking} />
+                <>
+                  <AssistantNote />
+                  <MessageList messages={messages} isThinking={isThinking} />
+                </>
               )}
             </>
           )}

@@ -15,6 +15,9 @@
   .owner-main { padding: 16px; }
 }
 
+/* the nav's groups sit closer than the teacher's, so the whole list fits a 900 px screen (design merge 6, 6-2) */
+.owner-aside .mst-side-group + .mst-side-group { margin-top: 8px; }
+
 /* the Admin mark: an inverse neutral pill, clear in both themes (design §6, answer 11) */
 .owner-mark { display: inline-flex; align-items: center; gap: 6px; width: max-content; height: 24px; padding: 0 10px 0 8px; border-radius: 999px; background: var(--mst-ink); color: var(--mst-solid); font-size: 12px; line-height: 16px; font-weight: 600; }
 .owner-mark .MuiSvgIcon-root { font-size: 16px; }

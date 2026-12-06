@@ -19,22 +19,28 @@ import useRange from '../useRange';
 
 const STATUS_WORDS = { Completed: 'Completed', 'Pending Review': 'Pending review', Failed: 'Failed' };
 
+// The status select shows its label inside the field, at the search field's height (D12).
+const statusLabel = (value) => `Status: ${value ? STATUS_WORDS[value] || value : 'All'}`;
+
 const COLUMNS = [
   {
     key: 'name',
     label: 'Assessment',
     className: 'owner-pin owner-name-cell',
+    // The class sits under the name, as a user's role does on Users, so the cost column has room at 1280 (D11).
     render: (row) => (
-      <span className="owner-task-title">
-        <span className="owner-name-main" title={row.name || undefined}>
-          {row.name || 'Untitled'}
+      <span className="owner-name">
+        <span className="owner-task-title">
+          <span className="owner-name-main" title={row.name || undefined}>
+            {row.name || 'Untitled'}
+          </span>
+          {row.quick ? <Tag>Quick</Tag> : null}
         </span>
-        {row.quick ? <Tag>Quick</Tag> : null}
+        <span className="owner-sub">{row.class_name || '—'}</span>
       </span>
     ),
   },
   { key: 'teacher', label: 'Teacher', render: (row) => row.teacher_name },
-  { key: 'class', label: 'Class', render: (row) => row.class_name || '—' },
   { key: 'status', label: 'Status', render: (row) => <StatusChip status={row.status} /> },
   { key: 'students', label: 'Students', numeric: true, render: (row) => count(row.students) },
   { key: 'created', label: 'Created', render: (row) => day(row.created_at) },
@@ -79,7 +85,8 @@ export default function AssessmentsPage() {
     setParams(next);
   };
 
-  const subtitle = data ? `${count(data.total)} ${range.during}` : null;
+  // The count arrives with the data, so a blank line keeps its height while loading and the page doesn't jump (D17).
+  const subtitle = data ? `${count(data.total)} ${range.during}` : '\xa0';
   const header = <PageHeader actions={<RangeMenu />} subtitle={subtitle} title="Assessments" />;
   if (isLoading || error) {
     return (
@@ -107,11 +114,10 @@ export default function AssessmentsPage() {
           <>
             <TableSearch placeholder="Search by assessment name" />
             <TextField
-              InputLabelProps={{ shrink: true }}
-              label="Status"
+              inputProps={{ 'aria-label': 'Status' }}
               onChange={(event) => set({ status: event.target.value })}
               select
-              SelectProps={{ displayEmpty: true }}
+              SelectProps={{ displayEmpty: true, renderValue: statusLabel }}
               size="small"
               sx={{ minWidth: 180 }}
               value={status}

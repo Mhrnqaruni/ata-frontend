@@ -171,10 +171,11 @@ function MissedEnd({ run, onBack }) {
   );
 }
 
-// The day of an earlier try, as "today", "yesterday" or "28 Oct", for "Last time (28 Oct): 3 of 5".
+// When an earlier try was made, for "Previous try (yesterday at 17:10): 3 of 5": a recent one keeps its time (#206),
+// and an older one is just "28 Oct".
 const dayOf = (iso) => {
   const label = iso ? whenLabel(iso) : '';
-  return label ? (label[0].toLowerCase() + label.slice(1)).replace(/ at \d\d:\d\d$/, '') : '';
+  return label ? label[0].toLowerCase() + label.slice(1) : '';
 };
 
 // The score in one place (design §6.5): a word, "4 of 5 right", a bar of one segment per question and the last try.
@@ -234,7 +235,7 @@ function QuizResult({
             )}
             {earlier.length > 0 && (
               <Typography className="fam-score-last">
-                Last time{lastDay ? ` (${lastDay})` : ''}: {earlier[0].score} of {earlier[0].total}
+                Previous try{lastDay ? ` (${lastDay})` : ''}: {earlier[0].score} of {earlier[0].total}
               </Typography>
             )}
           </section>

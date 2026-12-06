@@ -1,5 +1,5 @@
 // The questions step's header actions (design.md §3.4, §10): Preview, Import with AI, Add question and ⋯ More, once the
-// quiz has a question (Phase 1.47 §3.11); below 1100 px, Preview and Add question become icon buttons.
+// quiz has a question (Phase 1.47 §3.11); below 1100 px, Preview and Add question become icon buttons. More also holds Import from the shared library.
 // Area: quizzes
 
 import { useState } from 'react';
@@ -8,6 +8,7 @@ import AddRounded from '@mui/icons-material/AddRounded';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import FileDownloadOutlined from '@mui/icons-material/FileDownloadOutlined';
 import GradeOutlined from '@mui/icons-material/GradeOutlined';
+import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined';
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
 import PhoneIphoneOutlined from '@mui/icons-material/PhoneIphoneOutlined';
 import TimerOutlined from '@mui/icons-material/TimerOutlined';
@@ -45,6 +46,14 @@ export default function QuestionActions({ wide, live, full, onPreview, onImport,
     action();
   };
   const items = [
+    more.fromLibrary
+      ? {
+          label: QUESTIONS.fromLibrary,
+          icon: <LibraryBooksOutlined fontSize="small" />,
+          action: more.fromLibrary,
+          disabled: full,
+        }
+      : null,
     { label: QUESTIONS.exportCsv, icon: <FileDownloadOutlined fontSize="small" />, action: more.exportCsv },
     live ? { label: QUESTIONS.everyTime, icon: <TimerOutlined fontSize="small" />, action: more.everyTime } : null,
     { label: QUESTIONS.everyScore, icon: <GradeOutlined fontSize="small" />, action: more.everyScore },
@@ -78,7 +87,7 @@ export default function QuestionActions({ wide, live, full, onPreview, onImport,
       </Tooltip>
       <Menu anchorEl={menu} open={Boolean(menu)} onClose={() => setMenu(null)}>
         {items.map((item) => (
-          <MenuItem key={item.label} onClick={pick(item.action)}>
+          <MenuItem key={item.label} onClick={pick(item.action)} disabled={item.disabled}>
             <ListItemIcon>{item.icon}</ListItemIcon>
             <ListItemText primary={item.label} />
           </MenuItem>

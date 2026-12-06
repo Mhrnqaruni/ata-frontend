@@ -6,6 +6,7 @@ import { Suspense, useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { hasMode } from '../../services/accountModes';
+import TermsGate from '../settings/TermsGate';
 import FamilyLoading from './FamilyLoading';
 import StartParentMode from './StartParentMode';
 import { rememberPage } from './familyMemory';
@@ -27,8 +28,12 @@ export default function FamilyArea() {
   useEffect(() => rememberPage(user?.id, pathname, search), [user?.id, pathname, search]);
   if (!hasMode(user, 'parent')) return <StartParentMode />;
   return (
-    <Suspense fallback={<FamilyLoading />}>
-      <Outlet />
-    </Suspense>
+    <>
+      <Suspense fallback={<FamilyLoading />}>
+        <Outlet />
+      </Suspense>
+      {/* The terms dialog, the same words as for a teacher (Phase 1.53, design §0): it shows only after launch. */}
+      <TermsGate />
+    </>
   );
 }

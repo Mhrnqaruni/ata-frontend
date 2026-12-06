@@ -121,11 +121,14 @@ export const QUESTIONS = {
   firstQuestionHint: 'Multiple choice, true or false, short answer or a poll',
   fromWorksheet: 'Import from a worksheet',
   fromWorksheetHint: 'AI reads it and writes the questions for you to check',
+  fromLibrary: 'Import from the shared library',
+  fromLibraryHint: 'Choose a file your school shares',
   untitled: 'Write your question',
   deleted: 'Question deleted',
   undo: 'Undo',
   moved: (from, to) => `Question ${from} moved to ${to}`,
   moveHint: 'Drag to move it, or press Alt and an arrow key',
+  movedTo: (place, total) => `Question moved to place ${place} of ${total}`,
 };
 
 // The open question card (design.md §3.4).
@@ -138,6 +141,8 @@ export const CARD = {
   timeTip: 'Seconds to answer',
   timeUnit: 's',
   copy: 'Make a copy',
+  moveUp: 'Move up',
+  moveDown: 'Move down',
   delete: 'Delete question',
   close: 'Close',
   question: 'Question',

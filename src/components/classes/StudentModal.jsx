@@ -1,4 +1,4 @@
-// A dialog to add a student to a class or edit one: full name and student ID, both required.
+// A dialog to add a student to a class or edit one: full name (2 or more characters) and student ID, both required.
 // Area: academics
 
 // --- Core React Imports ---
@@ -61,7 +61,8 @@ const StudentModal = ({ open, onClose, onSubmit, mode, initialData, isLoading, e
   };
 
   // --- Real-time Client-Side Validation ---
-  const isFormValid = formData.name.trim() !== '' && formData.studentId.trim() !== '';
+  // A name of 2 or more characters, as Add students asks and the server requires.
+  const isFormValid = formData.name.trim().length >= 2 && formData.studentId.trim() !== '';
 
   return (
     <Dialog open={open} onClose={onClose} fullWidth maxWidth="sm" disableEscapeKeyDown={isLoading}>

@@ -36,6 +36,9 @@ import { useAuth } from '../hooks/useAuth';
 import { useSnackbar } from '../hooks/useSnackbar';
 import { useThemeMode } from '../hooks/useThemeMode';
 import { safeFamilyReturn } from '../areas/family/familyPaths';
+import JoinBanner from '../areas/organizations/JoinBanner';
+import { JOIN_PATH } from '../areas/organizations/paths';
+import useJoinInvite from '../areas/organizations/useJoinInvite';
 import lightLogo from '../assets/mst_logo_no_bg.png';
 import darkLogo from '../assets/mst_logo_dark_no_bg.png';
 import AuthFrame from '../components/auth/AuthFrame';
@@ -52,6 +55,7 @@ const Login = () => {
   const { login, isAuthenticated, isAuthLoading, user } = useAuth();
   const { showSnackbar } = useSnackbar();
   const { mode } = useThemeMode();
+  const join = useJoinInvite(); // opened from an invite link: the banner says which organisation (Phase 1.51)
 
   // --- Local State Management ---
   const [email, setEmail] = useState('');
@@ -178,6 +182,7 @@ const Login = () => {
   return (
     <>
       <AuthFrame title="Sign in" description="Your classes, assessments and feedback, together.">
+        <JoinBanner kind="sign-in" organizationName={join.organizationName} />
         {error && (
           <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
             {error}
@@ -262,7 +267,7 @@ const Login = () => {
 
         <Typography className="mst-auth-signup" variant="body2" color="text.secondary" align="center" sx={{ mt: 1 }}>
           {"Don't have an account? "}
-          <Link component={RouterLink} to="/register" variant="body2">
+          <Link component={RouterLink} to={join.active ? `/register?next=${JOIN_PATH}` : '/register'} variant="body2">
             Sign up
           </Link>
         </Typography>

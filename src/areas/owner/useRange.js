@@ -63,7 +63,7 @@ export default function useRange() {
   const choose = (next) => {
     const updated = new URLSearchParams(params);
     RANGE_KEYS.forEach((key) => updated.delete(key));
-    updated.delete('page');
+    ['page', 'cursor', 'back'].forEach((key) => updated.delete(key));
     if (next.key === 'custom') {
       updated.set('from', next.from);
       updated.set('to', next.to);

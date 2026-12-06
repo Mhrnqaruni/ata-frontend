@@ -2,6 +2,8 @@
 // the address an old-style link now has, and where /family opens.
 // Area: family
 
+import { JOIN_PATH } from '../organizations/paths.js';
+
 const CHILD_PATH = /^\/family\/children\/([^/?#]+)/;
 
 function decoded(value) {
@@ -46,7 +48,10 @@ export function oldLinkPath(search) {
   return chat ? familyPath(child, 'notebook', '', { chat }) : familyPath(child);
 }
 
-/** A link that's safe to open after sign-in (C-16): a same-site /family path, kept with its query; '' otherwise. */
+/**
+ * A link that's safe to open after sign-in (C-16): a same-site /family path, kept with its query, or exactly the
+ * invite page, with nothing after it (Phase 1.51, SOT-5); '' otherwise.
+ */
 export function safeFamilyReturn(value) {
   if (typeof value !== 'string' || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return '';
   let url;
@@ -55,9 +60,11 @@ export function safeFamilyReturn(value) {
   } catch {
     return '';
   }
+  if (url.origin !== 'https://mst.invalid') return '';
+  if (url.pathname === JOIN_PATH) return JOIN_PATH;
   // Read after the URL's own clean-up, so '/family/../classes' can't pass as a family path.
   const family = url.pathname === '/family' || url.pathname.startsWith('/family/');
-  return url.origin === 'https://mst.invalid' && family ? url.pathname + url.search : '';
+  return family ? url.pathname + url.search : '';
 }
 
 /** Where /family opens (C-1): the last family page in this tab, else the current child's page, else '' (setup). */

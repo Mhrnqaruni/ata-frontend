@@ -41,8 +41,14 @@ window.location = {
   host: 'app.test',
   origin: 'http://app.test',
 };
+// The document keeps every handler added for an event type, as a browser does: the page views and the long frames
+// each listen for visibilitychange, and a single slot per type would let the second replace the first.
 const handlers = {};
-globalThis.document = { visibilityState: 'visible', addEventListener: (type, fn) => (handlers[type] = fn) };
+globalThis.document = {
+  visibilityState: 'visible',
+  addEventListener: (type, fn) => (handlers[type] ??= []).push(fn),
+};
+const fire = (type, event) => (handlers[type] ?? []).forEach((handler) => handler(event));
 const observers = {};
 globalThis.PerformanceObserver = class {
   static supportedEntryTypes = ['resource', 'long-animation-frame', 'event'];
@@ -64,6 +70,8 @@ const wait = (ms) => {
 };
 
 const ui = await import(pathToFileURL(outfile));
+// Each import with its own query is a fresh copy of the modules, as a new page load would be (uiLog.test.mjs does too).
+const load = (copy) => import(`${pathToFileURL(outfile).href}?${copy}`);
 const { api, queryClient } = ui;
 // The lines as the collector keeps them: strings, booleans and finite numbers only.
 const seen = [];
@@ -274,9 +282,9 @@ test('clicks and submits are named by data-mst, target page, field name, stable 
     [el('div', { role: 'tab', id: 'tab-2' }, main), 'main/tab'],
     [el('a', { href: 'https://elsewhere.example/a?b=1' }), 'link:external'],
   ];
-  for (const [target] of cases) handlers.click({ type: 'click', target });
-  handlers.click({ type: 'click', target: el('p', {}, main) }); // plain text: nothing to name
-  handlers.submit({ type: 'submit', target: el('form', { role: 'dialog', 'data-mst': 'rename-dialog' }) });
+  for (const [target] of cases) fire('click', { type: 'click', target });
+  fire('click', { type: 'click', target: el('p', {}, main) }); // plain text: nothing to name
+  fire('submit', { type: 'submit', target: el('form', { role: 'dialog', 'data-mst': 'rename-dialog' }) });
   const logged = seen.slice(before);
   assert.deepEqual(
     logged.map((line) => [line['app.widget.id'], line['mst.ui.action']]),
@@ -402,4 +410,75 @@ test("QA-15: a call the sidebar prefetched on hover is the next page's own if it
   );
   assert.equal(view['mst.page.api_count'], 1);
   assert.ok(view['mst.page.ready_ms'] >= 400, `ready ${view['mst.page.ready_ms']}`);
+});
+
+// Long frames only while the page is shown (Phase 1.54 E2, TODO #149). `visibility` changes the tab's state for every
+// listener at once, as the browser does: the page views' and the long frames' both run.
+const visibility = (state) => {
+  document.visibilityState = state;
+  fire('visibilitychange', { type: 'visibilitychange' });
+};
+const frameOf = (startTime, duration) => ({ startTime, duration, blockingDuration: duration / 2 });
+const longFrames = (out, view) =>
+  out.filter((line) => line.name === 'browser.long_frame' && line['mst.page.view_id'] === view['mst.page.view_id']);
+
+test('a long frame that overlaps a hidden stretch is not logged or counted, and one that starts once the page is shown is', async () => {
+  const release = held();
+  wait(1000);
+  const t0 = performance.now();
+  ui.routeChanged({ pathname: '/quizzes', navigation: 'PUSH', at: t0 });
+  const call = api.get('/api/quizzes'); // still loading, so the view stays open through the hidden stretch
+  await interceptorsRun();
+  wait(100);
+  visibility('hidden');
+  wait(15000); // the tab is hidden for 15 s...
+  visibility('visible');
+  const shownAt = performance.now();
+  // ...and the browser reports one "frame" for all of it: it started while the page was still shown.
+  observers['long-animation-frame']([frameOf(t0 + 50, 15040)]);
+  wait(300);
+  observers['long-animation-frame']([frameOf(shownAt + 100, 120)]); // a real one, after the page was shown
+  release();
+  await call;
+  wait(700);
+  const view = lines('browser.page_view').at(-1);
+  assert.equal(view['app.screen.name'], 'quizzes');
+  assert.deepEqual(
+    longFrames(seen, view).map((line) => [line.duration_ms, line['mst.start_ms']]),
+    [[120, 15200]]
+  );
+  assert.equal(view['mst.page.long_frames_ms'], 120); // the hidden stretch's 15,040 ms isn't in the view's total
+});
+
+test('a page that loads hidden logs no long frame until it is shown, then only the frames that start after', async () => {
+  const lent = { ...observers }; // the fresh copy's observers take these slots; the first copy's go back at the end
+  document.visibilityState = 'hidden'; // a tab opened in the background
+  try {
+    const page = await load('hidden');
+    const out = [];
+    page.startPageViews((name, fields) =>
+      out.push(Object.fromEntries(Object.entries({ name, ...fields }).filter(kept)))
+    );
+    page.startPageElements();
+    wait(1000);
+    const t0 = performance.now();
+    page.routeChanged({ pathname: '/assessments', navigation: 'PUSH', at: t0 });
+    observers['long-animation-frame']([frameOf(t0 + 10, 60)]); // while the page is hidden
+    wait(200);
+    visibility('visible');
+    observers['long-animation-frame']([frameOf(t0 + 150, 80)]); // started before the page was shown
+    wait(100);
+    observers['long-animation-frame']([frameOf(t0 + 250, 40)]); // started after
+    wait(1000);
+    const view = out.filter((line) => line.name === 'browser.page_view').at(-1);
+    assert.equal(view['app.screen.name'], 'assessments');
+    assert.deepEqual(
+      longFrames(out, view).map((line) => [line.duration_ms, line['mst.start_ms']]),
+      [[40, 250]]
+    );
+    assert.equal(view['mst.page.long_frames_ms'], 40);
+  } finally {
+    document.visibilityState = 'visible';
+    Object.assign(observers, lent);
+  }
 });

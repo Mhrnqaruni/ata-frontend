@@ -19,7 +19,7 @@ import RosterList from './RosterList';
 import './roster-import.css';
 
 const AT_ONCE = 3;
-const NO_CHECK = { hash: null, states: {}, canImport: false, failed: false };
+const NO_CHECK = { hash: null, states: {}, canImport: false, failed: false, workspaceId: null };
 const isReading = (entry) => entry.state === 'waiting' || entry.state === 'reading';
 
 /**
@@ -96,7 +96,7 @@ export function useRosterImport(classId) {
       (data) => {
         if (mine !== checkCount.current) return;
         const states = Object.fromEntries(data.rows.map((state) => [keys[state.row - 1], state]));
-        setCheck({ hash, states, canImport: data.canImport, failed: false });
+        setCheck({ hash, states, canImport: data.canImport, failed: false, workspaceId: data.workspace_id ?? null });
         if (sortNext.current) {
           sortNext.current = false;
           setRows((current) =>
@@ -144,6 +144,7 @@ export function useRosterImport(classId) {
     tooMany,
     focusKey,
     payload,
+    workspaceId: check.workspaceId, // the space the list was checked in, echoed by the confirm (Phase 1.51)
     hasList: rows.length > 0,
     allSkipped: fresh && live.length > 0 && skipped.length === live.length,
     canAdd: !busy && count > 0 && fixCount === 0 && fresh && check.canImport && !tooMany,

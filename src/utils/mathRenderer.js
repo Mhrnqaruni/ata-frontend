@@ -8,13 +8,37 @@ import { create, all } from 'mathjs';
 const math = create(all, {});
 const trigRegex = /\b(arcsin|arccos|arctan|sin|cos|tan|log|ln)\b/g;
 
+// Every number in a formula as written: hex, octal or binary, or a decimal (`12`, `2.350`, `.5`) with its exponent.
+// Digits inside a name (`x2`, `log10`) are not numbers.
+const NUMBER = /(?<![\w.])(?:0[xXoObB][\dA-Fa-f]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
+// The plain ones, which we print as written: digits, or digits with a decimal point and digits.
+const PLAIN_NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
+// A written number that is plain and has the value of the tree's node.
+const isNodeNumber = (token, node) =>
+  PLAIN_NUMBER.test(token) && typeof node.value === 'number' && Number(token) === node.value;
+
 /**
- * Convert user-friendly math notation to LaTeX
+ * Pairs each number node of the parsed formula with its digits as written (`2.350`, not mathjs's `2.35`), or gives
+ * null whenever the pairing can't be certain: a number that isn't plain, a different count, or a different value.
+ * The pairing is by node, never a running counter, because toTex visits some arguments twice and out of order.
+ */
+function writtenNumbers(expr, tree) {
+  const tokens = expr.match(NUMBER) ?? [];
+  const nodes = tree.filter((candidate) => candidate.isConstantNode);
+  if (!tokens.length || tokens.length !== nodes.length) return null;
+  if (!tokens.every((token, index) => isNodeNumber(token, nodes[index]))) return null;
+  return new Map(nodes.map((node, index) => [node, tokens[index]]));
+}
+
+/**
+ * Convert user-friendly math notation to LaTeX, with each number kept as written where we can be sure of it
+ * (mathjs prints 2.350 as 2.35, 10.0 as 10 and 1000000 as 1\cdot10^{+6}).
  * Example: "x^2 + sqrt(x)" -> "x^{2} + \\sqrt{x}"
  */
 function toLatex(expr) {
   const node = math.parse(expr);
-  return node.toTex({ parenthesis: 'keep' });
+  const written = writtenNumbers(expr, node);
+  return node.toTex({ parenthesis: 'keep', ...(written && { handler: (candidate) => written.get(candidate) }) });
 }
 
 function convertSqrtGroups(expr) {

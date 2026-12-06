@@ -21,7 +21,7 @@ export default function useFinish(editor) {
       const saved = await saveNow();
       if (!saved.ok) return { ok: false, problems: saved.problems ?? lineFrom(saved.error) };
       if (quiz.status !== 'draft') return { ok: true };
-      const data = await publishQuiz(saved.data?.id ?? quiz.id);
+      const data = await publishQuiz(saved.id);
       dispatch({ type: 'status', status: data?.status || 'published' });
       return { ok: true };
     } catch (error) {

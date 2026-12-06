@@ -1,0 +1,33 @@
+/* The organisation page's plan card, seat meter and Billing card (Phase 1.53 design §3.11 and §6). */
+/* Area: organizations */
+
+.mst-org-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; align-items: stretch; }
+
+/* The seat meter: a 10 px bar outlined in the control edge, so a free seat shows as empty; joined is the accent, invited is the
+   accent striped at 45°, so the difference isn't colour alone (and the legend says it too). */
+.mst-seats { display: grid; gap: 4px; padding: 20px; border-radius: 20px; }
+.mst-seats-line { margin: 4px 0 0; font-size: 15px; line-height: 24px; color: var(--mst-ink); }
+.mst-seat-bar { display: flex; height: 10px; margin: 8px 0 10px; border-radius: 5px; overflow: hidden; outline: 1px solid var(--mst-edge-control); outline-offset: -1px; background: transparent; }
+.mst-seat-joined { display: block; height: 100%; background: var(--mst-accent); }
+.mst-seat-invited { display: block; height: 100%; background: repeating-linear-gradient(45deg, var(--mst-accent) 0 4px, transparent 4px 8px); }
+.mst-seat-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--mst-ink-2); }
+.mst-seat-swatch { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; vertical-align: -1px; }
+.mst-seat-swatch[data-kind="joined"] { background: var(--mst-accent); }
+.mst-seat-swatch[data-kind="invited"] { background: repeating-linear-gradient(45deg, var(--mst-accent) 0 3px, transparent 3px 6px); }
+.mst-seat-swatch[data-kind="free"] { border: 1px solid var(--mst-edge-control); }
+.mst-seats-talk { margin: 8px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-seats-talk a { color: var(--mst-accent-ink); }
+
+@media (max-width: 599px) {
+  .mst-seats { padding: 16px; }
+}
+
+/* The member's plan line under "Admins: …" in the page's header. */
+.mst-org-subline { display: block; }
+
+/* The Billing card: its rows are Settings' rows; Cancel plan is the last line, in the bad ink. */
+.mst-org-billing .mst-org-billing-cancel { margin: 0; padding: 8px 0 6px; border-top: 1px solid var(--mst-edge); }
+.mst-org-billing .mst-org-billing-cancel .MuiButton-root { padding-left: 0; color: var(--mst-bad-ink); }
+
+/* The invite dialog's seat count and copy-all button. */
+.mst-invite-seats { margin: 8px 0 0; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); }

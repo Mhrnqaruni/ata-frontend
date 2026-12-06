@@ -264,6 +264,7 @@
 .mst-qe-empty { display: grid; justify-items: center; gap: 16px; margin-top: 24px; }
 .mst-qe-empty-title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--mst-ink); text-align: center; }
 .mst-qe-empty-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 320px)); justify-content: center; gap: 24px; width: 100%; }
+.mst-qe-empty-tiles[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 320px)); } /* an organisation's third start: the shared library */
 .mst-qe-tile {
   display: grid;
   align-content: start;
@@ -294,7 +295,7 @@
   .mst-qe-answers, .mst-qe-import-row { grid-template-columns: minmax(0, 1fr); }
 }
 @media (max-width: 599px) {
-  .mst-qe-empty-tiles { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .mst-qe-empty-tiles, .mst-qe-empty-tiles[data-count="3"] { grid-template-columns: minmax(0, 1fr); gap: 16px; }
   .mst-qe-tile { min-height: 150px; padding: 20px; }
 }
 @media (prefers-reduced-motion: reduce) {

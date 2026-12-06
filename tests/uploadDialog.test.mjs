@@ -20,6 +20,7 @@ const mui = { useMediaQuery: () => false, Dialog: ({ open, children }) => (open 
 for (const name of [
   'Alert',
   'Button',
+  'CircularProgress',
   'DialogActions',
   'DialogContent',
   'DialogTitle',

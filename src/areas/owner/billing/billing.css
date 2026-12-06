@@ -1,0 +1,70 @@
+/* The billing pages' parts (Phase 1.53): the dormant banner, form cards and their fields, and the dialogs' bodies. */
+/* Area: owner */
+
+.owner-banner.MuiAlert-root { margin-bottom: 16px; }
+
+/* a form card: its fields in a grid under the heading */
+.owner-form { display: grid; gap: 16px; padding: 0 24px 24px; }
+.owner-form-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; align-items: start; }
+.owner-form-row[data-cols="2"] { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: 720px; }
+.owner-form-hint { margin: 0; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; }
+.owner-form-buttons { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding-top: 28px; }
+.owner-form-actions { display: flex; justify-content: flex-end; gap: 12px; margin: 0 0 24px; }
+/* the Save bar: a glass bar that floats 16px above the window's bottom while the form runs on, and rests in place at its
+   end (#342c). Two classes, so it beats .mst-g1 and .mst-rim (both position: relative in app.css) in any load order. */
+.owner-form-actions.mst-g1 { position: sticky; bottom: 16px; z-index: 2; padding: 12px 16px; border-radius: 16px; }
+.owner-launch-state { margin: 0; color: var(--mst-ink); font-size: 15px; line-height: 24px; }
+.owner-launch-state[data-state="off"] { color: var(--mst-ink-2); }
+.owner-launch-state[data-state="live"] { color: var(--mst-ok-ink); }
+
+/* What's included: one switch per AI feature, with its state in words as well */
+.owner-switches { display: grid; max-width: 720px; }
+.owner-switch-row { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; gap: 12px; min-height: 48px; border-top: 1px solid var(--mst-edge); font-size: 14px; line-height: 20px; cursor: pointer; }
+.owner-switch-row:first-child { border-top: 0; }
+.owner-switch-state { color: var(--mst-ink-3); }
+
+/* a grid of numbers: a unit on each row, a small box in each cell */
+.owner-grid-table.MuiTable-root { max-width: 720px; }
+.owner-grid-table .MuiTableCell-head { padding: 8px 12px 8px 0; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-weight: 600; }
+.owner-grid-table .MuiTableCell-body { padding: 6px 12px 6px 0; font-size: 14px; line-height: 20px; }
+.owner-grid-table .MuiOutlinedInput-root { width: 148px; background: var(--mst-well); }
+
+/* the dialogs: the sentence first, then the fields and the reason */
+.owner-dialog-body.MuiDialogContent-root { display: grid; gap: 16px; padding-top: 8px; }
+.owner-dialog-line { margin: 0; color: var(--mst-ink); font-size: 15px; line-height: 24px; }
+.owner-affected { display: grid; gap: 6px; margin: 0; padding: 0 0 0 20px; color: var(--mst-ink); font-size: 15px; line-height: 24px; }
+
+/* an account's Plan section: the banner and loading inside the card, the action buttons, and the facts */
+.owner-section .owner-banner.MuiAlert-root { margin: 0 16px 16px; }
+.owner-section-pad { margin: 0; padding: 0 16px 16px; }
+.owner-actions { display: flex; flex-wrap: wrap; gap: 8px; padding: 0 24px 16px; }
+.owner-fact-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px 24px; margin: 0; padding: 0 24px 8px; }
+.owner-fact { display: grid; align-content: start; gap: 2px; min-width: 0; }
+.owner-fact dt { color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-weight: 600; }
+.owner-fact dd { margin: 0; color: var(--mst-ink); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.owner-fact-plan { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* the record: a change's lines read "Name before → after" */
+.owner-changes { display: grid; gap: 2px; }
+.owner-change-line b { font-weight: 600; }
+
+/* the people lists: a heading above each table of a page that has two, and the filter dropdowns in a toolbar */
+.owner-section-title { margin: 24px 0 8px; font-size: 17px; line-height: 24px; font-weight: 600; }
+.owner-section-title:first-of-type { margin-top: 0; }
+.owner-filter.MuiInputBase-root { min-width: 136px; background: var(--mst-well); font-size: 14px; }
+.owner-table-search.owner-table-search-compact.MuiInputBase-root { width: 240px; }
+
+/* a quiet line where a table would be empty, and a caption with nothing above it */
+.owner-quiet { margin: 0; padding: 0 24px 16px; color: var(--mst-ink-3); font-size: 14px; line-height: 20px; }
+.owner-table-card > .owner-table-caption:first-child { padding-top: 12px; }
+
+/* the month stepper on Business and Over fair use, and a row of tiles three across */
+.owner-month { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 4px; border: 1px solid var(--mst-edge-control); border-radius: 12px; color: var(--mst-ink); }
+.owner-month-name { min-width: 124px; font-size: 14px; line-height: 20px; font-weight: 500; text-align: center; }
+.owner-tiles[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* the read-only facts of Plan settings sit in a form card, which already pads them */
+.owner-form .owner-fact-grid { padding: 0; }
+
+/* a sub-line that may take two lines: the plans table's waiting version */
+.owner-sub.owner-sub-wrap { white-space: normal; }

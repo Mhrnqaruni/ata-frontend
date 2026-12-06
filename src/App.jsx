@@ -58,6 +58,15 @@ const OwnerProblems = lazyPage(() => import('./areas/owner/pages/ProblemsPage'))
 const OwnerOrganizations = lazyPage(() => import('./areas/owner/pages/OrganizationsPage'));
 const OwnerSearch = lazyPage(() => import('./areas/owner/pages/SearchPage'));
 const OwnerAccess = lazyPage(() => import('./areas/owner/pages/AccessPage'));
+const OwnerPlans = lazyPage(() => import('./areas/owner/pages/PlansPage'));
+const OwnerPlan = lazyPage(() => import('./areas/owner/pages/PlanPage'));
+const OwnerPlanSettings = lazyPage(() => import('./areas/owner/pages/PlanSettingsPage'));
+const OwnerOrganization = lazyPage(() => import('./areas/owner/pages/OrganizationPage'));
+const OwnerBusiness = lazyPage(() => import('./areas/owner/pages/BusinessPage'));
+const OwnerSignups = lazyPage(() => import('./areas/owner/pages/SignupsPage'));
+const OwnerOverFairUse = lazyPage(() => import('./areas/owner/pages/OverFairUsePage'));
+const OwnerBillingProblems = lazyPage(() => import('./areas/owner/pages/BillingProblemsPage'));
+const OwnerChanges = lazyPage(() => import('./areas/owner/pages/ChangesPage'));
 const FamilyArea = lazyPage(() => import('./areas/family/FamilyArea'));
 const FamilyStart = lazyPage(() => import('./areas/family/FamilyStart'));
 const FamilyShell = lazyPage(() => import('./areas/family/shell/FamilyShell'));
@@ -68,6 +77,18 @@ const ProfilePage = lazyPage(() => import('./areas/family/child/ProfilePage'));
 const NotebookPage = lazyPage(() => import('./areas/family/notebook/NotebookPage'));
 const ResultPage = lazyPage(() => import('./areas/family/results/ResultPage'));
 import FamilyLoading from './areas/family/FamilyLoading';
+// The teacher shell's space (Phase 1.51): the provider holds it, and SpacePage mounts the page afresh on a switch.
+import { SpacePage, SpaceProvider } from './areas/organizations/SpaceProvider';
+const OrganizationPage = lazyPage(() => import('./areas/organizations/OrganizationPage'));
+// The shared library's files page (Phase 1.52): in an organisation only; in Personal its address goes to Home.
+const SharedLibraryPage = lazyPage(() => import('./areas/shared_library/SharedLibraryPage'));
+const JoinOrganizationPage = lazyPage(() => import('./areas/organizations/JoinPage'));
+// The teacher's Settings (Phase 1.53): account, plan and billing, usage, organisation and appearance, one section a page.
+const SettingsPage = lazyPage(() => import('./areas/settings/SettingsPage'));
+const ResetPasswordPage = lazyPage(() => import('./areas/settings/ResetPasswordPage'));
+// The limit dialog and the terms dialog (Phase 1.53): a plan refusal anywhere in the teacher's shell opens the first.
+import LimitDialogHost from './areas/settings/LimitDialogHost';
+import TermsGate from './areas/settings/TermsGate';
 // Every quiz address, the pupils' and the teacher's (Phase 1.46, SOT-16), in the quiz area's one route file.
 import { pupilQuizRoutes, teacherQuizRoutes } from './areas/quizzes/QuizRoutes';
 
@@ -76,17 +97,23 @@ import { pupilQuizRoutes, teacherQuizRoutes } from './areas/quizzes/QuizRoutes';
  * It includes the main Layout (Header, Sidebar) and an Outlet for the specific page content.
  */
 const AppLayout = () => (
-  <Layout>
-    <Suspense
-      fallback={
-        <Box role="status" sx={{ py: 3 }}>
-          Loading page…
-        </Box>
-      }
-    >
-      <Outlet />
-    </Suspense>
-  </Layout>
+  <SpaceProvider>
+    <Layout>
+      <Suspense
+        fallback={
+          <Box role="status" sx={{ py: 3 }}>
+            Loading page…
+          </Box>
+        }
+      >
+        <SpacePage>
+          <Outlet />
+        </SpacePage>
+      </Suspense>
+    </Layout>
+    <LimitDialogHost />
+    <TermsGate />
+  </SpaceProvider>
 );
 
 // The teacher's sign-in state, for every page but the admin panel's (Phase 1.44, design §3.0).
@@ -137,6 +164,15 @@ const ThemedApp = () => {
               <Route path="/owner/organizations" element={<OwnerOrganizations />} />
               <Route path="/owner/search" element={<OwnerSearch />} />
               <Route path="/owner/access" element={<OwnerAccess />} />
+              <Route path="/owner/plans" element={<OwnerPlans />} />
+              <Route path="/owner/plans/:code" element={<OwnerPlan />} />
+              <Route path="/owner/plan-settings" element={<OwnerPlanSettings />} />
+              <Route path="/owner/organizations/:space_id" element={<OwnerOrganization />} />
+              <Route path="/owner/business" element={<OwnerBusiness />} />
+              <Route path="/owner/signups" element={<OwnerSignups />} />
+              <Route path="/owner/over-fair-use" element={<OwnerOverFairUse />} />
+              <Route path="/owner/billing-problems" element={<OwnerBillingProblems />} />
+              <Route path="/owner/changes" element={<OwnerChanges />} />
             </Route>
           </Route>
 
@@ -146,6 +182,10 @@ const ThemedApp = () => {
             {/* These routes are for unauthenticated users. */}
             <Route path="/login" element={<Login />} />
             <Route path="/register" element={<Register />} />
+            {/* The one-time link that gets a teacher back in (Phase 1.53): signed out, the token in the fragment. */}
+            <Route path="/reset-password" element={<ResetPasswordPage />} />
+            {/* The invite page (Phase 1.51): signed in or not, and outside the teacher layout, so it opens before any sign-in. */}
+            <Route path="/join-organisation" element={<JoinOrganizationPage />} />
 
             {/* --- [CRITICAL MODIFICATION 3/4: DEFINE TRULY PUBLIC ROUTES] --- */}
             {/* This route is accessible to anyone, logged in or not. */}
@@ -230,6 +270,9 @@ const ThemedApp = () => {
               <Route path="/classes" element={<Classes />} />
               <Route path="/classes/:class_id" element={<ClassDetails />} />
               <Route path="/students/:student_id" element={<StudentProfile />} />
+              <Route path="/organisation" element={<OrganizationPage />} />
+              <Route path="/settings/:section?" element={<SettingsPage />} />
+              <Route path="/library" element={<SharedLibraryPage />} />
               <Route path="/tools" element={<AITools />} />
               <Route path="/tools/question-generator" element={<QuestionGenerator />} />
               <Route path="/tools/slide-generator" element={<SlideGenerator />} />

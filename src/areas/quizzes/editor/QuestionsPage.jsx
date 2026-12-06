@@ -1,5 +1,5 @@
 // Questions, step 2 (design.md §3.4; Phase 1.47 §3.11): every question on one page as a 72 px card that opens in place,
-// the outline from 10 questions (beside the cards from 1100 px, else Go to), or an empty quiz's two starts, once.
+// the outline from 10 questions (beside the cards from 1100 px, else Go to), or an empty quiz's starts (three in an organisation).
 // Area: quizzes
 
 import { useCallback, useEffect, useState } from 'react';
@@ -9,18 +9,21 @@ import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import EditNoteOutlined from '@mui/icons-material/EditNoteOutlined';
+import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined';
+import { useLibraryContext } from '../../shared_library/useLibraryContext';
 import { downloadCsv } from './csv';
 import EditorFrame from './EditorFrame';
 import { modeOf } from './editorState';
 import EveryDialog from './EveryDialog';
 import GoToField from './GoToField';
 import ImportWithAI from './ImportWithAI';
+import LibraryImport from './LibraryImport';
 import PictureWindow from './PictureWindow';
 import PreviewWindow from './PreviewWindow';
 import QuestionActions from './QuestionActions';
 import QuestionCard from './QuestionCard';
 import QuestionEditor from './QuestionEditor';
-import { blankQuestion, changeType, copyOf, MAX_QUESTIONS } from './questionModel';
+import { blankQuestion, changeType, copyOf, MAX_QUESTIONS, moveTargets } from './questionModel';
 import QuestionOutline from './QuestionOutline';
 import UndoToast from './UndoToast';
 import { EDITOR, EVERY, IMPORT, QUESTIONS } from './words';
@@ -61,8 +64,10 @@ export default function QuestionsPage({ editor, open, setOpen, focus, setFocus, 
   const many = questions.length >= OUTLINE_FROM;
   const side = wide && many && !outlineHidden;
   const [drawer, setDrawer] = useState(false);
-  const [dialog, setDialog] = useState(null); // 'preview', 'import', 'time_limit_seconds', 'points', or { picture }
+  const { inOrganization } = useLibraryContext(); // the shared library's import exists only in an organisation
+  const [dialog, setDialog] = useState(null); // 'preview', 'import', 'library', 'time_limit_seconds', 'points', or { picture }
   const [toast, setToast] = useState(null);
+  const [moved, setMoved] = useState(''); // what a screen reader hears after a question moves
   const full = questions.length >= MAX_QUESTIONS;
   const current = open.size === 1 ? [...open][0] : (focus?.key ?? null);
 
@@ -105,8 +110,28 @@ export default function QuestionsPage({ editor, open, setOpen, focus, setFocus, 
   };
   const close = (key) => setOpen(new Set([...open].filter((each) => each !== key)));
   const move = (from, to) => dispatch({ type: 'move', from, to });
+  // Moves a question one place from its card (L11): the card stays in view, with the keyboard on the same button, or on
+  // the other when it has reached an end. It's the same whole-quiz change the outline's reorder makes, and saves the same way.
+  const moveCard = (key, from, to, direction) => {
+    move(from, to);
+    setMoved(QUESTIONS.movedTo(to + 1, questions.length));
+    requestAnimationFrame(() => {
+      const card = document.querySelector(`[data-key="${key}"]`);
+      card?.scrollIntoView({ block: 'nearest', behavior: reducedMotion() ? 'auto' : 'smooth' });
+      const buttons = [...(card?.querySelectorAll('[data-move]') ?? [])].filter((button) => !button.disabled);
+      (buttons.find((button) => button.dataset.move === direction) ?? buttons[0])?.focus();
+    });
+  };
+
+  // Imported questions join the draft the same way from a worksheet and from the shared library.
+  const addImported = (added) => {
+    dispatch({ type: 'append', questions: added });
+    setDialog(null);
+    say(IMPORT.added(added.length));
+  };
 
   const more = {
+    fromLibrary: inOrganization ? () => setDialog('library') : null,
     exportCsv: () => downloadCsv(questions, quiz.title),
     everyTime: () => setDialog('time_limit_seconds'),
     everyScore: () => setDialog('points'),
@@ -135,8 +160,9 @@ export default function QuestionsPage({ editor, open, setOpen, focus, setFocus, 
           />
         ) : null}
         <div className="mst-qe-cards">
-          {questions.map((question, index) =>
-            open.has(question.key) ? (
+          {questions.map((question, index) => {
+            const { up, down } = moveTargets(index, questions.length);
+            return open.has(question.key) ? (
               <QuestionEditor
                 key={question.key}
                 question={question}
@@ -147,14 +173,19 @@ export default function QuestionsPage({ editor, open, setOpen, focus, setFocus, 
                 change={(patch) => dispatch({ type: 'question', key: question.key, patch })}
                 onType={(type) => switchType(question, type)}
                 onCopy={() => copy(question, index)}
+                onMoveUp={up === null ? null : () => moveCard(question.key, index, up, 'up')}
+                onMoveDown={down === null ? null : () => moveCard(question.key, index, down, 'down')}
                 onDelete={() => remove(question, index)}
                 onClose={() => close(question.key)}
                 onPicture={() => setDialog({ picture: question.key })}
               />
             ) : (
               <QuestionCard key={question.key} question={question} number={index + 1} live={live} onOpen={openCard} />
-            )
-          )}
+            );
+          })}
+          <span className="mst-qe-sr" role="status">
+            {moved}
+          </span>
           {full ? null : (
             <button type="button" className="mst-qe-add-card" onClick={addQuestion}>
               <AddRounded aria-hidden="true" />
@@ -170,7 +201,7 @@ export default function QuestionsPage({ editor, open, setOpen, focus, setFocus, 
       <h2 className="mst-qe-empty-title" id="mst-qe-empty-title">
         {QUESTIONS.addFirst}
       </h2>
-      <div className="mst-qe-empty-tiles">
+      <div className="mst-qe-empty-tiles" data-count={inOrganization ? 3 : 2}>
         <button type="button" className="mst-qe-tile" onClick={addQuestion}>
           <span className="mst-tile" aria-hidden="true">
             <EditNoteOutlined />
@@ -185,6 +216,15 @@ export default function QuestionsPage({ editor, open, setOpen, focus, setFocus, 
           <span className="mst-qe-tile-title">{QUESTIONS.fromWorksheet}</span>
           <span className="mst-qe-tile-hint">{QUESTIONS.fromWorksheetHint}</span>
         </button>
+        {inOrganization ? (
+          <button type="button" className="mst-qe-tile" onClick={() => setDialog('library')}>
+            <span className="mst-tile" aria-hidden="true">
+              <LibraryBooksOutlined />
+            </span>
+            <span className="mst-qe-tile-title">{QUESTIONS.fromLibrary}</span>
+            <span className="mst-qe-tile-hint">{QUESTIONS.fromLibraryHint}</span>
+          </button>
+        ) : null}
       </div>
     </section>
   );
@@ -246,15 +286,10 @@ export default function QuestionsPage({ editor, open, setOpen, focus, setFocus, 
         live={live}
         onClose={() => setDialog(null)}
       />
-      <ImportWithAI
-        open={dialog === 'import'}
-        onClose={() => setDialog(null)}
-        onAdd={(added) => {
-          dispatch({ type: 'append', questions: added });
-          setDialog(null);
-          say(IMPORT.added(added.length));
-        }}
-      />
+      <ImportWithAI open={dialog === 'import'} onClose={() => setDialog(null)} onAdd={addImported} />
+      {inOrganization ? (
+        <LibraryImport open={dialog === 'library'} onClose={() => setDialog(null)} onAdd={addImported} />
+      ) : null}
       <EveryDialog
         field={dialog === 'time_limit_seconds' || dialog === 'points' ? dialog : null}
         start={

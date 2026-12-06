@@ -74,8 +74,9 @@ export default function ScoresCard({ childId, childName, onOpen }) {
   } else if (!items) {
     body = <div className="fam-scores-wait" style={{ height: phone ? PHONE_HEIGHT : HEIGHT }} aria-hidden />;
   } else {
-    // With no score yet there's no chart and no caption: only the sentence saying when scores appear.
-    const shown = points.length > 0;
+    // With no score yet, or one, there's no chart and no caption (one dot isn't a trend): only the sentence, which says
+    // when scores appear or gives the first score.
+    const shown = points.length > 1;
     body = (
       <>
         {shown && <p className="fam-scores-caption">{side.caption(childName)}</p>}

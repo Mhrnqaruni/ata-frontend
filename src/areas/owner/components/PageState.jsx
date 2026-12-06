@@ -6,11 +6,15 @@ import { Alert, Button, Skeleton } from '@mui/material';
 import EmptyState from '../../../components/common/EmptyState';
 import InsightsOutlined from '@mui/icons-material/InsightsOutlined';
 
+// Eight rows, as a list will fill them (D17): 44 px each, 8 px apart (`.owner-loading`'s gap).
+const LOADING_ROWS = Array.from({ length: 8 }, (_, row) => row);
+
 export function Loading() {
   return (
     <div aria-label="Loading" className="owner-loading" role="status">
-      <Skeleton height={132} variant="rounded" />
-      <Skeleton height={260} variant="rounded" />
+      {LOADING_ROWS.map((row) => (
+        <Skeleton height={44} key={row} variant="rounded" />
+      ))}
     </div>
   );
 }

@@ -83,6 +83,8 @@
 .owner-table .owner-pin { position: sticky; left: 0; z-index: 1; padding-left: 16px; background: var(--mst-solid); }
 .owner-table thead .owner-pin { z-index: 3; }
 .owner-table-groups .MuiTableCell-head { padding-top: 12px; padding-bottom: 0; border-bottom: 0; color: var(--mst-ink-2); }
+/* D16: each column group's head has a rule under it, across its columns (more specific than the line above) */
+.owner-table thead th[colspan] { border-bottom: 1px solid var(--mst-edge); }
 .owner-table-link { cursor: pointer; }
 .owner-table-link:hover .owner-pin { background: var(--mst-row-hover, var(--mst-solid)); }
 .owner-table-chevron.MuiTableCell-root { width: 36px; padding: 0 8px 0 0; color: var(--mst-ink-3); }
@@ -118,6 +120,9 @@
 .owner-viewer-head:focus-visible { outline: 2px solid var(--mst-accent-ink); outline-offset: -2px; border-radius: 14px; }
 .owner-viewer-arrow.MuiSvgIcon-root { font-size: 20px; color: var(--mst-ink-3); transform: rotate(-90deg); transition: transform 150ms var(--mst-ease); }
 [data-open="true"] > .owner-viewer-head .owner-viewer-arrow.MuiSvgIcon-root, [data-open="true"] > .owner-call-head .owner-viewer-arrow.MuiSvgIcon-root { transform: none; }
+/* D25: any head that says it is open turns its arrow down, the student rows' too. It has the base rule's specificity,
+   so it must stay after it: it wins by source order. */
+[aria-expanded="true"] > .owner-viewer-arrow { transform: none; }
 .owner-viewer-size { margin-left: auto; color: var(--mst-ink-3); font-size: 12px; font-weight: 400; }
 .owner-viewer-text { max-height: 480px; margin: 0; padding: 0 16px 14px; overflow: auto; color: var(--mst-ink); font: inherit; font-size: 15px; line-height: 24px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .owner-viewer-text[data-json="true"] { font-family: "GeistMono", ui-monospace, monospace; font-size: 14px; line-height: 20px; }
@@ -127,7 +132,13 @@
 /* the log: a task's calls, oldest first */
 .owner-log { display: grid; gap: 8px; margin: 0; padding: 0 16px 16px; list-style: none; }
 .owner-call { border: 1px solid var(--mst-edge); border-radius: 14px; }
-.owner-call-head { display: grid; grid-template-columns: 20px 112px minmax(120px, 1fr) 140px 76px 76px 96px auto auto; align-items: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 12px 0 10px; border: 0; background: transparent; color: var(--mst-ink); font: inherit; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer; }
+/* D14: a call's head and the column heads above the calls share one grid. The chip and tag columns are fixed (120 and
+   76 px), so the columns line up from row to row; a chip or tag keeps its own width at the column's left. */
+.owner-call-head, .owner-call-labels { display: grid; grid-template-columns: 20px 112px minmax(120px, 1fr) 140px 76px 76px 96px 120px 76px; align-items: center; gap: 10px; }
+.owner-call-head { width: 100%; min-height: 48px; padding: 0 12px 0 10px; border: 0; background: transparent; color: var(--mst-ink); font: inherit; font-size: 14px; line-height: 20px; text-align: left; cursor: pointer; }
+.owner-call-head > .owner-chip, .owner-call-head > .owner-tag { justify-self: start; }
+/* the column heads sit at the calls' own offsets: the log's 16 px, then a call's 1 px border and its head's padding */
+.owner-call-labels { margin: 0 16px; padding: 0 13px 6px 11px; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-weight: 600; }
 .owner-call-head:focus-visible { outline: 2px solid var(--mst-accent-ink); outline-offset: -2px; border-radius: 14px; }
 .owner-call-time, .owner-call-model { color: var(--mst-ink-2); }
 .owner-call-step { font-weight: 500; }
@@ -139,7 +150,7 @@
 .owner-call-rows dd { margin: 0; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 
 /* page parts: loading, filters, sections, what happened, the latest problems, the where-it-goes table */
-.owner-loading { display: grid; gap: 16px; }
+.owner-loading { display: grid; gap: 8px; }
 .owner-filters { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
 .owner-section { margin-bottom: 16px; }
 .owner-head-actions { display: inline-flex; gap: 4px; }
@@ -168,6 +179,10 @@ a.owner-problem-row:focus-visible { outline: 2px solid var(--mst-accent-ink); ou
 .owner-where-link { cursor: pointer; }
 .owner-where-link:hover td { background: var(--mst-row-hover, var(--mst-hover-fill)); }
 .owner-where-table tr[data-muted="true"] td { color: var(--mst-ink-3); }
+/* D30: the chevron cell of a hand-built table whose rows open a page, as the Plans table's rows have: 20 px, grey, in a
+   40 px cell at the right */
+.owner-where-table .owner-where-chevron { width: 40px; padding: 0 12px 0 0; color: var(--mst-ink-3); }
+.owner-where-chevron .MuiSvgIcon-root { display: block; margin-left: auto; font-size: 20px; }
 .owner-cost-notes { margin-top: 16px; }
 .owner-cost-body { display: grid; gap: 16px; padding: 0 0 16px; }
 .owner-cost-body ul { display: grid; gap: 4px; margin: 0; padding: 0 24px 0 44px; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
@@ -189,6 +204,9 @@ a.owner-problem-row:focus-visible { outline: 2px solid var(--mst-accent-ink); ou
 .owner-task-title .owner-name-main { min-width: 0; }
 .owner-clip { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .owner-name-main { overflow: hidden; color: var(--mst-ink); font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
+/* D15: on Needs attention the time is quiet and the reason leads */
+.owner-when { color: var(--mst-ink-2); font-weight: 400; }
+.owner-reason { font-weight: 600; }
 .owner-warn-count { display: inline-flex; align-items: center; gap: 4px; color: var(--mst-warn-ink); font-weight: 600; }
 .owner-warn-count .MuiSvgIcon-root { font-size: 16px; }
 .owner-table-search.MuiInputBase-root { width: 280px; background: var(--mst-well); }

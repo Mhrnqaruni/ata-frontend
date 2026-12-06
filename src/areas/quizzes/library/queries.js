@@ -1,5 +1,5 @@
-// The quiz list's reads as React Query hooks (Phase 1.46, SOT-2, SOT-3), on the area's shared keys (../queries.js):
-// the list's pages, 50 rows at a time, the size of the plain list, the teacher's tags and their recent classes.
+// The quiz list's reads as React Query hooks (Phase 1.46, SOT-2, SOT-3; Phase 1.51, SOT-7), on the area's shared keys:
+// the list's pages, the plain list's size, the tags, the recent classes and, in an organisation, the shared quizzes.
 // Area: quizzes
 
 import { keepPreviousData, useInfiniteQuery, useQuery } from '@tanstack/react-query';
@@ -8,6 +8,7 @@ import { useAuth } from '../../../hooks/useAuth';
 import { queryClient } from '../../../services/queryCache';
 import { quizKeys } from '../queries';
 import { getLibrary, getTags } from './api';
+import { getSharedQuizzes } from './sharingApi';
 
 export const PAGE_SIZE = 50;
 
@@ -49,6 +50,17 @@ export function useQuizTags() {
   return useQuery({
     queryKey: quizKeys.tags(user?.id),
     queryFn: ({ signal }) => getTags({ signal }),
+    enabled: Boolean(user?.id),
+  });
+}
+
+// The colleagues' shared quizzes in the organisation this tab works in (Phase 1.51, SOT-7), read when the Shared with
+// me tab opens. A teacher who stops sharing, or a copy, refreshes it through the quiz family (the key is in it).
+export function useSharedQuizzes() {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: quizKeys.shared(user?.id),
+    queryFn: ({ signal }) => getSharedQuizzes({ signal }),
     enabled: Boolean(user?.id),
   });
 }

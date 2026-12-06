@@ -1,0 +1,54 @@
+/* The shared library (Phase 1.52 design §3.3, §6): the file type tile, a row's name button, the file chip, the import */
+/* picker and the pages boxes. No new tokens: the teacher system's, so both themes follow. */
+/* Area: shared_library */
+
+/* the type tile: 32 px, an accent tint, the kind's icon at 18 px */
+.mst-lib-tile { display: inline-grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 8px; background: var(--mst-accent-tint); color: var(--mst-accent-ink); }
+.mst-lib-tile svg { font-size: 18px; }
+
+/* a file's name in a row is a button, so the keyboard reaches it; the row's click does the opening */
+.mst-lib-name { display: block; max-width: 100%; margin: 0; padding: 0; border: 0; background: none; font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-ink); text-align: left; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mst-lib-name:focus-visible { outline: 2px solid var(--mst-accent); outline-offset: 2px; border-radius: 4px; }
+.mst-lib-name[data-link="true"] { display: inline-flex; justify-self: start; align-items: center; gap: 4px; color: var(--mst-accent-ink); }
+.mst-lib-name-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mst-lib-open-icon { flex: none; font-size: 16px; }
+span.mst-lib-name { cursor: default; }
+.mst-lib-name[data-link="true"]:hover .mst-lib-name-text { text-decoration: underline; }
+.mst-lib-row { cursor: pointer; }
+.mst-lib-row:hover > td { background: var(--mst-accent-tint); }
+.mst-lib-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--mst-ink-2); }
+.mst-lib-with { display: inline-flex; align-items: center; gap: 8px; max-width: 100%; font-size: 14px; line-height: 20px; color: var(--mst-ink); }
+.mst-lib-with svg { flex: none; font-size: 18px; color: var(--mst-ink-2); }
+.mst-lib-with span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* the chosen file: its tile, name and size, with the upload's progress under it */
+.mst-lib-chip { display: grid; gap: 8px; padding: 10px 12px; border: 1px solid var(--mst-edge); border-radius: 12px; background: var(--mst-well); min-width: 0; }
+.mst-lib-chip-main { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.mst-lib-chip-text { display: grid; min-width: 0; }
+.mst-lib-note { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-lib-note[data-bad="true"] { color: var(--mst-bad-ink); }
+
+/* the import picker: radio rows of files, scrolling inside the window; a file that can't be imported has no radio and a dimmed title */
+.mst-lib-pick { display: grid; gap: 4px; max-height: min(52dvh, 380px); margin: 0; padding: 0; overflow-y: auto; border: 0; }
+.mst-lib-pick-row { display: flex; align-items: center; gap: 8px; min-height: 56px; padding: 8px 12px 8px 4px; border: 1px solid transparent; border-radius: 12px; cursor: pointer; }
+.mst-lib-pick-row[data-selected="true"] { border-color: var(--mst-accent); background: var(--mst-accent-tint); }
+.mst-lib-pick-row:focus-within { outline: 2px solid var(--mst-accent); outline-offset: 2px; }
+.mst-lib-pick-row[data-off="true"] { cursor: default; }
+.mst-lib-pick-row[data-off="true"] .mst-lib-pick-name { color: var(--mst-ink-3); }
+.mst-lib-pick-gap { flex: none; width: 42px; height: 42px; }
+.mst-lib-pick-text { display: grid; min-width: 0; margin-left: 4px; }
+.mst-lib-pick-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-ink); }
+
+/* the pages of a long PDF: two small number boxes and a live line */
+.mst-lib-pages { display: grid; gap: 8px; }
+.mst-lib-pages-head { font-size: 14px; line-height: 20px; font-weight: 500; color: var(--mst-ink); }
+.mst-lib-pages-row { display: flex; align-items: center; gap: 12px; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-lib-pages-row .MuiTextField-root { width: 96px; }
+.mst-lib-pages-row input { text-align: center; }
+
+@media (max-width: 599px) {
+  .mst-lib-pick { max-height: none; }
+  /* the import window is full screen on a phone: 16 px at the sides, and buttons of equal width that keep their words on one line */
+  .mst-lib-dialog .MuiDialogTitle-root, .mst-lib-dialog .MuiDialogContent-root, .mst-lib-dialog .MuiDialogActions-root { padding-left: 16px; padding-right: 16px; }
+  .mst-lib-dialog .MuiDialogActions-root .MuiButton-root { flex: 1; white-space: nowrap; }
+}

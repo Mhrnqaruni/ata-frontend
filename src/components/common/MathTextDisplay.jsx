@@ -4,14 +4,19 @@
 
 import React, { useMemo } from 'react';
 import 'katex/dist/katex.min.css';
+import { toDisplayFractions } from '../../utils/displayFractions';
 import { parseTextWithMath } from '../../utils/mathRenderer';
 
 /**
  * Component to display text with rendered math formulas
  * Parses $...$ and $$...$$ and renders them using KaTeX
+ * `displayFractions` (off by default) shows a written \frac at the text's size, as the quiz editor's previews do.
  */
-const MathTextDisplay = ({ text, component: Component = 'span', ...props }) => {
-  const rendered = useMemo(() => parseTextWithMath(text || ''), [text]);
+const MathTextDisplay = ({ text, component: Component = 'span', displayFractions = false, ...props }) => {
+  const rendered = useMemo(
+    () => parseTextWithMath(displayFractions ? toDisplayFractions(text || '') : text || ''),
+    [text, displayFractions]
+  );
 
   return (
     <Component {...props}>

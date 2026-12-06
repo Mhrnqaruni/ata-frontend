@@ -1,0 +1,253 @@
+// Words for the organisation page, its invite and rename dialogs, the confirmations and the server's refusals
+// (Phase 1.51, design §3.4, §3.5, §3.13 and §5). One place, so the copy is read and changed together.
+// Area: organizations
+
+export const ORG = {
+  rename: 'Rename organisation',
+  invite: 'Invite a teacher',
+  teachers: 'Teachers',
+  name: 'Name',
+  email: 'Email',
+  role: 'Role',
+  joined: 'Joined',
+  roleAdmin: 'Admin',
+  roleMember: 'Member',
+  you: '(you)',
+  onlyAdmin: "You're the only admin",
+  removeTeacher: 'Remove teacher',
+  nowAdmin: (name) => `${name} is now an admin`,
+  nowMember: (name) => `${name} is now a member`,
+  joinedOn: (date) => `Joined ${date}`,
+  actionsFor: (name) => `Actions for ${name}`,
+  roleOf: (name) => `Role of ${name}`,
+  leave: (org) => `Leave ${org}`,
+  leaveOnlyAdmin: "You're the only admin. Make another teacher an admin first.",
+  // The only teacher is an admin, and Delete is the next row of the same card.
+  leaveOnlyTeacher: (org) => `You're the only teacher here. To close ${org}, delete it below.`,
+  admins: (names) => `Admins: ${names.join(', ')}`,
+};
+
+// A member's page (Phase 1.52 design §3.5 and §5): what colleagues share with them, and what each kind of person sees of them.
+export const SHARED = {
+  title: 'Shared with you',
+  kinds: { quiz: 'Quiz', pdf: 'PDF', word: 'Word', powerpoint: 'PowerPoint', picture: 'Picture' },
+  left: (name) => `${name} (left)`,
+  seeQuizzes: 'See all shared quizzes',
+  seeFiles: 'See all shared files',
+  none: 'Nothing shared with you yet',
+  noneLine: 'Quizzes and files your colleagues share appear here.',
+  openFailed: "Couldn't open the file. Try again.",
+};
+
+export const PRIVACY = {
+  title: 'Your privacy',
+  admins: {
+    subject: 'Admins',
+    rest: ' see your name, email, classes, pupils, results, what you share, and how much you use AI. They never see your Personal space.',
+  },
+  teachers: { subject: 'Other teachers', rest: ' see your name and what you share with them.' },
+};
+
+export const INVITES = {
+  title: 'Invites',
+  forWhom: 'For',
+  state: 'State',
+  none: 'No invites yet',
+  waiting: (days) => `Waiting · ${days} ${days === 1 ? 'day' : 'days'} left`,
+  usedBy: (name, left) => `Used by ${name}${left ? ' (left)' : ''}`,
+  expired: 'Expired',
+  cancelled: 'Cancelled',
+  cancel: 'Cancel invite',
+};
+
+export const INVITE = {
+  title: 'Invite a teacher',
+  who: 'Who is it for?',
+  placeholder: 'For example, Jo Patel',
+  cancel: 'Cancel',
+  create: 'Create link',
+  creating: 'Creating…',
+  linkTitle: (label) => `Link for ${label}`,
+  linkLabel: 'Invite link',
+  copy: 'Copy link',
+  copied: 'Copied',
+  copiedToast: 'Link copied',
+  warning: "Copy it now. It won't be shown again.",
+  works: (date) => `Works for one person, until ${date}.`,
+  another: 'Invite another teacher',
+  done: 'Done',
+  closeTitle: 'Close without copying?',
+  closeLine: "You won't see this link again.",
+  close: 'Close',
+  back: 'Back to link',
+  copyFailed: "Couldn't copy. Select the link and copy it yourself.",
+  createFailed: "Couldn't create the link. Try again.",
+  enterLabel: 'Enter who the link is for.',
+  lost: (label) => `The link didn't load. If an invite for ${label} is waiting, cancel it and make another.`,
+};
+
+export const RENAME = {
+  title: 'Rename organisation',
+  label: 'Organisation name',
+  cancel: 'Cancel',
+  save: 'Save',
+  saving: 'Saving…',
+  saved: (name) => `Renamed to ${name}`,
+  failed: "Couldn't rename the organisation. Try again.",
+};
+
+// The confirmations: each says what happens and repeats the verb on its button (mst-design).
+export const CONFIRM = {
+  cancel: 'Cancel',
+  makeSelfTitle: 'Make yourself a member?',
+  makeSelfLine: (org) => `You'll no longer manage ${org}.`,
+  makeMemberTitle: (name) => `Make ${name} a member?`,
+  makeMemberLine: 'Their waiting invite links will be cancelled.',
+  makeMember: 'Make member',
+  removeTitle: (name) => `Remove ${name}?`,
+  removeLine: (org) =>
+    `They lose access straight away, and any live quiz they're running ends for pupils now. Their work stays with ${org}, and their Personal space isn't affected.`,
+  remove: 'Remove',
+  removed: (name) => `${name} removed`,
+  cancelInviteTitle: (label) => `Cancel the invite for ${label}?`,
+  cancelInviteLine: 'The link stops working.',
+  cancelInvite: 'Cancel invite',
+  keep: 'Keep',
+  inviteCancelled: 'Invite cancelled',
+  leaveTitle: (org) => `Leave ${org}?`,
+  leaveLine: (org) =>
+    `You'll lose access straight away, and any live quiz you're running here ends for pupils now. Your work in ${org} stays there, and Personal is unchanged.`,
+  leave: 'Leave',
+  left: (org) => `You left ${org}`,
+};
+
+// The admin's teacher table and the teacher pop-up (Phase 1.52 design §3.6, §3.7 and §5).
+export const TEACHERS = {
+  teacher: 'Teacher',
+  classes: 'Classes',
+  pupils: 'Pupils',
+  quizzes: 'Quizzes',
+  assessments: 'Assessments',
+  ai: 'AI requests · 30 days',
+  // Whether they left or were removed: the server can't tell the two apart. The pop-up's header uses it too.
+  former: 'Former member',
+  aiLine: (n) => `${n}\u00a0AI requests in the last 30 days`,
+  open: (name) => `Open ${name}'s details`,
+};
+
+export const POPUP = {
+  tabs: 'Details',
+  overview: 'Overview',
+  pupils: 'Pupils',
+  quizzes: 'Quizzes',
+  assessments: 'Assessments',
+  ai: 'AI requests',
+  last30: 'last 30 days',
+  classes: 'Classes',
+  pupilsIn: (n) => `${n} ${n === 1 ? 'pupil' : 'pupils'}`,
+  searchPupils: 'Search pupils',
+  noMatch: (text) => `No pupil matches “${text}”`,
+  pupil: 'Pupil',
+  overall: 'Overall grade',
+  // The count is this teacher's graded results, so the heading says whose (the overall grade is from all teachers).
+  resultsFrom: (name) => (name ? `Results from ${name}` : 'Results'),
+  quiz: 'Quiz',
+  runs: 'Runs',
+  average: 'Average',
+  lastRun: 'Last run',
+  assessment: 'Assessment',
+  class: 'Class',
+  marked: 'Marked',
+  created: 'Created',
+  caption: "Overall grade comes from all the pupil's teachers here.",
+  overallLine: (grade, n) => `Overall ${grade} · ${n} ${n === 1 ? 'result' : 'results'}`,
+  none: { pupils: 'No pupils yet', quizzes: 'No quizzes yet', assessments: 'No assessments yet' },
+  failed: (name) => `Couldn't load ${name}'s details. Try again.`,
+  tryAgain: 'Try again',
+  close: 'Close',
+  admin: 'Admin',
+  joined: (date) => `joined ${date}`,
+  truncated: (n, what) => `Showing the first ${n.toLocaleString('en-GB')} ${what}.`,
+};
+
+// Deleting the organisation (Phase 1.52 design §3.8 and §5): the admin's card, the dialog that asks for its name, and what follows.
+export const DELETE = {
+  cardTitle: 'Leave or delete',
+  rowTitle: (org) => `Delete ${org}`,
+  rowLine: "Ends everyone's access and stops every invite link. Personal spaces aren't touched.",
+  button: 'Delete organisation',
+  title: (org) => `Delete ${org}?`,
+  lose: (n, org) => (n === 1 ? `You lose access to ${org}.` : `All ${n} teachers lose access to ${org}.`),
+  ends: 'Live quizzes and open homework end for pupils now.',
+  nobody: 'Nobody can open its classes, quizzes, files or results any more.',
+  undo: "You can't undo this.",
+  personal: "Personal spaces aren't touched.",
+  confirmBefore: 'Type ',
+  confirmAfter: ' to confirm',
+  cancel: 'Cancel',
+  deleting: 'Deleting…',
+  failed: "Couldn't delete the organisation. Try again.",
+  deleted: (org) => `${org} was deleted`,
+};
+
+// What each refusal says, where the action was made (design §3.13). A function takes the organisation's name.
+const REFUSALS = {
+  TRY_AGAIN: "Couldn't finish. Try again.",
+  ADMIN_ONLY: 'Only admins can do this.',
+  MEMBER_NOT_FOUND: (org) => `This teacher is no longer in ${org}.`,
+  INVITE_NOT_WAITING: 'This invite is no longer waiting.',
+  INVITE_NOT_FOUND: 'This invite is no longer waiting.',
+  USE_LEAVE: (org) => `To leave, use Leave ${org}.`,
+  ORG_NOT_FOUND: "This organisation isn't available.",
+  ORGANIZATION_DELETED: 'This organisation was deleted.',
+  NAME_MISMATCH: "That isn't the organisation's name.",
+  NAME_INVALID: 'Use 80 characters or fewer.',
+  LABEL_INVALID: 'Enter who the link is for, in 80 characters or fewer.',
+  LAST_ADMIN: "You're the only admin. Make another teacher an admin first.",
+};
+
+/** The words for a server code, or `fallback` for any other. */
+export function codeWords(code, org = '', fallback = REFUSALS.TRY_AGAIN) {
+  const words = REFUSALS[code];
+  return typeof words === 'function' ? words(org) : (words ?? fallback);
+}
+
+// The invite page and the banners on sign-in and sign-up (design §3.6 and §5).
+export const JOIN = {
+  title: (org) => `Join ${org}`,
+  line: 'An admin invited you.',
+  // The three things the member page's Your privacy says, as the invite page tells them before joining.
+  disclosure: [
+    PRIVACY.admins,
+    { subject: 'Teachers', rest: PRIVACY.teachers.rest },
+    { subject: 'Admins', rest: ' can remove you.' },
+  ],
+  createAndJoin: 'Create account and join',
+  signInAndJoin: 'Sign in and join',
+  signedInAs: (name) => `Signed in as ${name}`,
+  switchAccount: 'Switch account',
+  parentNote: 'Joining also turns on teacher mode for this account.',
+  join: (org) => `Join ${org}`,
+  joining: 'Joining…',
+  welcome: (org) => `Welcome to ${org}`,
+  failed: "Couldn't join. Try again.",
+  goHome: 'Go to MySmartTeach',
+  signIn: 'Sign in',
+  createBanner: (org) => `Create your account to join ${org}.`,
+  signInBanner: (org) => `Sign in to join ${org}.`,
+  haveAccount: 'You already have an account.',
+  signInInstead: 'Sign in instead',
+  used: 'This invite link has already been used',
+  usedSignedIn: 'Ask for a new one.',
+  usedSignedOut: 'If it was you, sign in.',
+  expired: 'This invite link has expired',
+  cancelled: 'This invite link was cancelled',
+  askForNew: 'Ask for a new one.',
+  notFound: "This invite link doesn't work",
+  notFoundLine: 'Check the link, or ask for a new one.',
+  alreadyIn: (org) => `You're already in ${org}`,
+  open: (org) => `Open ${org}`,
+  leaveFirst: (joining, current) => `To join ${joining}, leave ${current} first.`,
+  stillWorks: (date) => `This link still works until ${date}.`,
+  onlyAdmin: "If you're its only admin, make someone else an admin first.",
+};

@@ -2,21 +2,33 @@
 // round right-answer button; true or false as two large buttons; a short answer's accepted answers as chips.
 // Area: quizzes
 
-import { useState } from 'react';
-import { Chip, IconButton, Tooltip } from '@mui/material';
+import { useRef, useState } from 'react';
+import { Chip, IconButton, InputAdornment, Tooltip } from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import FunctionsRounded from '@mui/icons-material/FunctionsRounded';
 import MathTextDisplay from '../../../components/common/MathTextDisplay';
-import { letter, markRight, removeOption, setOption } from './questionModel';
+import { letter, markRight, removeOption, setOption, wrapMaths } from './questionModel';
 import { CARD } from './words';
 
 const hasMaths = (text) => /\$|\\\(|\\\[/.test(text || '');
 
 // Multiple choice and poll answers. change(update) applies update to the question as it is when the change lands.
+// Each answer box has its own Σ, which puts the $ $ in that box only (#328).
 export function ChoiceAnswers({ question, number, change }) {
   const poll = question.question_type === 'poll';
   const right = question.correct_answer?.[0];
   const options = question.options || [];
+  const inputs = useRef([]); // each box's own input, by position, for its Σ
+  const addMaths = (position) => {
+    const input = inputs.current[position];
+    const { text, cursor } = wrapMaths(input, options[position] || '');
+    change((current) => setOption(current, position, text));
+    requestAnimationFrame(() => {
+      input?.focus();
+      input?.setSelectionRange(cursor, cursor);
+    });
+  };
   return (
     <div className="mst-qe-answers">
       {options.map((text, position) => {
@@ -29,6 +41,9 @@ export function ChoiceAnswers({ question, number, change }) {
             </span>
             <span className="mst-qe-answer-text">
               <input
+                ref={(node) => {
+                  inputs.current[position] = node;
+                }}
                 value={text}
                 placeholder={name}
                 aria-label={`Question ${number}, ${name}`}
@@ -37,8 +52,20 @@ export function ChoiceAnswers({ question, number, change }) {
                   change((current) => setOption(current, position, value));
                 }}
               />
-              {hasMaths(text) ? <MathTextDisplay className="mst-qe-answer-maths" text={text} /> : null}
+              {hasMaths(text) ? <MathTextDisplay className="mst-qe-answer-maths" text={text} displayFractions /> : null}
             </span>
+            {/* The question box's Σ, for this box (#328c): its own name, and it puts the $ $ in this box only. */}
+            <InputAdornment position="end" className="mst-qe-text-tools">
+              <Tooltip title={CARD.maths}>
+                <IconButton
+                  size="small"
+                  aria-label={`${CARD.maths}, answer ${position + 1}`}
+                  onClick={() => addMaths(position)}
+                >
+                  <FunctionsRounded fontSize="small" />
+                </IconButton>
+              </Tooltip>
+            </InputAdornment>
             {options.length > 2 ? (
               <Tooltip title={CARD.removeAnswer}>
                 <IconButton

@@ -307,19 +307,18 @@ test('Phase 1.47 S5.2: the Average from C7, rounded as results rounds it, with i
   assert.equal(lib.averageTip(quiz({ latest_run: null }), NOW), 'Not run yet');
 });
 
-test('Phase 1.47 S5.2: status words only where the teacher must act, and no run buttons on the rows (R12)', () => {
+test('Phase 1.52 S1.2: every quiz says its state, one of six words, with open homework adding its due date (L1)', () => {
   const words = (fields) => lib.rowStatus(quiz(fields), NOW)?.text ?? null;
   assert.equal(words({ state: 'live', open_run: { id: 'r1', kind: 'live' } }), 'Live now');
   assert.equal(
     words({ state: 'homework', open_run: { id: 'r2', kind: 'homework', deadline: '2026-11-20T17:00:00' } }),
-    'Homework · due Fri 20 Nov'
+    'Homework open · due Fri 20 Nov'
   );
-  assert.equal(
-    words({ state: 'homework', open_run: { id: 'r2', kind: 'homework', deadline: null } }),
-    'Homework · open'
-  );
-  assert.equal(words({ state: 'draft' }), 'Draft');
-  for (const state of ['ready', 'finished', 'archived']) assert.equal(words({ state }), null, state);
+  assert.equal(words({ state: 'homework', open_run: { id: 'r2', kind: 'homework', deadline: null } }), 'Homework open');
+  const quiet = { draft: 'Draft', ready: 'Ready', finished: 'Finished', archived: 'Archived' };
+  for (const [state, word] of Object.entries(quiet)) assert.equal(words({ state }), word, state);
+  assert.equal(lib.rowStatus(quiz({ state: 'ready' }), NOW).state, 'ready', 'the dot and tooltip follow the state');
+  assert.equal(words({ state: 'something new' }), null, "a state the list doesn't know shows nothing, never an error");
 });
 
 test("Phase 1.47 S5.2: the ⋯ menu's first item by state, then the rest; Unarchive first in the Archived view", () => {

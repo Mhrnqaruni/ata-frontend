@@ -1,11 +1,14 @@
-// The quiz list's actions on one quiz or many (SOT-3 to SOT-5): archive and unarchive with Undo, delete, and adding
-// or taking off a tag, each one request through the bulk route, leaving its message. A failure says why.
+// The quiz list's actions on one quiz or many (SOT-3 to SOT-5, SOT-7): archive and unarchive with Undo, delete, tags and
+// copy to the organisation from Personal, each leaving its message. A failure says why. Sharing is the Share dialog's.
 // Area: quizzes
 
 import { useRef, useState } from 'react';
 import { useSnackbar } from '../../../hooks/useSnackbar';
 import { bulk, createTag } from './api';
 import { tagState } from './rows';
+import { isShared } from './sharing';
+import { copyToSpace } from './sharingApi';
+import { SHARING } from './sharingWords';
 import { LIBRARY } from './words';
 
 const idsOf = (quizzes) => quizzes.map((quiz) => quiz.id);
@@ -39,7 +42,8 @@ export function useLibraryActions(toast) {
       }
     });
 
-  // Archive (or unarchive) the quizzes; Undo puts them back as they were (SOT-4: archiving only hides a quiz).
+  // Archive (or unarchive) the quizzes; Undo puts them back as they were (SOT-4: archiving only hides a quiz). Archiving
+  // a shared quiz also stops it being shared, and Undo doesn't share it again, so the message says so (design §3.7).
   const setArchived = (quizzes, archived) =>
     run(async () => {
       const ids = idsOf(quizzes);
@@ -49,7 +53,8 @@ export function useLibraryActions(toast) {
           await bulk(archived ? 'unarchive' : 'archive', ids);
           toast(archived ? LIBRARY.unarchived(ids.length) : LIBRARY.archived(ids.length));
         });
-      toast(archived ? LIBRARY.archived(ids.length) : LIBRARY.unarchived(ids.length), back);
+      const said = archived ? LIBRARY.archived(ids.length) : LIBRARY.unarchived(ids.length);
+      toast(archived && quizzes.some(isShared) ? `${said}. ${SHARING.alsoStops}` : said, back);
     });
 
   // Delete the quizzes, all or none. Resolves '' when done, or { text, refused } for the delete window: the sentence it
@@ -82,6 +87,13 @@ export function useLibraryActions(toast) {
       toast(LIBRARY.tagAdded(tag.name, changed));
     });
 
+  // Copy a Personal quiz into the organisation under its own name (SOT-7).
+  const copyToOrganization = (quiz, organization) =>
+    run(async () => {
+      await copyToSpace(quiz.id, { name: quiz.title, target: organization.id });
+      toast(SHARING.copiedTo(organization.name));
+    });
+
   return {
     busy,
     archive: (quizzes) => setArchived(quizzes, true),
@@ -89,5 +101,6 @@ export function useLibraryActions(toast) {
     remove,
     toggleTag,
     makeTag,
+    copyToOrganization,
   };
 }

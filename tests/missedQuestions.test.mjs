@@ -78,10 +78,12 @@ const questions = [
   { id: 'q3', text: 'Question three', options, correctIndex: 2, explanation: 'Because.' },
 ];
 const activity = { id: 'quiz-1', childId: 'child-1', kind: 'quiz', title: 'Fractions', result: { questions } };
-// The notebook home's attempts, newest first: the last missed q1 and q3, and the one before missed only q3.
+// The notebook home's attempts, newest first: the last missed q1 and q3, and the one before missed only q3. Both are
+// recent, so the previous try's line keeps its time (#206).
 const attempt = (id, answers, createdAt) => ({ id, activityId: 'quiz-1', answers, total: 3, createdAt });
-const latest = { ...attempt('attempt-2', { q1: 3, q2: 1, q3: 0 }, '2026-11-08T10:00:00+00:00'), score: 1 };
-const older = { ...attempt('attempt-1', { q1: 0, q2: 1, q3: 1 }, '2026-11-07T10:00:00+00:00'), score: 2 };
+const hoursAgo = (hours) => new Date(Date.now() - hours * 3600000).toISOString();
+const latest = { ...attempt('attempt-2', { q1: 3, q2: 1, q3: 0 }, hoursAgo(1)), score: 1 };
+const older = { ...attempt('attempt-1', { q1: 0, q2: 1, q3: 1 }, hoursAgo(2)), score: 2 };
 
 const textOf = (node) => (typeof node === 'string' ? node : node.children.map(textOf).join(''));
 const button = (view, label) => view.root.find((node) => node.type === 'Button' && textOf(node) === label);
@@ -130,10 +132,11 @@ test('the run asks only the last attempt’s missed questions, and calls neither
     );
   });
   await settle(10); // the saved place loads, and the score shows
-  // Phase 1.38 design §6.5: one score, a word without "!", the last try, and each answer said as Sam's.
+  // Phase 1.38 design §6.5: one score, a word without "!", the previous try, and each answer said as Sam's.
   assert.match(textOf(view.root), /Worth another go/);
   assert.match(textOf(view.root), /1 of 3 right/);
-  assert.match(textOf(view.root), /Last time( \([^)]+\))?: 2 of 3/);
+  // The previous try was made hours ago, so it says "today at 17:10" (or "yesterday at …" just after midnight).
+  assert.match(textOf(view.root), /Previous try \((today|yesterday) at \d\d:\d\d\): 2 of 3/);
   assert.match(textOf(view.root), /Sam answered Fourth option · The right answer is First option/);
   assert.doesNotMatch(textOf(view.root), /!|Saved ·|got 1 out of 3/);
   // One exit, the frame's Close (§6.4): no "Back to Quizzes" in the bar. Try all again, and new questions as a link.

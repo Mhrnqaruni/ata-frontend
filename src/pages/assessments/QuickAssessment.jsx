@@ -21,6 +21,7 @@ import QuickGroupReview from '../../components/assessments/QuickGroupReview';
 import QuickPaperAsk, { PAPER_FAILED, SKIP_FAILED, QuickPaperSkip } from '../../areas/assessments/QuickPaperAsk';
 import service from '../../services/quickAssessmentService';
 import { apiError } from '../../services/api';
+import useLimitRecord from '../../areas/settings/useLimitRecord';
 import ConfirmationModal from '../../components/common/ConfirmationModal';
 import classService from '../../services/classService';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
@@ -72,6 +73,7 @@ export default function QuickAssessment() {
   const loadedRevision = useRef(null);
   const running = ['queued', 'running'].includes(record?.status);
   const ask = record?.status === 'needs_input' && record.result?.kind === 'question_paper_needed'; // design §3.2
+  const limited = useLimitRecord(record); // stopped at the handoff by the plan (Phase 1.53): its dialog opens
   useEffect(() => {
     classService
       .getAllClasses()
@@ -299,7 +301,7 @@ export default function QuickAssessment() {
                   )}
                   {config && <QuickSchemeReview config={config} busy={busy} changeQuestion={changeQuestion} />}
                   {ask && <QuickPaperAsk files={files} pick={pick} busy={busy} onError={setError} />}
-                  {!config && !groupingIssue && !ask && record.status === 'needs_input' && (
+                  {!config && !groupingIssue && !ask && !limited && record.status === 'needs_input' && (
                     <div className="qa-recovery-sources">
                       <div className="qa-section-heading">
                         <div>

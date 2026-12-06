@@ -23,11 +23,22 @@ const KINDS = [
   ['data_gap', 'Data gaps'],
 ];
 
+// The task's category isn't a column: the task's title already says it (D15). The time is quiet and the reason leads.
 function columns(userLink) {
   return [
-    { key: 'when', label: 'When (UTC)', className: 'owner-pin', render: (p) => time(p.started_at) },
+    {
+      key: 'when',
+      label: 'When (UTC)',
+      className: 'owner-pin',
+      render: (p) => <span className="owner-when">{time(p.started_at)}</span>,
+    },
     { key: 'kind', label: 'Kind', render: (p) => <KindChip kind={p.kind} /> },
-    { key: 'reason', label: 'Reason', className: 'owner-wrap', render: (p) => p.reason_label },
+    {
+      key: 'reason',
+      label: 'Reason',
+      className: 'owner-wrap',
+      render: (p) => <span className="owner-reason">{p.reason_label}</span>,
+    },
     { key: 'task', label: 'Task', grow: true, render: (p) => p.title },
     {
       key: 'user',
@@ -41,7 +52,6 @@ function columns(userLink) {
           <span className="owner-dash">User unknown</span>
         ),
     },
-    { key: 'category', label: 'Category', render: (p) => p.category_label },
   ];
 }
 

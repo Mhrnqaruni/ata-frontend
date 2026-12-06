@@ -1,0 +1,48 @@
+/* The space switcher and its tile, menu and account-menu items (Phase 1.51, design §3.1, §3.2 and §6). Tokens only. */
+/* Area: organizations */
+
+/* The tile: initials on the accent tint (an organisation), or the person icon in an outlined tile (Personal). */
+.mst-space-tile { display: grid; place-items: center; flex: none; width: 24px; height: 24px; border-radius: 7px; background: var(--mst-accent-tint); color: var(--mst-accent-ink); font-size: 12px; line-height: 1; font-weight: 600; letter-spacing: 0; }
+.mst-space-tile svg { font-size: 16px; }
+.mst-space-tile[data-kind="personal"] { border: 1px solid var(--mst-edge); background: transparent; color: var(--mst-ink-2); }
+.mst-space-tile[data-size="48"] { width: 48px; height: 48px; border-radius: 14px; font-size: 17px; }
+.mst-space-tile[data-size="48"] svg { font-size: 28px; }
+
+/* The sidebar row: a header (as in Slack and Notion), not a field. The organisation's row carries the accent tint. */
+.mst-space-row { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; margin: 0 0 10px; padding: 0 10px; border: 0; border-radius: 12px; background: transparent; color: var(--mst-ink); font: 600 14px/18px var(--font-ui); text-align: left; cursor: pointer; transition: background-color 200ms var(--mst-ease); }
+.mst-space-row:hover { background: var(--mst-hover-fill); }
+.mst-space-row[data-org="true"] { background: var(--mst-accent-tint); }
+.mst-space-row[data-org="true"]:hover { background-image: linear-gradient(var(--mst-row-hover), var(--mst-row-hover)); }
+.mst-space-row:focus-visible, .mst-space-top:focus-visible, .mst-space-icon:focus-visible { outline: 2px solid var(--mst-accent-ink); outline-offset: -2px; }
+/* A long name wraps to two lines before the ellipsis, so a school's name stays readable in the sidebar's width.
+   Margin, not padding: a line clamp shows a sliver of the third line inside its own padding. */
+.mst-space-name { flex: 1; min-width: 0; margin: 6px 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.mst-space-chev.MuiSvgIcon-root { flex: none; font-size: 18px; color: var(--mst-ink-2); }
+
+/* The collapsed sidebar: a 40 px button with the tile, under the logo mark. */
+.mst-space-icon.MuiIconButton-root { width: 40px; height: 40px; margin: 0 auto 10px; border-radius: 12px; }
+.mst-space-icon.MuiIconButton-root[data-org="true"] { background: var(--mst-accent-tint); }
+
+/* The phone's top bar: the same row in one line, in place of the logo. */
+.mst-space-top { display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 260px; min-height: 40px; padding: 0 10px 0 6px; border: 0; border-radius: 12px; background: transparent; color: var(--mst-ink); font: 600 14px/20px var(--font-ui); cursor: pointer; }
+.mst-space-top[data-org="true"] { background: var(--mst-accent-tint); }
+.mst-space-top .mst-space-name { max-width: 200px; margin: 0; display: block; white-space: nowrap; text-overflow: ellipsis; }
+
+/* The small menu, and the two choices in it and in the account menu: names wrap to two lines. */
+.mst-space-menu .MuiMenu-paper { min-width: 240px; max-width: calc(100vw - 16px); margin-top: 4px; }
+.mst-space-item.MuiMenuItem-root { white-space: normal; }
+.mst-space-item-name { min-width: 0; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.mst-space-check.MuiSvgIcon-root { margin-left: auto; padding-left: 8px; font-size: 22px; box-sizing: content-box; color: var(--mst-accent-ink); }
+
+/* With the switcher above it, the sidebar's menu needs no gap of its own. */
+.mst-space-row + .mst-side-nav, .mst-space-icon + .mst-side-nav { margin-top: 0; }
+
+/* The welcome card at the top of Home in an organisation with no class yet (design §3.8): glass 1, radius 20. */
+.mst-welcome { display: grid; gap: 12px; padding: 20px 24px; margin-bottom: 20px; }
+.mst-welcome-line { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+
+/* The note under a pupil's overall grade, and the notice on an item from the other space (design §3.1, §3.10). */
+.mst-includes-others { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); }
+.mst-other-space.MuiAlert-root { align-items: center; margin-bottom: 16px; }
+.mst-assistant-note { margin: 0 0 12px; text-align: center; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); }

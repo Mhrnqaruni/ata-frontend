@@ -9,11 +9,12 @@ import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import AdminPanelSettingsOutlined from '@mui/icons-material/AdminPanelSettingsOutlined';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import logo from '../../../assets/mst_logo_no_bg.png';
-import { ACCESS_SECTION, OWNER_SECTIONS, isCurrent } from '../sections';
+import { FOOT_SECTIONS, OWNER_SECTIONS, isCurrent } from '../sections';
 import OwnerAccount from './OwnerAccount';
 import useRange from '../useRange';
 import '../owner.css';
 import '../components/parts.css';
+import '../billing/billing.css';
 
 const COLLAPSE_KEY = 'mst.owner.nav.collapsed';
 
@@ -57,10 +58,11 @@ function OwnerSearch({ collapsed }) {
   const { pathname } = useLocation();
   const [params] = useSearchParams();
   const [text, setText] = useState('');
-  // On the search page the field keeps its search, so it can be changed in place.
+  // On the search page the field keeps its search, so it can be changed in place; leaving the page clears it (D27).
+  // The search page reads its query from the address's q, so nothing else holds on to the term.
   const searched = pathname === '/owner/search' ? params.get('q') || '' : null;
   useEffect(() => {
-    if (searched !== null) setText(searched);
+    setText(searched ?? '');
   }, [searched]);
   useEffect(() => {
     const onKey = (event) => {
@@ -115,6 +117,8 @@ function OwnerSidebar({ collapsed, onToggle }) {
   // The accent line follows the current item: one read per page change or collapse, never per frame.
   useLayoutEffect(() => {
     const active = listRef.current?.querySelector('[aria-current="page"]');
+    // the nav scrolls on a short screen: the current item is always in view
+    active?.scrollIntoView({ block: 'nearest' });
     setIndicator(active ? active.offsetTop + active.offsetHeight / 2 - 10 : null);
   }, [pathname, collapsed]);
   return (
@@ -153,7 +157,9 @@ function OwnerSidebar({ collapsed, onToggle }) {
         ))}
       </nav>
       <div className="mst-side-bottom">
-        <NavItem collapsed={collapsed} item={ACCESS_SECTION} />
+        {FOOT_SECTIONS.map((item) => (
+          <NavItem collapsed={collapsed} item={item} key={item.path} />
+        ))}
         <OwnerAccount collapsed={collapsed} />
       </div>
     </div>

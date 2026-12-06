@@ -11,6 +11,10 @@ import { useLocation } from 'react-router-dom';
 import { AppBar, Box, IconButton, Toolbar } from '@mui/material';
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import Sidebar from './Sidebar';
+import AccountMenu from './AccountMenu';
+import SpaceSwitcher from '../../areas/organizations/SpaceSwitcher';
+import { useSpace } from '../../areas/organizations/SpaceProvider';
+import NoticeBar from '../../areas/settings/NoticeBar';
 import '../home/home.css';
 import logo from '../../assets/mst_logo_no_bg.png';
 
@@ -33,6 +37,7 @@ const Layout = ({ children }) => {
   const mainRef = useRef(null);
   const collapseFrom = useRef(null);
   const location = useLocation();
+  const inOrganization = Boolean(useSpace()?.organization); // the phone's top bar shows the space instead of the logo
 
   const handleToggleCollapse = () => {
     collapseFrom.current = mainRef.current?.getBoundingClientRect().left ?? null;
@@ -108,7 +113,15 @@ const Layout = ({ children }) => {
           <IconButton aria-label="Open navigation" data-mst="open-nav" edge="start" onClick={() => setMobileOpen(true)}>
             <MenuRounded />
           </IconButton>
-          <img alt="MySmartTeach" className="mst-mobilebar-logo" src={logo} />
+          {inOrganization ? (
+            <SpaceSwitcher variant="top" />
+          ) : (
+            <img alt="MySmartTeach" className="mst-mobilebar-logo" src={logo} />
+          )}
+          {/* The account button on the right: the account menu opens from here on phones (design §3.1). */}
+          <Box sx={{ ml: 'auto' }}>
+            <AccountMenu compact />
+          </Box>
         </Toolbar>
       </AppBar>
 
@@ -122,6 +135,7 @@ const Layout = ({ children }) => {
       />
 
       <Box
+        className="mst-app-main"
         component="main"
         ref={mainRef}
         sx={{
@@ -133,6 +147,8 @@ const Layout = ({ children }) => {
           pb: 2,
         }}
       >
+        {/* The plan notice, one at a time above the page (Phase 1.53, design §3.9); nothing before plans launch. */}
+        <NoticeBar />
         <Box ref={pageRef} sx={{ width: '100%', maxWidth: 1320, mx: 'auto', minWidth: 0 }}>
           {children}
         </Box>

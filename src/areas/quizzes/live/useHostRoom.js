@@ -3,6 +3,7 @@
 // Area: quizzes
 
 import { useEffect, useReducer, useRef, useState } from 'react';
+import { SPACE_CLOSE_CODE, endSpace } from '../../../services/spaces';
 import { keepRoomOpen } from './roomSocket';
 import { FINISHED, initialRoom, roomReducer } from './roomState';
 
@@ -29,7 +30,14 @@ export function useHostRoom(run, { onPeopleChange } = {}) {
       role: 'host',
       token,
       onOpen: () => setConnected(true),
-      onDrop: () => setConnected(false),
+      onDrop: (event) => {
+        setConnected(false);
+        // 4403: the teacher is out of the organisation that owns this run, so it's the removed case (SOT-2): back to
+        // Personal with the removed dialog. It's final, so nothing reconnects.
+        if (event?.code !== SPACE_CLOSE_CODE) return false;
+        endSpace();
+        return true;
+      },
       onMessage: (message) => {
         if (PEOPLE_CHANGE.has(message.type)) {
           clearTimeout(reread);

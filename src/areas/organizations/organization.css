@@ -1,0 +1,192 @@
+/* The organisation page, its phone cards, the invite dialog and the invite page (Phase 1.51, design §3.4 to §3.6). */
+/* Area: organizations */
+
+.mst-org-page { display: grid; gap: 24px; }
+.mst-org-section { display: grid; gap: 12px; }
+.mst-org-loading { display: grid; gap: 8px; }
+
+/* Role select: 32 px tall, as in the design. */
+.mst-org-role.MuiInputBase-root { min-width: 112px; font-size: 14px; font-weight: 500; border-radius: 10px; }
+.mst-org-role .MuiSelect-select { padding-block: 5px; }
+.mst-org-table .mst-person { flex-wrap: nowrap; }
+.mst-org-table .mst-person .mst-cell-muted { flex: none; margin-left: -6px; }
+.mst-org-cancel.MuiButton-root { color: var(--mst-bad-ink); }
+
+/* Leave, at the end of the page, in the bad ink; the reason it can't be used is under it. */
+.mst-org-leave { display: grid; justify-items: start; gap: 8px; }
+.mst-org-leave .mst-org-leave-button.MuiButton-root { color: var(--mst-bad-ink); }
+.mst-org-leave .mst-org-leave-button.MuiButton-root.Mui-disabled { color: var(--mst-ink-3); }
+.mst-org-leave-why { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+
+/* The invite dialog's link step: the link in GeistMono 14, a warning line, and how long it works. */
+.mst-invite-link { font-family: var(--font-mono); font-size: 14px; }
+.mst-invite-warning { display: flex; align-items: center; gap: 8px; font-size: 14px; line-height: 20px; color: var(--mst-warn-ink); }
+.mst-invite-warning svg { flex: none; font-size: 18px; }
+.mst-invite-works { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+
+/* Phones: a teacher card has the name, the role and the ⋯ menu, then the email and when they joined; an invite card has
+   who it's for, Cancel, and the state. The labels go, because the words say what they are. */
+@media (max-width: 640px) {
+  .mst-org-table.mst-table.mst-responsive-table tbody > tr { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .mst-org-table.mst-table.mst-responsive-table tbody [data-label]::before { display: none; }
+  .mst-org-table.mst-table.mst-responsive-table tbody > tr > [data-label="Actions"] { grid-column: 2; grid-row: 1; display: flex; justify-content: flex-end; margin: -6px -8px -6px 0; }
+  /* A teacher's card (Phase 1.52 design §3.6): the name and email, the role and ⋯, then two muted lines of counts. */
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center; column-gap: 8px; padding: 12px 14px 12px 16px; }
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr > td,
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr > th { height: auto; padding: 0; border: 0; }
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr > [data-label="Teacher"] { grid-column: 1; grid-row: 1; }
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr > [data-label="Role"] { grid-column: 2; grid-row: 1; }
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr > [data-label="Actions"] { grid-column: 3; grid-row: 1; }
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr > .mst-org-num { display: none; }
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr > .mst-org-facts { grid-column: 1 / -1; grid-row: 2; display: grid; gap: 2px; margin-top: 8px; font-size: 12px; line-height: 16px; color: var(--mst-ink-2); }
+  .mst-org-teachers.mst-table.mst-responsive-table tbody > tr > .mst-org-facts:empty { display: none; }
+  .mst-org-teachers.mst-table.mst-responsive-table thead .mst-org-facts-head { display: none; }
+  .mst-org-invites.mst-table.mst-responsive-table tbody > tr > [data-label="For"] { grid-column: 1; grid-row: 1; }
+  .mst-org-invites.mst-table.mst-responsive-table tbody > tr > [data-label="State"] { grid-column: 1 / -1; grid-row: 2; }
+  .mst-org-invites.mst-table.mst-responsive-table tbody > tr > [data-label="Actions"]:empty { display: none; }
+}
+
+/* The invite page (design §3.6): the logo above one glass card, centred, with no sidebar. */
+.mst-join { min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 20px; padding: 24px 16px; }
+.mst-join-logo { width: 83px; height: 40px; object-fit: contain; } /* its space is kept, so the card does not move when it loads */
+.mst-join-card { display: grid; gap: 16px; width: min(440px, calc(100vw - 32px)); padding: 28px; border-radius: 24px; color: var(--mst-ink); }
+.mst-join-head { display: grid; justify-items: start; gap: 4px; }
+.mst-join-head h1 { margin: 12px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
+.mst-join-head p { margin: 0; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
+.mst-join-warn { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), transparent); color: var(--mst-warn-ink); }
+.mst-join-warn svg { font-size: 26px; }
+.mst-join-note { display: grid; gap: 6px; margin: 0; padding: 12px 14px; list-style: none; border-radius: 14px; background: var(--mst-accent-tint); font-size: 14px; line-height: 20px; color: var(--mst-ink); }
+.mst-join-note strong { font-weight: 600; }
+.mst-join-line { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-join-account { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--mst-edge); border-radius: 14px; }
+.mst-join-who { display: grid; flex: 1; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); }
+.mst-join-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-ink); }
+.mst-join-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mst-join-actions { display: grid; gap: 10px; }
+.mst-join-loading { display: grid; gap: 12px; }
+@media (max-width: 640px) { .mst-join-card { padding: 24px; } }
+
+/* A member's page (Phase 1.52 design §3.5): what colleagues share as rows that are links, and who sees what of them. */
+.mst-org-shared { display: grid; margin: 0; padding: 0; list-style: none; overflow: hidden; border: 1px solid var(--mst-edge); border-radius: 20px; background: var(--mst-solid); }
+.mst-org-shared li + li { border-top: 1px solid var(--mst-edge); }
+.mst-org-shared-row.MuiButtonBase-root { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 64px; padding: 12px 16px; text-align: left; color: var(--mst-ink); transition: background-color 150ms var(--mst-ease); }
+.mst-org-shared-row.MuiButtonBase-root:hover { background: var(--mst-row-hover); }
+.mst-org-shared-row.MuiButtonBase-root:active { background: var(--mst-active-fill); }
+.mst-org-tile { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--mst-accent-tint); color: var(--mst-accent-ink); }
+.mst-org-tile svg { font-size: 18px; }
+.mst-org-shared-text { display: grid; flex: 1; min-width: 0; }
+.mst-org-shared-title, .mst-org-shared-line { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mst-org-shared-title { font-size: 14px; line-height: 20px; font-weight: 600; }
+.mst-org-shared-line { font-size: 12px; line-height: 16px; color: var(--mst-ink-2); }
+.mst-org-chevron.MuiSvgIcon-root { flex: none; color: var(--mst-ink-3); }
+.mst-org-shared-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
+.mst-org-privacy { display: grid; gap: 14px; margin: 0; padding: 20px 24px; list-style: none; }
+.mst-org-privacy li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
+.mst-org-privacy svg { flex: none; margin-top: 2px; font-size: 20px; color: var(--mst-ink-3); }
+.mst-org-privacy strong { font-weight: 600; color: var(--mst-ink); }
+@media (max-width: 599px) {
+  .mst-org-shared-links { flex-direction: column; align-items: stretch; gap: 0; }
+  .mst-org-shared-links .MuiButton-root { justify-content: flex-start; min-height: 44px; }
+  .mst-org-leave { justify-items: stretch; }
+  .mst-org-leave .mst-org-leave-button.MuiButton-root { width: 100%; }
+}
+
+/* The admin's last card, Leave or delete (Phase 1.52 design §3.8), and the delete dialog's lines. */
+.mst-org-danger { display: grid; gap: 16px; padding: 20px 24px; }
+.mst-org-danger .mst-org-leave { padding-bottom: 16px; border-bottom: 1px solid var(--mst-edge); }
+.mst-org-delete { display: grid; justify-items: start; gap: 12px; }
+.mst-org-delete h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-ink); overflow-wrap: anywhere; }
+.mst-org-delete p { margin: 2px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-org-delete-lines { display: grid; gap: 10px; margin: 0 0 12px; padding: 0; list-style: none; }
+.mst-org-delete-lines li, .mst-org-delete-keeps { display: flex; align-items: flex-start; gap: 10px; margin: 0; font-size: 15px; line-height: 24px; color: var(--mst-ink); }
+.mst-org-delete-lines svg, .mst-org-delete-keeps svg { flex: none; margin-top: 2px; font-size: 20px; color: var(--mst-ink-2); }
+.mst-org-delete-keeps { margin-bottom: 20px; }
+.mst-org-delete-lines span { text-wrap: balance; } /* a line that wraps splits evenly: no lone "now." */
+.mst-org-delete-label { display: block; margin-bottom: 6px; font-size: 14px; line-height: 20px; font-weight: 400; color: var(--mst-ink); }
+.mst-org-delete-label strong { font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 599px) {
+  .mst-org-delete { justify-items: stretch; }
+}
+
+/* The organisation page's dialogs are full screen on a phone (design.md section 2): the title in a bar, the buttons at the foot. */
+@media (max-width: 599px) {
+  .mst-org-sheet .MuiDialogTitle-root { padding: 16px; border-bottom: 1px solid var(--mst-edge); font-size: 17px; line-height: 24px; }
+  .mst-org-sheet .MuiDialogContent-root { padding: 12px 16px; }
+  .mst-org-sheet .MuiDialogActions-root { padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); border-top: 1px solid var(--mst-edge); }
+  .mst-org-sheet .MuiDialogActions-root .MuiButton-root { flex: 1; }
+}
+
+/* The teacher table (Phase 1.52 design §3.6): the name is a link, the counts are right-aligned figures, and a row is a target. */
+.mst-org-teachers tbody > tr { cursor: pointer; }
+.mst-org-teachers .mst-org-num { text-align: right; font-variant-numeric: tabular-nums; }
+.mst-org-teachers tbody .mst-org-num { white-space: nowrap; }
+/* a heading never splits inside a word (the responsive table lets any cell break anywhere) */
+.mst-org-teachers thead .mst-org-num { overflow-wrap: normal; word-break: normal; white-space: nowrap; }
+.mst-org-who { display: grid; gap: 2px; min-width: 0; }
+.mst-org-name-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px; }
+.mst-org-name { appearance: none; padding: 0; border: 0; border-radius: 4px; background: none; font: inherit; font-weight: 600; text-align: left; color: var(--mst-accent-ink); cursor: pointer; overflow-wrap: anywhere; }
+.mst-org-name:hover, .mst-org-name:focus-visible { text-decoration: underline; }
+.mst-org-name:focus-visible { outline: 2px solid var(--mst-accent); outline-offset: 2px; }
+.mst-org-you { flex: none; color: var(--mst-ink-2); }
+.mst-org-email { font-size: 12px; line-height: 16px; color: var(--mst-ink-3); overflow-wrap: anywhere; }
+.mst-org-former-chip.MuiChip-root { max-width: none; border: 0; background: var(--mst-neutral); color: var(--mst-ink-2); } /* "Former member" is wider than the Role column's content box: never an ellipsis */
+.mst-org-former-chip .MuiChip-label { overflow: visible; }
+@media (min-width: 641px) {
+  .mst-org-teachers { min-width: 1100px; }
+  .mst-org-teachers .mst-org-facts, .mst-org-teachers .mst-org-facts-head { display: none; }
+}
+
+/* The teacher pop-up (Phase 1.52 design §3.7): 760 px wide and a fixed height on desktop, so the header and tabs stay put
+   and only the body scrolls; its name and Close at the top, four pill tabs, flat stats. */
+.mst-org-popup .MuiDialog-paper:not(.MuiDialog-paperFullScreen) { width: min(760px, calc(100vw - 32px)); max-width: none; height: min(560px, 100vh - 96px); }
+.mst-org-popup-head { flex: none; display: flex; align-items: flex-start; gap: 12px; padding: 24px 24px 16px; }
+.mst-org-popup-head .mst-avatar { flex: none; width: 36px; height: 36px; }
+.mst-org-popup-who { flex: 1; min-width: 0; }
+.mst-org-popup-who h2 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
+.mst-org-popup-who p { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); overflow-wrap: anywhere; }
+.mst-org-popup-close.MuiIconButton-root { flex: none; width: 40px; height: 40px; }
+.mst-org-popup-tabs.MuiTabs-root { flex: none; margin: 0 24px; }
+.mst-org-popup-body.MuiDialogContent-root { padding: 20px 24px 24px; }
+.mst-org-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 16px; }
+.mst-org-stat { display: grid; align-content: start; gap: 4px; } /* labels start at the same height, even beside a two-line one */
+.mst-org-stat span { font-size: 12px; line-height: 16px; color: var(--mst-ink-2); }
+.mst-org-stat small { display: block; font-size: 12px; }
+.mst-org-popup-classes h3 { margin: 24px 0 8px; font-size: 17px; line-height: 24px; font-weight: 600; letter-spacing: -0.01em; }
+.mst-org-listbox { overflow: hidden; border: 1px solid var(--mst-edge); border-radius: 14px; }
+ul.mst-org-listbox { margin: 0; padding: 0; list-style: none; }
+.mst-org-classes li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 16px; font-size: 14px; line-height: 20px; }
+.mst-org-classes li + li { border-top: 1px solid var(--mst-edge); }
+.mst-org-classes .mst-org-num { flex: none; color: var(--mst-ink-2); font-variant-numeric: tabular-nums; }
+.mst-org-search { display: flex; align-items: center; gap: 8px; min-height: 40px; margin-bottom: 8px; padding: 0 12px; border: 1px solid var(--mst-edge-control); border-radius: 12px; color: var(--mst-ink-3); }
+.mst-org-search svg { flex: none; font-size: 20px; }
+.mst-org-search .MuiInputBase-root { flex: 1; min-width: 0; font-size: 14px; color: var(--mst-ink); }
+.mst-org-popup-caption { margin: 0 0 12px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--mst-ink-3); }
+.mst-org-popup-none { margin: 0; padding: 32px 0; font-size: 14px; line-height: 20px; text-align: center; color: var(--mst-ink-2); }
+.mst-org-popup-note { margin: 12px 0 0; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); }
+.mst-org-mini { width: 100%; border-collapse: collapse; }
+.mst-org-mini th { padding: 8px 12px; border-bottom: 1px solid var(--mst-edge); font-size: 12px; line-height: 16px; font-weight: 600; letter-spacing: .06em; text-align: left; text-transform: uppercase; color: var(--mst-ink-3); }
+.mst-org-mini td { padding: 12px; border-bottom: 1px solid var(--mst-edge); font-size: 14px; line-height: 20px; vertical-align: top; overflow-wrap: anywhere; }
+.mst-org-mini tr:last-child td { border-bottom: 0; }
+.mst-org-mini th.mst-org-num, .mst-org-mini td.mst-org-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.mst-org-mini-line { display: none; }
+@media (max-width: 599px) {
+  .mst-org-popup-head { padding: 16px; border-bottom: 1px solid var(--mst-edge); }
+  .mst-org-popup-tabs.MuiTabs-root { margin: 12px 16px 0; }
+  .mst-org-popup-tabs .MuiTab-root { padding-inline: 10px; }
+  .mst-org-popup-body.MuiDialogContent-root { padding: 16px; }
+  .mst-org-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .mst-org-mini thead { display: none; }
+  .mst-org-mini td:not(:first-child) { display: none; }
+  .mst-org-mini td { padding: 12px 16px; }
+  .mst-org-mini-line { display: block; margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--mst-ink-2); }
+}
+/* Narrower than 390 px the four tabs may not fit, so the row scrolls sideways. MUI sets overflow: hidden on the scroller
+   as an inline style, which only !important can override. */
+@media (max-width: 389px) {
+  .mst-org-popup-tabs .MuiTabs-scroller { overflow-x: auto !important; overflow-y: hidden !important; scrollbar-width: none; }
+  .mst-org-popup-tabs .MuiTabs-scroller::-webkit-scrollbar { display: none; }
+}
+
+/* The card's Delete organisation is the red outlined button (Phase 1.52 design §3.8). */
+.mst-org-delete .mst-org-delete-button.MuiButton-root { border-color: var(--mst-bad-ink); color: var(--mst-bad-ink); }
+.mst-org-delete .mst-org-delete-button.MuiButton-root:hover { background: color-mix(in srgb, var(--mst-bad) var(--mst-tint), transparent); }

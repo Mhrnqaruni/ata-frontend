@@ -1,0 +1,22 @@
+/* The plan card (Phase 1.53 design §3.4 and §3.11): the plan's name, a chip for a state that isn't normal, lines and buttons. */
+/* Area: settings */
+
+.mst-plan { display: grid; justify-items: start; gap: 4px; padding: 20px; border-radius: 20px; }
+.mst-plan-head { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.mst-plan-name { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--mst-ink); overflow-wrap: anywhere; }
+.mst-plan-line { margin: 6px 0 0; font-size: 15px; line-height: 24px; color: var(--mst-ink); }
+.mst-plan-line2 { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; }
+.mst-plan-note { margin: 12px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+
+/* A chip is 24 px tall, a pill, 12 px 600; its colour says the state and the words always come with it. */
+.mst-plan-chip { display: inline-flex; align-items: center; height: 24px; padding: 0 10px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.mst-plan-chip[data-tone="accent"] { background: var(--mst-accent-tint); color: var(--mst-accent-ink); }
+.mst-plan-chip[data-tone="neutral"] { background: var(--mst-neutral); color: var(--mst-ink-2); }
+.mst-plan-chip[data-tone="warn"] { background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), transparent); color: var(--mst-warn-ink); }
+.mst-plan-chip[data-tone="bad"] { background: color-mix(in srgb, var(--mst-bad) var(--mst-tint), transparent); color: var(--mst-bad-ink); }
+
+@media (max-width: 599px) {
+  .mst-plan { padding: 16px; }
+  .mst-plan-actions .MuiButton-root { flex: 1 1 auto; }
+}

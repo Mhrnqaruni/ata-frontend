@@ -41,4 +41,4 @@ export function aboutOptions({ name, hasMaterials, canChat }) {
 
 /** The note under the materials on a section page: ticked like the latest chat, or tick them. */
 export const materialsNote = (fromChat) =>
-  fromChat ? 'Ticked like your latest chat. Tap to change.' : 'Tick the materials it should use.';
+  fromChat ? 'Ticked like your latest chat. Untick any you don’t need.' : 'Tick the materials it should use.';

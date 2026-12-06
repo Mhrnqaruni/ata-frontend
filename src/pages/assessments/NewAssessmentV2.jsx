@@ -40,10 +40,12 @@ import Step3Upload from '../../components/assessments/wizard/Step3Upload';
 import ManualUploader from '../../components/assessments/uploader/ManualUploader';
 import WizardStep from '../../components/assessments/WizardStep';
 
-import assessmentService from '../../services/assessmentService';
+import assessmentService, { isPlanLimit } from '../../services/assessmentService';
 import classService from '../../services/classService';
 import { useSnackbar } from '../../hooks/useSnackbar';
 import { wizardReducerV2, initialStateV2 } from './NewAssessmentV2.state';
+import { submitConfig, questionCount } from './newAssessmentConfig';
+import { plural } from '../../components/classes/rosterImport';
 
 const steps = ['Set up', 'Define', 'Upload answers', 'Review & start'];
 
@@ -126,7 +128,6 @@ const NewAssessmentV2 = () => {
 
   const docPages = usePageCounts([...state.questionFiles, ...state.answerKeyFiles]);
 
-  // Load class list on mount (unchanged)
   useEffect(() => {
     classService
       .getAllClasses()
@@ -379,13 +380,13 @@ const NewAssessmentV2 = () => {
         await assessmentService.startRetry(retryJobId, form);
       } else if (state.uploadMode === 'manual') {
         await assessmentService.createAssessmentJobWithManualUploads({
-          config: { ...state.config, audience: state.audience },
+          config: submitConfig(state),
           manualStudentFiles: state.manualStudentFiles,
           outsiders: state.outsiders,
         });
       } else {
         const formData = new FormData();
-        formData.append('config', JSON.stringify({ ...state.config, audience: state.audience }));
+        formData.append('config', JSON.stringify(submitConfig(state)));
         state.answerSheetFiles.forEach((file) => formData.append('answer_sheets', file));
         await assessmentService.createAssessmentJobV2(formData);
       }
@@ -398,7 +399,7 @@ const NewAssessmentV2 = () => {
     } catch (error) {
       const errorMessage = error.message || 'An unexpected error occurred.';
       dispatch({ type: 'SUBMIT_FAILURE', payload: errorMessage });
-      showSnackbar(errorMessage, 'error');
+      if (!isPlanLimit(error)) showSnackbar(errorMessage, 'error'); // a plan refusal has its dialog open
     }
   };
 
@@ -410,7 +411,6 @@ const NewAssessmentV2 = () => {
           (retryJobId ? !!state.classId || !!retryDraft?.audience : !!state.audienceStudents?.length)
         );
       case 1:
-        // Rubric is optional, so only check that text exists and maxScore > 0
         return (
           !!state.config &&
           state.config.sections.every((s) => s.questions.every((q) => q.text.trim() && q.maxScore > 0))
@@ -491,7 +491,7 @@ const NewAssessmentV2 = () => {
             {state.config && !isProcessing && (
               <Alert severity="info" sx={{ mb: 2 }}>
                 {analysisId && !state.questionFiles.length ? 'Analysis restored' : 'Questions ready'} ·{' '}
-                {state.config.sections.reduce((count, section) => count + section.questions.length, 0)} questions.
+                {plural(questionCount(state.config), 'question')}.
                 {analysis?.status === 'completed' && (
                   <Box>
                     <ElapsedTime clock={analysis.clock} />

@@ -1,5 +1,5 @@
 // The shared axios client for every backend call: base URL from VITE_API_BASE_URL, JSON by default, 150 s timeout.
-// Adds the sign-in token and a reference per request, reports failures, and signs out on an expired token (401).
+// Adds the sign-in token, the space and a reference per request, reports failures, and signs out on a 401.
 // Area: platform
 
 // --- Core Imports ---
@@ -7,6 +7,11 @@ import axios from 'axios';
 import { sessionGeneration, resetTeacherSession } from './queryCache.js';
 import { newRequestId, reportClientError } from './clientErrors.js';
 import { finishApiCall, startApiCall } from './pageElements.js';
+import { endSpace, leaveSpaces, spaceHeader, spaceRefusal } from './spaces.js';
+import { noteReply } from '../areas/organizations/itemSpace.js';
+import { refusalWords } from '../areas/organizations/otherSpace.js';
+import { JOIN_PATH } from '../areas/organizations/paths.js';
+import { isPlanLimit, markPlanLimit } from '../areas/settings/planLimit.js';
 
 // --- Configuration ---
 // 1. Get the base URL for our backend API from the environment variables.
@@ -47,6 +52,11 @@ apiClient.interceptors.request.use(
       config.headers.Authorization = `Bearer ${token}`;
     }
 
+    // The space this tab works in (Phase 1.51): the organisation's id while the teacher shell is open, and no header
+    // for Personal. The server reads it only on teacher routes; pages outside the shell never send it.
+    const space = spaceHeader();
+    if (space) config.headers['X-MST-Space'] = space;
+
     // The UI log times this call, and the page that's loading isn't ready until it answers. Last, so a failure
     // above (blocked storage) can't leave the call counted as loading with no response to end it.
     config.mstCall = startApiCall(config.mstPrefetchFor); // set by the sidebar's hover prefetch (useTeacherData.js)
@@ -69,6 +79,8 @@ apiClient.interceptors.response.use(
   (response) => {
     finishApiCall(response.config, response);
     if (response.config.mstSessionGeneration !== sessionGeneration()) throw new axios.CanceledError('Session changed');
+    // A page's single item says which space it is in; one notice in the shell uses it (Phase 1.51).
+    noteReply(response.config.method, response.config.url, response.data, window.location.pathname);
     return response;
   },
 
@@ -82,6 +94,15 @@ apiClient.interceptors.response.use(
     if (error.config?.mstSessionGeneration !== undefined && error.config.mstSessionGeneration !== sessionGeneration()) {
       return Promise.reject(new axios.CanceledError('Session changed'));
     }
+    // The server refused this tab's space: the person left or was removed, or the stored id is bad. The tab goes back
+    // to Personal first, which starts the cache afresh, and then the call ends as cancelled, so no error screen flashes.
+    const refusal = spaceRefusal(error);
+    if (refusal && endSpace(refusal)) return Promise.reject(new axios.CanceledError('Space changed'));
+    // Something that belongs to the other space gets the teacher's own words, wherever a page shows the reply's detail.
+    const words = refusalWords(error.response?.data?.code);
+    if (words) error.response.data.detail = words;
+    // The plan refusal (402 PLAN_LIMIT, Phase 1.53): marked for the area services, with its dialog opened, here and only here.
+    markPlanLimit(error);
     // The reference a teacher can send us: the backend's, or the one we sent. With no response the request never
     // reached us, so there's none to show. The backend logs every reply itself, so we report only what it can't see.
     if (error.response) error.reference = error.response.headers?.['x-request-id'] || error.config?.mstRequestId;
@@ -94,6 +115,7 @@ apiClient.interceptors.response.use(
       error.config?.headers?.Authorization === `Bearer ${localStorage.getItem('authToken')}`
     ) {
       resetTeacherSession();
+      leaveSpaces(); // the space's name goes, as at sign-out
 
       // 2. An authentication error means our stored token is invalid or expired.
       // We must perform a "hard logout" to clean up the invalid session.
@@ -108,11 +130,13 @@ apiClient.interceptors.response.use(
       // this is a low-level service file outside of the React component tree.
       // This is one of the few appropriate places to use a hard redirect.
       // It also has the benefit of clearing all application state.
-      // A family page comes back after sign-in, with its query (Phase 1.37, C-16); any other page signs in afresh.
+      // A family page comes back after sign-in, with its query (Phase 1.37, C-16), and so does the invite page, which
+      // keeps its token in this tab (Phase 1.51); any other page signs in afresh.
       const { pathname, search } = window.location;
       const family = pathname === '/family' || pathname.startsWith('/family/');
       if (pathname !== '/login') {
-        window.location.href = family ? `/login?next=${encodeURIComponent(pathname + search)}` : '/login';
+        const next = family ? pathname + search : pathname === JOIN_PATH ? JOIN_PATH : '';
+        window.location.href = next ? `/login?next=${encodeURIComponent(next)}` : '/login';
       }
     }
 
@@ -135,11 +159,12 @@ function reportFailure(error) {
 }
 
 // The error a service re-throws or a page shows: the backend's message, or the fallback (also for a validation
-// list, which isn't a sentence), keeping the reference to show the teacher.
+// list, which isn't a sentence), keeping the reference to show the teacher and the status (404: not found).
 export const apiError = (error, fallback) => {
+  if (isPlanLimit(error)) return error; // the plan refusal stays as it is: its dialog is open, and its words are the server's
   const detail = error?.response?.data?.detail;
   const message = typeof detail === 'string' && detail ? detail : fallback;
-  return Object.assign(new Error(message), { reference: error?.reference });
+  return Object.assign(new Error(message), { reference: error?.reference, status: error?.response?.status });
 };
 
 // 4. Export the now-intelligent, configured instance as the default export.

@@ -5,6 +5,13 @@
 import { useState, useRef, useCallback } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { config } from '../config';
+import authService from '../services/authService';
+import { endSpace, spaceHeader } from '../services/spaces';
+import { limitFromMessage, openLimit } from '../areas/settings/planLimit';
+import { CONNECTION_LOST_WORDS, closeRule, sendRule } from './chatSocketRules';
+
+// An assistant message about the connection, in the thread like any other reply.
+const botNote = (content) => ({ id: `msg_bot_${uuidv4()}`, role: 'bot', content });
 
 /**
  * A custom React hook to manage a real-time WebSocket connection for the chatbot.
@@ -82,7 +89,10 @@ const useChatWebSocket = (setMessages, options = {}) => {
 
       // --- WebSocket Event Handlers (Logic is unchanged, but now operate on a secure connection) ---
       ws.onopen = () => {
-        ws.send(JSON.stringify({ type: 'auth', token }));
+        // The tab's space goes with every connect and reconnect (Phase 1.51): the Assistant answers from that space's
+        // work. Personal sends none.
+        const space = spaceHeader();
+        ws.send(JSON.stringify({ type: 'auth', token, ...(space ? { space } : {}) }));
         setIsConnected(true);
         messageQueueRef.current.forEach((msg) => ws.send(JSON.stringify(msg)));
         messageQueueRef.current = [];
@@ -90,6 +100,9 @@ const useChatWebSocket = (setMessages, options = {}) => {
 
       ws.onmessage = (event) => {
         const message = JSON.parse(event.data);
+        // A reply marked PLAN_LIMIT (Phase 1.53): the limit dialog opens, and the reply still shows in the chat.
+        const refusal = limitFromMessage(message);
+        if (refusal) openLimit(refusal);
 
         // Handle stage updates
         if (message.type === 'stage_update') {
@@ -172,18 +185,24 @@ const useChatWebSocket = (setMessages, options = {}) => {
       };
 
       ws.onclose = (event) => {
-        // If the close code is 1008, it's likely an auth failure from the backend.
-        if (event.code === 1008) {
-          // WebSocket closed due to policy violation - likely auth error
-        }
+        // A socket that connect() has replaced closes later: that says nothing about the chat that's open now.
+        if (socketRef.current !== ws) return;
         // CRITICAL FIX: Clear pending charts on close to prevent leakage
         pendingChartsRef.current = [];
+        messageQueueRef.current = []; // nothing waiting will ever be sent
         setIsConnected(false);
         setIsThinking(false);
         setIsResponding(false);
+        // Say why the chat stopped, in the thread, and act on what the close means (chatSocketRules.js).
+        const closed = closeRule(event.code, event.reason);
+        if (!closed) return;
+        setMessages((prev) => [...prev, botNote(closed.words)]);
+        if (closed.checkSignIn) authService.getMe().catch(() => {}); // a 401 signs the teacher out (api.js)
+        if (closed.spaceEnded) endSpace({ code: event.reason }); // the tab returns to Personal, and the shell is told
       };
 
       ws.onerror = (error) => {
+        if (socketRef.current !== ws) return; // an old socket's error says nothing about this chat
         console.error('WebSocket error:', error);
         pendingChartsRef.current = [];
         setIsConnected(false);
@@ -194,26 +213,35 @@ const useChatWebSocket = (setMessages, options = {}) => {
     [setMessages]
   ); // The dependency array is correct.
 
-  // The sendMessage function remains unchanged.
-  const sendMessage = useCallback((messageText, fileId = null, context = null) => {
-    const payload = {
-      type: 'user_message',
-      payload: {
-        text: messageText,
-        file_id: fileId,
-      },
-    };
-    if (context) {
-      payload.payload.context = context;
-    }
+  // Sends on an open socket, queues for one that's still connecting, and says so when the connection is gone.
+  const sendMessage = useCallback(
+    (messageText, fileId = null, context = null) => {
+      const payload = {
+        type: 'user_message',
+        payload: {
+          text: messageText,
+          file_id: fileId,
+        },
+      };
+      if (context) {
+        payload.payload.context = context;
+      }
 
-    if (socketRef.current && socketRef.current.readyState === WebSocket.OPEN) {
-      socketRef.current.send(JSON.stringify(payload));
-    } else {
-      messageQueueRef.current.push(payload);
-    }
-    setIsThinking(true);
-  }, []);
+      const action = sendRule(socketRef.current?.readyState);
+      if (action === 'lost') {
+        // Nothing would ever answer, so don't wait for a reply.
+        setMessages((prev) => [...prev, botNote(CONNECTION_LOST_WORDS)]);
+        return;
+      }
+      if (action === 'send') {
+        socketRef.current.send(JSON.stringify(payload));
+      } else {
+        messageQueueRef.current.push(payload);
+      }
+      setIsThinking(true);
+    },
+    [setMessages]
+  );
 
   return { isThinking, isResponding, isConnected, connect, sendMessage };
 };

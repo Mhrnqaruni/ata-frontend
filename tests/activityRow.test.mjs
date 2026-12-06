@@ -6,7 +6,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { build } from 'esbuild';
-import { dateLine, rowStatus, savedLine, savedTitle } from '../src/areas/family/lists/rowWords.js';
+import { dateLine, lookWords, rowStatus, savedLine, savedTitle } from '../src/areas/family/lists/rowWords.js';
 
 const require = createRequire(import.meta.url);
 const React = require('react');
@@ -93,6 +93,8 @@ test('the words for each state: one status, and none for a finished item with no
   assert.deepEqual(words(item('quiz', 'completed', tried(null))), ['untried', 'Not tried yet']);
   assert.deepEqual(words(item('quiz', 'completed', tried({ score: 4, total: 5, at: AT }))), ['scored', '4 of 5 right']);
   assert.deepEqual(words(item('check', 'completed', marked)), ['scored', '4 of 6 right']);
+  // The warning chip says what there is to look at, in the singular for one (#202).
+  assert.deepEqual([lookWords(1), lookWords(2)], ['1 answer to look at', '2 answers to look at']);
   // "Ready" is gone, because every finished item would say it.
   for (const kind of ['flashcards', 'mindmap', 'story', 'learn']) {
     assert.deepEqual(words(item(kind, 'completed')), ['done', ''], kind);
@@ -154,7 +156,7 @@ test('a row is a link to its address, with its title, date line, New chip and sc
   assert.doesNotMatch(JSON.stringify(view.toJSON()), /✓/);
   const plain = await render(ActivityRow, { item: check, to: TO });
   // Not new: only the "to look at" chip of a marked check with answers to look at (design §5.3).
-  assert.deepEqual([chips(plain), byClass(plain, 'fam-sr').length], [['2 to look at'], 0]);
+  assert.deepEqual([chips(plain), byClass(plain, 'fam-sr').length], [['2 answers to look at'], 0]);
 });
 
 test('never New with Not tried yet; a finished set shows New until it is opened, then nothing', async () => {

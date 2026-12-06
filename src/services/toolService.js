@@ -2,6 +2,7 @@
 // Area: ai_tools
 
 import apiClient from './api';
+import { isPlanLimit } from '../areas/settings/planLimit';
 
 const toolService = {
   /**
@@ -26,6 +27,7 @@ const toolService = {
         return response.data;
       }
     } catch (error) {
+      if (isPlanLimit(error)) throw error; // the plan refusal keeps its marker: its dialog is open
       console.error('Error generating content:', error);
       const errorMessage = error.response?.data?.detail || 'An unexpected server error occurred.';
       throw new Error(errorMessage);

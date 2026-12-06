@@ -5,6 +5,9 @@
 import { invalidateAfter, cacheFamilies } from './queryCache';
 
 import apiClient, { apiError } from './api';
+import { scriptsFor, scriptsForPupils } from '../areas/settings/scripts';
+import { checkUpload } from '../areas/settings/uploadCheck';
+import { pagesOfFile } from '../utils/pageCount';
 
 const assessmentService = {
   getRetryDraft: async (jobId) => {
@@ -50,6 +53,10 @@ const assessmentService = {
   },
 
   createAssessmentJobV2: async (formData) => {
+    // The scripts are checked against the plan on the pages counted here, before anything is uploaded (Phase 1.53): a
+    // refusal opens the limit dialog and stops here, with the wizard's choices kept.
+    const sheets = await Promise.all(formData.getAll('answer_sheets').map(pagesOfFile));
+    await checkUpload((perScript) => scriptsFor(sheets, perScript), 'batch');
     try {
       // --- [THE FIX IS HERE] ---
       // The URL path has been corrected to match the backend's registered route.
@@ -58,6 +65,7 @@ const assessmentService = {
       const response = await apiClient.post('/api/assessments/v2', formData, {
         // --- [END OF FIX] ---
         headers: { 'Content-Type': 'multipart/form-data' },
+        mstPlanFlow: 'batch', // a refusal says which flow it was, so the dialog can offer to remove scripts
       });
       return response.data;
     } catch (error) {
@@ -68,6 +76,11 @@ const assessmentService = {
 
   createAssessmentJobWithManualUploads: async ({ config, manualStudentFiles, outsiders }) => {
     const formData = new FormData();
+
+    // Each pupil's pages together make their scripts; the plan is checked on them before anything is uploaded (Phase 1.53).
+    const staged = Object.values(manualStudentFiles).filter((files) => files?.length);
+    const groups = await Promise.all(staged.map((files) => Promise.all(files.map(pagesOfFile))));
+    await checkUpload((perScript) => scriptsForPupils(groups, perScript), 'manual');
 
     // Append the main configuration and the list of any new outsider students.
     formData.append('config', JSON.stringify(config));
@@ -93,6 +106,7 @@ const assessmentService = {
     try {
       const response = await apiClient.post('/api/assessments/v2/manual', formData, {
         headers: { 'Content-Type': 'multipart/form-data' },
+        mstPlanFlow: 'manual',
       });
       return response.data;
     } catch (error) {
@@ -199,3 +213,6 @@ export default invalidateAfter(
   ],
   cacheFamilies.assessment
 );
+
+// The pages that start marking keep a plan refusal as it is (the dialog is open): they ask this, through the service.
+export { isPlanLimit } from '../areas/settings/planLimit';

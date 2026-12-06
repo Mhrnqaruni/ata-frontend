@@ -48,7 +48,7 @@ export const columnsFor = (layout, { pick, more }) =>
   COLUMNS[layout].filter((column) => (column.key !== 'pick' || pick) && (column.key !== 'more' || more));
 
 // Words only screen readers get (px, as MUI reads a bare 1 as 100%).
-const hiddenText = {
+export const hiddenText = {
   position: 'absolute',
   width: '1px',
   height: '1px',
@@ -65,7 +65,7 @@ const CELL_PADDING = 24; // a cell's 12 px a side
 // once it condenses (12 px from the top, then its 70 px), opaque there: the well's tint over the solid surface. Below
 // that the condensed header can take two lines, and the two-line rows' heads (Quiz, Status) don't sort, so they scroll.
 const HEAD_TOP = 82;
-const headSx = (layout) => ({
+export const headSx = (layout) => ({
   px: 1.5,
   py: 0,
   height: 40,
@@ -87,7 +87,8 @@ const tableSx = (layout, picking) => ({
   '@media (prefers-reduced-motion: reduce)': { '& .mst-quiz-pick': { transition: 'none' } },
 });
 
-function Message({ columns, children }) {
+// A row across every column, for a message in place of the rows (the Shared with me table says its own there too).
+export function Message({ columns, children }) {
   return (
     <TableRow hover={false}>
       <TableCell colSpan={columns.length} sx={{ height: 'auto !important', py: '24px !important' }}>

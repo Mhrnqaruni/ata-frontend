@@ -10,8 +10,9 @@ import { LIBRARY } from './words';
 
 const WAIT_MS = 250;
 
-// value: the search in the address; onChange(text) is called once the typing pauses.
-export default function SearchField({ value, onChange }) {
+// value: the search in the address; onChange(text) is called once the typing pauses; label: its words (the Shared with me
+// tab says "Search shared quizzes").
+export default function SearchField({ value, onChange, label = LIBRARY.search }) {
   const [text, setText] = useState(value);
   const sent = useRef(value); // the last text handed to onChange, so the address's echo of it isn't typed over
   const input = useRef(null);
@@ -58,8 +59,8 @@ export default function SearchField({ value, onChange }) {
       value={text}
       onChange={(event) => setText(event.target.value)}
       onKeyDown={(event) => event.key === 'Escape' && text && clearNow()}
-      placeholder={LIBRARY.search}
-      inputProps={{ 'aria-label': LIBRARY.search, role: 'searchbox', maxLength: 100, enterKeyHint: 'search' }}
+      placeholder={label}
+      inputProps={{ 'aria-label': label, role: 'searchbox', maxLength: 100, enterKeyHint: 'search' }}
       InputProps={{
         startAdornment: (
           <InputAdornment position="start">

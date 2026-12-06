@@ -98,7 +98,7 @@ test('the make window says who makes what for whom, and asks only what is needed
     aboutOptions({ name: 'Sam', hasMaterials: false, canChat: true }).map(([value]) => value),
     ['conversation', 'topic']
   );
-  assert.equal(materialsNote(true), 'Ticked like your latest chat. Tap to change.');
+  assert.equal(materialsNote(true), 'Ticked like your latest chat. Untick any you don’t need.');
   assert.equal(materialsNote(false), 'Tick the materials it should use.');
   // Never "we", and no exclamation marks.
   const words = [makeSentence('quiz'), makeTitle('story', 'Sam'), materialsNote(true), moreLine('story')].join(' ');

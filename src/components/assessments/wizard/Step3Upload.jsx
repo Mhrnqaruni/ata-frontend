@@ -6,6 +6,7 @@ import { Button } from '@mui/material';
 import UploadDropzone, { formatBytes } from '../../common/UploadDropzone';
 import usePageCounts from '../../../hooks/usePageCounts';
 import { useSnackbar } from '../../../hooks/useSnackbar';
+import FewerHint from '../../../areas/settings/FewerHint';
 
 const SHEET_TYPES = {
   'application/pdf': ['.pdf'],
@@ -54,6 +55,7 @@ const Step3Upload = ({ state, dispatch, disabled }) => {
         onRemove={(file) => dispatch({ type: 'REMOVE_ANSWER_SHEET', payload: file.name })}
         title="Drop answer sheets here"
       />
+      <FewerHint files={files} />
     </div>
   );
 };

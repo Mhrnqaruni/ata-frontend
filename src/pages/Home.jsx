@@ -19,6 +19,7 @@ import GradingOutlined from '@mui/icons-material/GradingOutlined';
 import QuizOutlined from '@mui/icons-material/QuizOutlined';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import GreetingBanner from '../components/home/GreetingBanner';
+import WelcomeCard from '../areas/organizations/WelcomeCard';
 import PerformancePanel from '../components/home/PerformancePanel';
 import dashboardService from '../services/dashboardService';
 import assessmentService from '../services/assessmentService';
@@ -91,6 +92,8 @@ export default function Home() {
   return (
     <div className="home-home">
       <GreetingBanner />
+      {/* A new organisation's Home (design §3.8): shows only in an organisation that has no class yet. */}
+      <WelcomeCard classCount={summary?.classCount} />
       <QueryNotice query={summaryQuery} label="summary" />
       <QueryNotice query={assessmentQuery} label="assessments" />
       <QueryNotice query={quizQuery} label="quizzes" />

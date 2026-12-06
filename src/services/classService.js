@@ -5,6 +5,12 @@
 import { invalidateAfter, cacheFamilies } from './queryCache';
 
 import apiClient from './api';
+import { isPlanLimit } from '../areas/settings/planLimit';
+import { filenameFrom } from '../utils/saveBlob';
+
+// A class-list import's confirm echoes the space its check was made in, so a tab that switched spaces meanwhile is
+// refused (OTHER_SPACE) rather than importing into the wrong one (Phase 1.51). Nothing is sent when it isn't known.
+const spaceEcho = (workspaceId) => (workspaceId ? { workspace_id: workspaceId } : {});
 
 const classService = {
   // --- CLASS CRUD METHODS ---
@@ -64,12 +70,8 @@ const classService = {
     try {
       const response = await apiClient.get(`/api/classes/${classId}/export`, { responseType: 'blob' });
       const url = window.URL.createObjectURL(new Blob([response.data]));
-      const contentDisposition = response.headers['content-disposition'];
-      let fileName = `roster_${classId}.csv`;
-      if (contentDisposition) {
-        const fileNameMatch = contentDisposition.match(/filename="(.+)"/);
-        if (fileNameMatch && fileNameMatch.length === 2) fileName = fileNameMatch[1];
-      }
+      // The server's name, whole (filename*) when it has letters outside ASCII; else today's fallback.
+      const fileName = filenameFrom(response.headers) || `roster_${classId}.csv`;
       const link = document.createElement('a');
       link.href = url;
       link.setAttribute('download', fileName);
@@ -96,6 +98,7 @@ const classService = {
       });
       return response.data;
     } catch (error) {
+      if (isPlanLimit(error)) throw error; // the plan refusal keeps its marker: its dialog is open
       const detail = error.response?.data?.detail;
       const reason = detail?.reason || (error.response?.status === 413 ? 'too_large' : 'ai_failed');
       throw Object.assign(new Error(detail?.message || 'The file could not be read.'), { reason });
@@ -107,11 +110,11 @@ const classService = {
     return (await apiClient.post(url, { rows })).data;
   },
   // Adds the checked rows to a class; the same requestId again returns the saved outcome.
-  commitRoster: async (classId, requestId, rows) =>
-    (await apiClient.put(`/api/classes/${classId}/imports/${requestId}`, { rows })).data,
+  commitRoster: async (classId, requestId, rows, workspaceId) =>
+    (await apiClient.put(`/api/classes/${classId}/imports/${requestId}`, { rows, ...spaceEcho(workspaceId) })).data,
   // Makes a class and its students together or not at all: {class, outcome}.
-  createClassWithRows: async (requestId, name, rows) =>
-    (await apiClient.put(`/api/classes/imports/${requestId}`, { name, rows })).data,
+  createClassWithRows: async (requestId, name, rows, workspaceId) =>
+    (await apiClient.put(`/api/classes/imports/${requestId}`, { name, rows, ...spaceEcho(workspaceId) })).data,
   // --- STUDENT CRUD METHODS ---
   addStudentToClass: async (classId, studentData) => {
     try {

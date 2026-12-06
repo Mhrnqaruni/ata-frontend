@@ -8,6 +8,7 @@ const base = '/api/quick-assessments';
 const options = {
   timeout: 120000,
   headers: { 'Content-Type': 'multipart/form-data' },
+  mstPlanFlow: 'quick', // a plan refusal says it was a Quick upload, whose count is an estimate
 };
 const append = (body, key, files) => files.forEach((file) => body.append(key, file));
 const quickAssessmentService = {

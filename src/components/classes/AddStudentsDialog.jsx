@@ -15,7 +15,9 @@ import {
   Tabs,
 } from '@mui/material';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
+import { refusalWords } from '../../areas/organizations/otherSpace';
 import classService from '../../services/classService';
+import { codeOf } from '../../services/organizationService';
 import ConfirmationModal from '../common/ConfirmationModal';
 import RosterImport, { useRosterImport } from './RosterImport';
 import StudentFields from './StudentFields';
@@ -73,9 +75,10 @@ export default function AddStudentsDialog({ open, classId, className, onClose, o
     setSaving(true);
     setError(null);
     try {
-      onAdded(addedNotice(await classService.commitRoster(classId, roster.requestId(), roster.payload)));
-    } catch {
-      setError(SAVE_FAILED);
+      const outcome = await classService.commitRoster(classId, roster.requestId(), roster.payload, roster.workspaceId);
+      onAdded(addedNotice(outcome));
+    } catch (err) {
+      setError(refusalWords(codeOf(err)) || SAVE_FAILED); // or the words of a refusal for the other space
       roster.retryCheck(); // a row someone took meanwhile shows as a fix
     } finally {
       setSaving(false);

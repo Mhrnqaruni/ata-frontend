@@ -219,10 +219,13 @@ test('with no score yet, one sentence says when scores will show, with no chart 
   ]);
 });
 
-test("with one score, the dot and the child's first score in bold", async () => {
+test("with one score, only the sentence with the child's first score in bold: no dot, chart or caption", async () => {
   answer = { data: { items: [checks.items[3]], nextCursor: null } };
   const view = await render();
-  assert.equal(dots(view).length, 1);
+  // One dot isn't a trend (#203), so the sentence says it all.
+  assert.equal(dots(view).length, 0);
+  assert.equal(find(view, (node) => node.type === 'svg').length, 0);
+  assert.equal(byClass(view, 'fam-scores-caption').length, 0);
   assert.deepEqual(byClass(view, 'fam-scores-trend').map(textOf), ['Sam’s first homework check: 70%.']);
   assert.deepEqual(find(view, (node) => node.type === 'strong').map(textOf), ['70%']);
 });

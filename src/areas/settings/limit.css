@@ -1,0 +1,20 @@
+/* The limit dialog (Phase 1.53 design §3.8 and §6): 480 px, a centred dialog on phones too; the choices as action rows. */
+/* Area: settings */
+
+.mst-limit.MuiPaper-root { width: 480px; max-width: calc(100% - 32px); margin: 16px; }
+.mst-limit-main { margin: 6px 0 2px; font-size: 17px; line-height: 24px; font-weight: 500; color: var(--mst-ink); }
+.mst-limit-sub { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-limit-rows { display: grid; gap: 8px; margin-top: 16px; }
+.mst-limit-row.MuiButtonBase-root { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 56px; padding: 10px 14px; border: 1px solid var(--mst-edge); border-radius: 12px; text-align: left; color: var(--mst-ink); text-decoration: none; transition: background-color 150ms var(--mst-ease); }
+.mst-limit-row.MuiButtonBase-root:hover { background: var(--mst-row-hover); }
+.mst-limit-row.MuiButtonBase-root:active { background: var(--mst-active-fill); }
+.mst-limit-tile { display: grid; flex: none; place-items: center; width: 32px; height: 32px; border-radius: 8px; background: var(--mst-accent-tint); color: var(--mst-accent-ink); }
+.mst-limit-tile svg { font-size: 20px; }
+.mst-limit-text { display: grid; flex: 1; min-width: 0; }
+.mst-limit-title { font-size: 15px; line-height: 22px; font-weight: 600; }
+.mst-limit-line { font-size: 12px; line-height: 16px; color: var(--mst-ink-2); }
+.mst-limit-chevron.MuiSvgIcon-root { flex: none; color: var(--mst-ink-3); }
+.mst-limit-admins { margin: 14px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+
+/* After "Grade 10 now": how many scripts to remove, above the wizard's buttons. */
+.mst-fewer { margin: 12px 0 0; padding: 10px 14px; border-radius: 12px; background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), transparent); font-size: 14px; line-height: 20px; font-weight: 500; color: var(--mst-warn-ink); }
