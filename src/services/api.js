@@ -10,8 +10,8 @@ import { finishApiCall, startApiCall } from './pageElements.js';
 import { endSpace, leaveSpaces, spaceHeader, spaceRefusal } from './spaces.js';
 import { noteReply } from '../areas/organizations/itemSpace.js';
 import { refusalWords } from '../areas/organizations/otherSpace.js';
-import { JOIN_PATH } from '../areas/organizations/paths.js';
 import { isPlanLimit, markPlanLimit } from '../areas/settings/planLimit.js';
+import { expiryNext } from './signInReturn.js';
 
 // --- Configuration ---
 // 1. Get the base URL for our backend API from the environment variables.
@@ -130,12 +130,12 @@ apiClient.interceptors.response.use(
       // this is a low-level service file outside of the React component tree.
       // This is one of the few appropriate places to use a hard redirect.
       // It also has the benefit of clearing all application state.
-      // A family page comes back after sign-in, with its query (Phase 1.37, C-16), and so does the invite page, which
-      // keeps its token in this tab (Phase 1.51); any other page signs in afresh.
+      // A family page comes back after sign-in, with its query (Phase 1.37, C-16), and so do the invite page, which
+      // keeps its token in this tab (Phase 1.51), and the wizard, to its kept set-up (Phase 1.59); any other page
+      // signs in afresh.
       const { pathname, search } = window.location;
-      const family = pathname === '/family' || pathname.startsWith('/family/');
       if (pathname !== '/login') {
-        const next = family ? pathname + search : pathname === JOIN_PATH ? JOIN_PATH : '';
+        const next = expiryNext(pathname, search);
         window.location.href = next ? `/login?next=${encodeURIComponent(next)}` : '/login';
       }
     }

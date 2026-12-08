@@ -12,6 +12,19 @@ import { filenameFrom } from '../utils/saveBlob';
 // refused (OTHER_SPACE) rather than importing into the wrong one (Phase 1.51). Nothing is sent when it isn't known.
 const spaceEcho = (workspaceId) => (workspaceId ? { workspace_id: workspaceId } : {});
 
+// A refused create or rename in words (#396). A 422's detail is a list, so name the field it names (`loc`); a
+// string detail shows as it is; anything else gets the fallback. Never "[object Object]".
+const FIELD_WORDS = {
+  name: 'Check the class name and try again.',
+  description: 'Check the description and try again.',
+};
+const saveError = (error, fallback) => {
+  const detail = error.response?.data?.detail;
+  if (!Array.isArray(detail)) return typeof detail === 'string' && detail ? detail : fallback;
+  const field = detail.map((item) => item?.loc?.[item.loc.length - 1]).find((key) => FIELD_WORDS[key]);
+  return FIELD_WORDS[field] || 'Check the details and try again.';
+};
+
 const classService = {
   // --- CLASS CRUD METHODS ---
   getAllClasses: async () => {
@@ -41,8 +54,7 @@ const classService = {
       return response.data;
     } catch (error) {
       console.error('Error creating class:', error);
-      const errorMessage = error.response?.data?.detail || 'Failed to create the class.';
-      throw new Error(errorMessage);
+      throw new Error(saveError(error, 'Failed to create the class.'));
     }
   },
   updateClass: async (classId, classData) => {
@@ -51,8 +63,7 @@ const classService = {
       return response.data;
     } catch (error) {
       console.error(`Error updating class ${classId}:`, error);
-      const errorMessage = error.response?.data?.detail || 'Failed to update the class.';
-      throw new Error(errorMessage);
+      throw new Error(saveError(error, 'Failed to update the class.'));
     }
   },
   // Removes the class only: its students and every result stay (Phase 1.48, C3).

@@ -3,11 +3,12 @@
 // Area: platform
 
 // One upload surface for the whole app: a glass drop area (drag, click or keyboard) and, under it, the chosen files
-// as rows that can be removed. Files are only staged here; the page decides when they are sent.
+// as rows that can be removed. Files are only staged here; the page decides when they are sent. Files it can't take
+// are named in a warning under the area, unless the page handles refusals itself (Phase 1.59, SOT-4).
 
-import React from 'react';
+import React, { useState } from 'react';
 import { useDropzone } from 'react-dropzone';
-import { IconButton, Tooltip } from '@mui/material';
+import { Alert, IconButton, Tooltip } from '@mui/material';
 import CloudUploadOutlined from '@mui/icons-material/CloudUploadOutlined';
 import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import ImageOutlined from '@mui/icons-material/ImageOutlined';
@@ -15,6 +16,7 @@ import DescriptionOutlined from '@mui/icons-material/DescriptionOutlined';
 import TableChartOutlined from '@mui/icons-material/TableChartOutlined';
 import CloseRounded from '@mui/icons-material/CloseRounded';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
+import { refusedFiles } from './refusedFiles';
 
 export const formatBytes = (bytes = 0) =>
   bytes >= 1024 * 1024 ? `${(bytes / (1024 * 1024)).toFixed(1)} MB` : `${Math.max(1, Math.round(bytes / 1024))} KB`;
@@ -100,6 +102,8 @@ export function UploadFileRow({ file, onRemove, disabled, meta, order, onMove, f
  * @param {"large"|"compact"} [props.size]
  * @param {string} [props.label] - a short heading above the area (e.g. "Question paper")
  * @param {string} [props.browseLabel] - the browse pill's words; on the compact size the pill shows only with it
+ * @param {(rejections: object[]) => void} [props.onDropRejected] - the page's own refusal handling; without it the
+ *   zone names the refused files itself
  */
 export default function UploadDropzone({
   title,
@@ -118,13 +122,18 @@ export default function UploadDropzone({
   onDropRejected,
   browseLabel,
 }) {
+  // The last drop's refused files, kept only when the page has no handling of its own; a clean drop clears them.
+  const [refused, setRefused] = useState([]);
   const { getRootProps, getInputProps, isDragActive, isDragReject, open } = useDropzone({
     accept,
     disabled,
     multiple,
     noClick: true,
     onDropRejected,
-    onDrop: (accepted) => accepted.length && onDrop(accepted),
+    onDrop: (accepted, rejected) => {
+      if (!onDropRejected) setRefused(rejected);
+      if (accepted.length) onDrop(accepted);
+    },
   });
   const hasFiles = files.length > 0;
   return (
@@ -134,7 +143,7 @@ export default function UploadDropzone({
         {...getRootProps({
           className: 'mst-drop',
           'data-active': isDragActive ? 'true' : undefined,
-          'data-reject': isDragReject ? 'true' : undefined,
+          'data-reject': isDragActive && isDragReject ? 'true' : undefined, // react-dropzone keeps it after a drop
           'data-filled': hasFiles ? 'true' : undefined,
           'data-disabled': disabled ? 'true' : undefined,
           onClick: disabled ? undefined : open,
@@ -165,6 +174,11 @@ export default function UploadDropzone({
           </span>
         ) : null}
       </div>
+      {refused.length > 0 ? (
+        <Alert severity="warning" onClose={() => setRefused([])} sx={{ mt: 1, overflowWrap: 'anywhere' }}>
+          {refusedFiles(refused)}
+        </Alert>
+      ) : null}
       {hasFiles ? (
         <div className="mst-files">
           {filesHeader ? <div className="mst-files-head">{filesHeader}</div> : null}

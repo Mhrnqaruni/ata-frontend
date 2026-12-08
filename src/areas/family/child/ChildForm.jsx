@@ -65,7 +65,8 @@ export function ChildForm({ form, setForm, busy, welcome, nameRef, tried, childN
   // Each missing answer is said under its field (design §10.1): "Add Sam's first name." or "Add your child's first name."
   const whose = named ? `${named}’s` : 'your child’s';
   const nameMissing = !!tried && !form.name.trim();
-  const yearMissing = !!tried && !form.year;
+  // Editing a child who has no year isn't blocked (#393), so it isn't scolded either.
+  const yearMissing = !!tried && !form.year && !form.edit;
   const pickYear = (year) => setForm({ ...form, year });
   function onYearKey(e, i) {
     const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[e.key];

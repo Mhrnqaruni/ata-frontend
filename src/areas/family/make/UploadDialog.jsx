@@ -223,7 +223,7 @@ export default function UploadDialog({ child }) {
             {!work && (
               <TextField
                 label="Name (optional)"
-                placeholder="For example: Times tables sheet"
+                placeholder="For example: Homework, week 3"
                 value={upload.title || ''}
                 disabled={busy}
                 onChange={(e) => change({ title: e.target.value })}

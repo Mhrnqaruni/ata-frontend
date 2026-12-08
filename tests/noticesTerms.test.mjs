@@ -69,6 +69,13 @@ test('the terms dialog is open while the server says the account needs them, unt
   assert.equal(r.SIGNUP_TERMS_VERSION, '1');
 });
 
+test('the terms dialog asks to read and accept the terms, without claiming an update (Phase 1.59, #378)', async () => {
+  const { TERMS } = await bundleOf(`export * from './src/areas/settings/termsWords.js';`);
+  const line = [TERMS.lead, TERMS.termsName, TERMS.and, TERMS.privacyName, TERMS.end].join('');
+  assert.equal(TERMS.title, 'Our terms');
+  assert.equal(line, 'Please read and accept our Terms of service and Privacy notice.');
+});
+
 test('Accept and Later each tell the server which version was shown', async () => {
   await auth.acceptTerms('2026-11');
   await auth.termsLater('2026-11');

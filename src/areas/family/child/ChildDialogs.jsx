@@ -2,7 +2,7 @@
 // from the address (?dialog=add-child, edit-child or remove-child) so Back closes it. The shell draws them on every page.
 // Area: family
 
-import { useId, useRef, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import {
   Alert,
   Button,
@@ -51,7 +51,21 @@ export default function ChildDialogs({ child, children }) {
     setError('');
     setTried(false);
   }
-  const close = () => (dialog === 'add' ? hideAdd() : hideEdit());
+  // Closing is a change of state first, so the window never waits for the browser's history: the step back that hide()
+  // asks for lands later, when popstate arrives. `closed` makes a second close, from Cancel, Escape or a retry in that
+  // gap, do nothing: each would otherwise step back again, as far as the page before the app. It resets on opening.
+  const closed = useRef(true);
+  const showing = !!form;
+  useEffect(() => {
+    closed.current = !showing;
+  }, [showing]);
+  const close = () => {
+    if (closed.current) return;
+    closed.current = true;
+    setForm(null);
+    if (dialog === 'add') hideAdd();
+    else hideEdit();
+  };
   // Remove's confirm takes the edit dialog's place in the history, and Keep, closing the confirm or a failed removal
   // put the edit dialog back in the confirm's place. The two never stack, so a removed child's page is passed once on
   // Back, and Back from the edit dialog leaves for the page before it (#197).
@@ -61,7 +75,8 @@ export default function ChildDialogs({ child, children }) {
     if (openAt(live.current, 'remove-child')) openDialog('edit-child', undefined, { replace: true });
   };
   const name = child?.displayName || 'this child';
-  const ready = form && form.name.trim() && form.year;
+  // Adding needs the school year (parent mode pitches its suggestions by it); editing a child who has none doesn't (#393).
+  const ready = form && form.name.trim() && (form.year || form.edit);
 
   async function save() {
     setTried(true);
@@ -70,7 +85,10 @@ export default function ChildDialogs({ child, children }) {
     setBusy(true);
     setError('');
     try {
-      const saved = await saveChild(current, user.id, () => setForm((value) => value && { ...value, saved: true }));
+      // "Saved" is for adding a child with worksheet photos: after a failed upload a retry redoes only the upload. An
+      // edit has no upload, so it's never marked, or its window would lock and offer "Try the upload again".
+      const markSaved = current.edit ? undefined : () => setForm((value) => value && { ...value, saved: true });
+      const saved = await saveChild(current, user.id, markSaved);
       if (!saved) return;
       // A new child's page takes the add dialog's place in the history (unless Back closed it meanwhile; the switcher
       // lists the child then); an edit goes back to the page.

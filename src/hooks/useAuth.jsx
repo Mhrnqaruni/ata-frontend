@@ -8,6 +8,7 @@ import authService from '../services/authService';
 import api from '../services/api';
 import { resetTeacherSession, sessionGeneration } from '../services/queryCache.js';
 import { leaveSpaces } from '../services/spaces.js';
+import * as wizardDraft from '../areas/assessments/wizardDraft.js';
 
 const AuthContext = createContext(null);
 export const AuthProvider = ({ children }) => {
@@ -75,6 +76,7 @@ export const AuthProvider = ({ children }) => {
       localStorage.setItem('authToken', access_token);
       const current = await authService.getMe();
       if (generation !== sessionGeneration()) throw new Error('Sign-in was superseded. Please try again.');
+      wizardDraft.read(current.id); // another account's kept set-up goes now (SOT-5)
       setUser(current);
       return current;
     } catch (error) {
@@ -87,6 +89,7 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback(() => {
     resetTeacherSession();
     leaveSpaces(); // the tab's space goes and the organisation's name with it; only its id is kept for next time
+    wizardDraft.clear(); // signing out keeps no set-up; an expiry (a 401) does, to come back to (SOT-5)
     setUser(null);
     setIsAuthLoading(false);
     localStorage.removeItem('authToken');

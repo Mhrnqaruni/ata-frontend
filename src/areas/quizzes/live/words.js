@@ -25,6 +25,7 @@ export const LIVE = {
   paceFailed: "Couldn't change the pace. Try again.",
   secondsLeft: 's left',
   timerLabel: (seconds) => `${seconds} seconds left`,
+  noTimeLimit: 'No time limit', // in the host's clock place, for a question that waits for the teacher (#352)
   answeredOf: (count, total) => `${count} of ${total} answered`,
   answeredBare: (count) => `${count} answered`,
   stillToAnswer: (count) => `Still to answer (${count})`,

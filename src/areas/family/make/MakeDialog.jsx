@@ -296,7 +296,7 @@ export default function MakeDialog({ child, mode, chat, onMade }) {
               minRows={1}
               maxRows={3}
               label="What should it be about?"
-              placeholder="For example: times tables to 12"
+              placeholder="For example: the Romans, fractions or the water cycle"
               value={topic}
               onChange={(e) => set({ topic: e.target.value })}
               inputProps={{ maxLength: 1500 }}

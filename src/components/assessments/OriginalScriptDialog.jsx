@@ -1,7 +1,7 @@
 // Read-only dialog in marking review: shows a student's submitted script next to the AI's reading of one answer.
 // Area: assessments
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import {
   Alert,
   Box,
@@ -11,9 +11,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   useMediaQuery,
   useTheme,
 } from '@mui/material';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import { Document, Page, pdfjs } from 'react-pdf';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 import reviewService from '../../services/reviewService';
@@ -25,6 +27,7 @@ pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 export default function OriginalScriptDialog({ jobId, studentId, studentName, question, onClose }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
+  const textId = useId(); // names the window by its title's words alone, so the × beside them isn't part of the name
   const [source, setSource] = useState(null);
   const [url, setUrl] = useState(null);
   const [page, setPage] = useState(1);
@@ -89,8 +92,19 @@ export default function OriginalScriptDialog({ jobId, studentId, studentName, qu
     }
   };
   return (
-    <Dialog open onClose={onClose} fullScreen={phone} fullWidth maxWidth="lg" aria-labelledby="script-dialog-title">
-      <DialogTitle id="script-dialog-title">Submitted script · {studentName}</DialogTitle>
+    <Dialog open onClose={onClose} fullScreen={phone} fullWidth maxWidth="lg" aria-labelledby={textId}>
+      {/* The title takes the Dialog's label id unless it has its own, which would put it on the page twice. */}
+      <DialogTitle
+        id={`${textId}-bar`}
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+      >
+        <Box component="span" id={textId} sx={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+          Submitted script · {studentName}
+        </Box>
+        <IconButton aria-label="Close" edge="end" onClick={onClose}>
+          <CloseOutlined />
+        </IconButton>
+      </DialogTitle>
       <DialogContent dividers>
         {error && (
           <Alert severity="warning" sx={{ mb: 1 }}>

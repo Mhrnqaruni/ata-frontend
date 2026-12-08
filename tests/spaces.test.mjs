@@ -124,7 +124,9 @@ test("switching lands on the same section's main page", () => {
   const lands = {
     '/classes': '/classes',
     '/classes/c1': '/classes',
-    '/students/s1': '/classes',
+    '/students': '/students',
+    '/students/s1': '/students',
+    '/studentsx': '/',
     '/assessments': '/assessments',
     '/assessments/j1/results': '/assessments',
     '/assessments/j1/review/e1': '/assessments',

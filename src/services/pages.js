@@ -59,6 +59,7 @@ export const PAGES = [
   { path: '/', name: 'home' },
   { path: '/classes', name: 'classes' },
   { path: '/classes/:class_id', name: 'classes.detail' },
+  { path: '/students', name: 'students' },
   { path: '/students/:student_id', name: 'students.detail' },
   { path: '/organisation', name: 'organisation' },
   { path: '/settings/:section?', name: 'settings' },

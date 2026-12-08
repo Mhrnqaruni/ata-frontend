@@ -56,7 +56,7 @@ const ClassEditModal = ({ open, onClose, onSubmit, initialData, isLoading, error
 
   const handleSubmit = (event) => {
     event.preventDefault();
-    onSubmit(formData);
+    onSubmit({ ...formData, name: formData.name.trim() }); // the server trims it too (#396)
   };
 
   // --- Real-time Client-Side Validation ---
@@ -87,6 +87,7 @@ const ClassEditModal = ({ open, onClose, onSubmit, initialData, isLoading, error
               value={formData.name}
               onChange={handleChange}
               disabled={isLoading}
+              inputProps={{ maxLength: 100 }}
             />
             <TextField
               id="description"
@@ -98,6 +99,7 @@ const ClassEditModal = ({ open, onClose, onSubmit, initialData, isLoading, error
               value={formData.description}
               onChange={handleChange}
               disabled={isLoading}
+              inputProps={{ maxLength: 500 }}
             />
           </Stack>
         </DialogContent>

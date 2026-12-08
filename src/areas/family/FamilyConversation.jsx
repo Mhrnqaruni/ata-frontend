@@ -14,7 +14,11 @@ import ChatTimeline, { MineBubble, Thinking } from './notebook/ChatTimeline';
 import Composer from './notebook/Composer';
 import NotebookWelcome from './notebook/NotebookWelcome';
 import { chatCards } from './notebook/chatCards';
+import { followTarget, isSendRun } from './notebook/followTarget';
 import { chatIdeas } from './notebook/notebookWords';
+
+// The log fades out over its top 20 px (.mst-chat-scroll in theme/app.css).
+const LOG_FADE = 20;
 
 /**
  * Reconnect observes saved jobs. Only an explicit Send dispatches new work. `chat` is useFamilyChats' chat; `materials`
@@ -129,16 +133,27 @@ export default function FamilyConversation({
       : `${items.length}:${tail ? `${tail.key}:${tail.kind === 'turn' ? tail.turn.activity.status : tail.row.status}` : ''}`;
 
   // A chat opens at its newest message, and follows new ones only when the parent is already at the bottom (or has
-  // just sent something).
+  // just sent something). While a question is on its way, the newest answer is still the old one, so a send goes to the
+  // bottom: the question and "Thinking" show, and a long answer isn't jumped back to. A long new answer opens at its start.
+  // Both scrolls are instant and move only the log: scrollIntoView could move the page and the notebook frame too.
   useLayoutEffect(() => {
     const el = log.current;
     if (!el || !tailSignature || lastSeen.current === tailSignature) return;
-    const first = lastSeen.current === null;
+    const before = lastSeen.current;
     lastSeen.current = tailSignature;
-    if (!first && !nearBottom.current) return;
     const answer = el.querySelector('[data-fresh-answer="true"]');
-    if (answer && answer.offsetHeight > el.clientHeight * 0.6) answer.scrollIntoView({ block: 'start' });
-    else el.scrollTop = el.scrollHeight;
+    const target = followTarget({
+      first: before === null,
+      nearBottom: nearBottom.current,
+      sending: isSendRun(tailSignature, before),
+      answerTall: !!answer && answer.offsetHeight > el.clientHeight * 0.6,
+    });
+    if (target === 'bottom') el.scrollTop = el.scrollHeight;
+    else if (target === 'start') {
+      // The card's own top, so its "AI assistant" label shows, just under the fade at the top of the log.
+      const card = answer.closest('.fam-nb-answer') || answer;
+      el.scrollTop = card.getBoundingClientRect().top - el.getBoundingClientRect().top + el.scrollTop - LOG_FADE;
+    }
   }, [tailSignature]);
   // A suggestion fills the box; one marked `send` (e.g. "Explain this" on a marked question) is sent straight away when the chat is free.
   useEffect(() => {

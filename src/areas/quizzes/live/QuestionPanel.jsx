@@ -127,7 +127,22 @@ export default function QuestionPanel({
         }}
       >
         <Box sx={{ justifySelf: 'center' }}>
-          <TimerRing seconds={seconds} limit={question.time_limit_seconds} />
+          {seconds == null ? (
+            // An untimed question (#352): the clock's words, muted, so the teacher knows it waits for them.
+            <Typography
+              sx={{
+                fontFamily: 'var(--font-display)',
+                fontSize: 17,
+                lineHeight: '24px',
+                fontWeight: 600,
+                color: 'var(--mst-ink-2)',
+              }}
+            >
+              {LIVE.noTimeLimit}
+            </Typography>
+          ) : (
+            <TimerRing seconds={seconds} limit={question.time_limit_seconds} />
+          )}
         </Box>
         <Box sx={{ minWidth: 0 }}>
           <Typography

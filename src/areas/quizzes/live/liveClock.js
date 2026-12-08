@@ -3,10 +3,12 @@
 // Area: quizzes
 
 // When the question ends on this device's clock: now plus the server's time left, never more than the question's
-// limit. A server from before remaining_ms gives only expires_at, which is capped the same way.
+// limit. A server from before remaining_ms gives only expires_at, which is capped the same way. A question with no
+// limit and no time left from the server has no end (null): it stays open until the teacher closes it (#352).
 export function questionEndsAt(message, now = Date.now()) {
   const limitMs = (message?.question?.time_limit_seconds || 0) * 1000;
   let left = Number.isFinite(message?.remaining_ms) ? message.remaining_ms : Date.parse(message?.expires_at) - now;
+  if (!Number.isFinite(left) && !limitMs) return null;
   if (!Number.isFinite(left)) left = limitMs;
   return now + Math.max(0, limitMs ? Math.min(left, limitMs) : left);
 }

@@ -31,6 +31,7 @@ import Layout from './components/common/Layout';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
 import Classes from './pages/Classes';
+import Students from './pages/Students';
 const ClassDetails = lazyPage(() => import('./pages/ClassDetails'));
 import AITools from './pages/AITools';
 const QuestionGenerator = lazyPage(() => import('./pages/tools/QuestionGenerator'));
@@ -269,6 +270,7 @@ const ThemedApp = () => {
               <Route path="/" element={<Home />} />
               <Route path="/classes" element={<Classes />} />
               <Route path="/classes/:class_id" element={<ClassDetails />} />
+              <Route path="/students" element={<Students />} />
               <Route path="/students/:student_id" element={<StudentProfile />} />
               <Route path="/organisation" element={<OrganizationPage />} />
               <Route path="/settings/:section?" element={<SettingsPage />} />

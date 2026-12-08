@@ -3,8 +3,8 @@
 // Area: settings
 
 export const TERMS = {
-  title: "We've updated our terms",
-  lead: 'Please read and accept the updated ',
+  title: 'Our terms',
+  lead: 'Please read and accept our ',
   termsName: 'Terms of service',
   and: ' and ',
   privacyName: 'Privacy notice',

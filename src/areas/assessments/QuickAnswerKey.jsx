@@ -2,7 +2,7 @@
 // each question's answer and criteria and who wrote them. Editing and re-marking wait (TODO #125).
 // Area: assessments
 
-import { useEffect, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import {
   Box,
   Button,
@@ -11,9 +11,11 @@ import {
   DialogActions,
   DialogContent,
   DialogTitle,
+  IconButton,
   useMediaQuery,
 } from '@mui/material';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import ErrorAlert from '../../components/common/ErrorAlert';
 import { QuickSchemeReview } from '../../components/assessments/QuickAssessmentParts';
 import reviewService from '../../services/reviewService';
@@ -42,6 +44,7 @@ export function AnswerKeyNote({ answerKey: { writtenByAI, total }, onView }) {
 
 export default function AnswerKeyDialog({ open, onClose, jobId, entityId, answerKey, heldQuestions }) {
   const phone = useMediaQuery('(max-width: 599px)');
+  const textId = useId(); // names the window by its title's words alone, so the × beside them isn't part of the name
   const [config, setConfig] = useState(null);
   const [error, setError] = useState(null);
   useEffect(() => {
@@ -55,14 +58,23 @@ export default function AnswerKeyDialog({ open, onClose, jobId, entityId, answer
     .flatMap((section) => section.questions)
     .reduce((sum, question) => sum + (Number(question.maxScore) || 0), 0);
   return (
-    <Dialog open={open} onClose={onClose} fullScreen={phone} fullWidth maxWidth="lg">
-      <DialogTitle>
-        Answer key
-        <Box component="span" sx={{ display: 'block', fontSize: 14, lineHeight: '20px', color: 'var(--mst-ink-2)' }}>
-          {answerKey.writtenByAI === answerKey.total
-            ? `Written by the AI${marks ? ` · ${marks} marks` : ''}`
-            : `Written by the AI for ${answerKey.writtenByAI} of ${answerKey.total} questions`}
+    <Dialog open={open} onClose={onClose} fullScreen={phone} fullWidth maxWidth="lg" aria-labelledby={textId}>
+      {/* The title takes the Dialog's label id unless it has its own, which would put it on the page twice. */}
+      <DialogTitle
+        id={`${textId}-bar`}
+        sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+      >
+        <Box component="span" id={textId} sx={{ minWidth: 0 }}>
+          Answer key
+          <Box component="span" sx={{ display: 'block', fontSize: 14, lineHeight: '20px', color: 'var(--mst-ink-2)' }}>
+            {answerKey.writtenByAI === answerKey.total
+              ? `Written by the AI${marks ? ` · ${marks} marks` : ''}`
+              : `Written by the AI for ${answerKey.writtenByAI} of ${answerKey.total} questions`}
+          </Box>
         </Box>
+        <IconButton aria-label="Close" edge="end" onClick={onClose}>
+          <CloseOutlined />
+        </IconButton>
       </DialogTitle>
       <DialogContent>
         {error && <ErrorAlert error={error} />}

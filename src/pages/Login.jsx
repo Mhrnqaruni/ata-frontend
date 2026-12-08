@@ -35,7 +35,7 @@ import VisibilityOff from '@mui/icons-material/VisibilityOffOutlined';
 import { useAuth } from '../hooks/useAuth';
 import { useSnackbar } from '../hooks/useSnackbar';
 import { useThemeMode } from '../hooks/useThemeMode';
-import { safeFamilyReturn } from '../areas/family/familyPaths';
+import { WIZARD_PATH, returnPath } from '../areas/assessments/wizardDraft';
 import JoinBanner from '../areas/organizations/JoinBanner';
 import { JOIN_PATH } from '../areas/organizations/paths';
 import useJoinInvite from '../areas/organizations/useJoinInvite';
@@ -43,6 +43,19 @@ import lightLogo from '../assets/mst_logo_no_bg.png';
 import darkLogo from '../assets/mst_logo_dark_no_bg.png';
 import AuthFrame from '../components/auth/AuthFrame';
 import LabeledField from '../components/auth/LabeledField';
+import { landingAfterSignIn } from '../services/signInReturn';
+import { currentSpace, enterUser } from '../services/spaces';
+
+// Where signing in lands (SOT-5). On the way back to the wizard after an expiry, that's its kept set-up in the space
+// this tab opens in for the account, entered as the teacher shell would (a repeat does nothing).
+function landingFor(account, next, from) {
+  let keptPath = '';
+  if (next === WIZARD_PATH || from?.pathname === WIZARD_PATH) {
+    enterUser(account.id);
+    keptPath = returnPath(account.id, currentSpace()?.id ?? null);
+  }
+  return landingAfterSignIn({ next, from, user: account, keptPath });
+}
 
 /**
  * The A+ enhanced Login page component with "Remember Me", "Forgot Password",
@@ -74,11 +87,11 @@ const Login = () => {
   const [isEmailAutofilled, setIsEmailAutofilled] = useState(false);
   const [isPasswordAutofilled, setIsPasswordAutofilled] = useState(false);
 
-  const from = location.state?.from?.pathname || '/';
-  // A family link opened while signed out, or a family page whose session ran out, with its query (C-16).
-  const familyReturn = safeFamilyReturn(
-    new URLSearchParams(location.search).get('next') || from + (location.state?.from?.search || '')
-  );
+  // Where to go back to: `?next=` after an expiry or a family link (C-16), or the page that sent here.
+  const next = new URLSearchParams(location.search).get('next');
+  const from = location.state?.from;
+  // Nobody is signed in yet, so the alert can't check for a kept set-up; it holds for whoever signs in (Q42).
+  const expiredOnWizard = next === WIZARD_PATH || from?.pathname === WIZARD_PATH;
 
   // --- Side Effect for "Remember Me" ---
   useEffect(() => {
@@ -93,15 +106,8 @@ const Login = () => {
     if (isAuthLoading || isLoading || !isAuthenticated) {
       return;
     }
-
-    if (familyReturn) {
-      navigate(familyReturn, { replace: true });
-    } else if (user?.role === 'parent') {
-      navigate('/family', { replace: true });
-    } else if (user?.role === 'teacher') {
-      navigate('/', { replace: true });
-    }
-  }, [isAuthLoading, isLoading, isAuthenticated, user, navigate, familyReturn]);
+    navigate(landingFor(user, next, from), { replace: true });
+  }, [isAuthLoading, isLoading, isAuthenticated, user, navigate, next, from]);
 
   // --- Event Handlers ---
   const handleSubmit = async (event) => {
@@ -130,13 +136,7 @@ const Login = () => {
         localStorage.removeItem('rememberedEmail');
       }
 
-      if (familyReturn) {
-        navigate(familyReturn, { replace: true });
-      } else if (currentUser?.role === 'parent') {
-        navigate('/family', { replace: true });
-      } else {
-        navigate(from, { replace: true });
-      }
+      navigate(landingFor(currentUser, next, from), { replace: true });
     } catch (err) {
       setError(err.message || 'An unexpected error occurred. Please try again.');
     } finally {
@@ -183,6 +183,11 @@ const Login = () => {
     <>
       <AuthFrame title="Sign in" description="Your classes, assessments and feedback, together.">
         <JoinBanner kind="sign-in" organizationName={join.organizationName} />
+        {expiredOnWizard && (
+          <Alert severity="info" sx={{ width: '100%', mb: 2 }}>
+            Your sign-in ran out. Sign in again to carry on where you left off.
+          </Alert>
+        )}
         {error && (
           <Alert severity="error" sx={{ width: '100%', mb: 2 }}>
             {error}

@@ -361,7 +361,7 @@ const StudentProfile = () => {
             Analytics with AI
           </Button>
         }
-        breadcrumbs={[{ label: 'Classes', to: '/classes' }, { label: studentData.name }]}
+        breadcrumbs={[{ label: 'Students', to: '/students' }, { label: studentData.name }]}
         leading={
           <span aria-hidden="true" className="mst-avatar" data-size="lg">
             {initialsOf(studentData.name)}
