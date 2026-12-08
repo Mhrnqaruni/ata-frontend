@@ -27,7 +27,7 @@ export default function LiveQuestion({ question, endsAt, place, sentBefore, save
   const autoTried = useRef(false);
   // The clock keeps counting after an answer goes, so the pupil sees how long the class has left.
   const now = useNow(true);
-  const msLeft = endsAt - now;
+  const msLeft = endsAt == null ? Infinity : endsAt - now; // no end time: open until the teacher closes it (#352)
   const seconds = secondsLeft(endsAt, now);
   const timeUp = msLeft <= 0;
 

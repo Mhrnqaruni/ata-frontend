@@ -34,7 +34,9 @@ export function PresentQuestion({ room, keyQuestion, total, seconds, answered, c
         <Typography sx={{ fontSize: 24, lineHeight: '32px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
           {LIVE.answeredBare(answered)}
         </Typography>
-        {closed ? null : <TimerRing seconds={seconds} limit={question.time_limit_seconds} size={140} />}
+        {closed || seconds == null ? null : (
+          <TimerRing seconds={seconds} limit={question.time_limit_seconds} size={140} />
+        )}
       </Box>
       <QuestionCard
         big
@@ -61,8 +63,9 @@ const barWords = {
   whiteSpace: 'nowrap',
 };
 
-// The control bar's clock beside the main button: the seconds left while answering.
+// The control bar's clock beside the main button: the seconds left while answering; nothing when untimed (#352).
 export function PresentClock({ seconds }) {
+  if (seconds == null) return null;
   return (
     <Typography component="span" sx={barWords}>
       {seconds} {LIVE.secondsLeft}

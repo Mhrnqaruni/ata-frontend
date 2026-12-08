@@ -12,6 +12,7 @@ import { Box, Drawer, Divider, IconButton, ListItemIcon, Menu, MenuItem, Tooltip
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
 import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
+import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
 import GradingOutlined from '@mui/icons-material/GradingOutlined';
 import ForumOutlined from '@mui/icons-material/ForumOutlined';
@@ -35,7 +36,8 @@ export const NAV_GROUPS = [
   {
     label: 'Teaching',
     items: [
-      { text: 'Classes', icon: SchoolOutlined, path: '/classes', also: ['/students'] },
+      { text: 'Classes', icon: SchoolOutlined, path: '/classes' },
+      { text: 'Students', icon: PeopleAltOutlined, path: '/students' }, // the list and each profile (#409)
       { text: 'Assessments', icon: GradingOutlined, path: '/assessments' },
       { text: 'Quizzes', icon: QuizOutlined, path: '/quizzes' },
       // the shared library exists only in an organisation (Phase 1.52)

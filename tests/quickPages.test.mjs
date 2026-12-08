@@ -1,5 +1,6 @@
 // The Quick and review screens rendered to HTML from the real components: the upload panel, the one ask and the
-// failed state (Phase 1.33 S2.4), the held questions and the AI-written key (S2.5), and the review notes (S3.3).
+// failed state (Phase 1.33 S2.4), the held questions and the AI-written key (S2.5), the review notes (S3.3), and the
+// wizard's reading summary with its answers-from-the-paper warning (Phase 1.59, SOT-6).
 // Area: assessments
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -22,6 +23,7 @@ export { default as HeldQuestionsAlert } from './src/areas/assessments/HeldQuest
 export { AnswerKeyNote } from './src/areas/assessments/QuickAnswerKey.jsx';
 export { default as HeldReason, reasonFromFeedback } from './src/areas/assessments/HeldReason.jsx';
 export { default as AgreementHint } from './src/areas/assessments/AgreementHint.jsx';
+export { ExtractionSummary } from './src/components/assessments/uploader/ExtractionReviewNotes.jsx';
 export { MemoryRouter } from 'react-router-dom';`,
     resolveDir: process.cwd(),
   },
@@ -59,6 +61,7 @@ const {
   HeldReason,
   reasonFromFeedback,
   AgreementHint,
+  ExtractionSummary,
   MemoryRouter,
 } = await import(pathToFileURL(outfile));
 
@@ -259,4 +262,24 @@ test('the held alert names the question once, though its reason starts with the 
   );
   assert.match(page, /01\.7 · 1 mark — Figure 2 on page 6 is replaced by a copyright notice\./);
   assert.doesNotMatch(page, /01\.7: Figure/);
+});
+
+const fromPaperWords =
+  "The model answers were read from this paper. Check them below: if they're a student's answers, upload the blank " +
+  'paper instead (open Replace source files above).';
+const noKeyWords = 'No answer key was uploaded.';
+
+test('answers read from the paper with no key show the warning in place of the no-key line', () => {
+  const review = { questionDocumentType: 'mixed', answerKeyDocumentType: null, issues: [] };
+  const page = words(ExtractionSummary, { review, fromPaper: true });
+  assert.ok(page.includes(fromPaperWords));
+  assert.ok(!page.includes(noKeyWords));
+});
+
+test('otherwise the summary is as before: the no-key line without a key, nothing with one', () => {
+  const noKey = words(ExtractionSummary, { review: { answerKeyDocumentType: null, issues: [] } });
+  assert.ok(noKey.includes(noKeyWords));
+  assert.ok(!noKey.includes('read from this paper'));
+  const withKey = words(ExtractionSummary, { review: { answerKeyDocumentType: 'printed', issues: [] } });
+  assert.ok(!withKey.includes(noKeyWords) && !withKey.includes('read from this paper'));
 });

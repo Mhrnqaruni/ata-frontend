@@ -57,6 +57,19 @@ test('X9 kept: a device 12 s behind counts down from 30 s, and an early answer c
   assert.equal(sendOutcome('Network Error'), 'failed');
 });
 
+test('#352: an untimed question has no end time until the server sends one; a timed one counts as before', () => {
+  const untimed = (extra) =>
+    question('q1', 0, { question: { ...question('q1', 0).question, time_limit_seconds: null }, ...extra });
+  assert.equal(questionEndsAt(untimed({ expires_at: null, remaining_ms: null }), SERVER_NOW), null);
+  assert.equal(questionEndsAt(untimed({ expires_at: undefined, remaining_ms: undefined }), SERVER_NOW), null);
+  assert.equal(questionEndsAt(untimed({ remaining_ms: 4000 }), SERVER_NOW), SERVER_NOW + 4000, 'once it is closing');
+  const timed = question('q1', 0, { expires_at: null, remaining_ms: null });
+  assert.equal(questionEndsAt(timed, SERVER_NOW), SERVER_NOW + 30000, 'no server time: the full limit, as today');
+  assert.equal(secondsLeft(questionEndsAt(question('q1', 0), SERVER_NOW), SERVER_NOW), 30);
+  const room = apply(initialRoom({ status: 'active' }), [untimed({ expires_at: null, remaining_ms: null })]);
+  assert.equal(room.endsAt, null, 'the host room keeps no end time');
+});
+
 test('a run from the lobby to its last question: Start quiz, Show answers, Next question, Finish and see results', () => {
   const run = { status: 'waiting', config_snapshot: { auto_advance_enabled: false, cooldown_seconds: 15 } };
   let room = initialRoom(run);

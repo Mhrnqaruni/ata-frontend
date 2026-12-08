@@ -1,4 +1,4 @@
-// The terms dialog (Phase 1.53, design §0 and §3.10): "We've updated our terms", with Accept and Later. Later closes it and tells
+// The terms dialog (Phase 1.53, design §0 and §3.10; Phase 1.59, #378): "Our terms", with Accept and Later. Later closes it and tells
 // the server, which asks again after a day; it blocks nothing this phase. Teachers and parents see the same words, after launch.
 // Area: settings
 

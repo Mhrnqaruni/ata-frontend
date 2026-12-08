@@ -32,7 +32,7 @@ export default function KindFields({ kind, fields, set, settings, choose, count,
     <TextField
       label={longBook ? 'Topic, chapter or page range' : 'Anything to focus on? (optional)'}
       required={longBook}
-      placeholder="For example: tenths and hundredths"
+      placeholder={longBook ? 'For example: chapter 3 or pages 10–14' : 'For example: what they find tricky'}
       value={fields.focus}
       onChange={(e) => set({ focus: e.target.value })}
       inputProps={{ maxLength: 300 }}

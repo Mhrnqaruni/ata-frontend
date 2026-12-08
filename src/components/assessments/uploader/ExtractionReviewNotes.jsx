@@ -46,7 +46,9 @@ function ReadingNote({ issue }) {
   );
 }
 
-export function ExtractionSummary({ review }) {
+// `fromPaper`: the reading itself filled the model answers, with no answer key (Phase 1.59, SOT-6). It may be a
+// student's work on the paper, so a warning says where to check, in place of the no-key line.
+export function ExtractionSummary({ review, fromPaper = false }) {
   if (!review) return null;
   const issues = review.issues || [];
   const general = issues.filter((issue) => !issue.questionId);
@@ -57,10 +59,17 @@ export function ExtractionSummary({ review }) {
           Check the flagged source notes before continuing. Edit unclear questions or answers below.
         </Alert>
       )}
-      {!review.answerKeyDocumentType && (
-        <Alert severity="info" sx={{ mb: 1 }}>
-          No answer key was uploaded. Review or prepare the shared answers and marking scheme before grading.
+      {fromPaper ? (
+        <Alert severity="warning" sx={{ mb: 1 }}>
+          The model answers were read from this paper. Check them below: if they&apos;re a student&apos;s answers,
+          upload the blank paper instead (open Replace source files above).
         </Alert>
+      ) : (
+        !review.answerKeyDocumentType && (
+          <Alert severity="info" sx={{ mb: 1 }}>
+            No answer key was uploaded. Review or prepare the shared answers and marking scheme before grading.
+          </Alert>
+        )
       )}
       <details className="mst-source-notes">
         <summary>Source notes</summary>

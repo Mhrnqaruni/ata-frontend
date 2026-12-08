@@ -172,9 +172,9 @@ export default function AudienceSelector({
           </AccordionDetails>
         </Accordion>
       )}
-      {!value?.class_ids?.length && !value?.tag_ids?.length && (
+      {allowOpen && !value?.class_ids?.length && !value?.tag_ids?.length && (
         <Typography variant="body2" color="text.secondary">
-          {allowOpen ? 'Anyone with the join code can join.' : 'Choose at least one class or student group.'}
+          Anyone with the join code can join.
         </Typography>
       )}
       <Typography variant="caption" color="text.secondary">

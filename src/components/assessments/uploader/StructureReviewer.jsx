@@ -11,6 +11,7 @@ import MathInputWithPreview from '../../common/MathInputWithPreview';
 import MathTextDisplay from '../../common/MathTextDisplay';
 import QuestionNavigator from '../../common/QuestionNavigator';
 import { ExtractionSummary, QuestionReadingNotes } from './ExtractionReviewNotes';
+import { answersFromPaper } from '../../../areas/assessments/wizardRules';
 
 const MaxScoreField = ({ value, onChange, disabled }) => {
   const props = useNumberInput(value || 0, onChange, { defaultValue: 0, min: 1, max: 1000, integer: false });
@@ -26,7 +27,8 @@ const MaxScoreField = ({ value, onChange, disabled }) => {
   );
 };
 
-export default function StructureReviewer({ config, dispatch, disabled }) {
+// `reading`: the reading's own result, not the edited config, so typing a model answer never sets off its warning.
+export default function StructureReviewer({ config, dispatch, disabled, reading }) {
   const questions = config.sections.flatMap((section) => section.questions);
   const questionIds = new Set(questions.map((question) => question.id));
   const readingReview = config.extractionReview
@@ -69,7 +71,7 @@ export default function StructureReviewer({ config, dispatch, disabled }) {
     setExpanded((previous) => (previous.includes(id) ? previous.filter((value) => value !== id) : [...previous, id]));
   return (
     <div className="mst-structure-review">
-      <ExtractionSummary review={readingReview} />
+      <ExtractionSummary review={readingReview} fromPaper={answersFromPaper(reading)} />
       {config.paperInstructions && (
         <MathInputWithPreview
           fullWidth

@@ -63,7 +63,8 @@ export default function AddClassModal({ open, onClose, onCreated }) {
 
   const trimmed = name.trim();
   const withRows = roster.count > 0;
-  const ready = trimmed.length >= 3 && !roster.busy && !saving && (!withRows || roster.canAdd);
+  // Any name that isn't blank: schools name classes "7B" (#396).
+  const ready = trimmed.length > 0 && !roster.busy && !saving && (!withRows || roster.canAdd);
   const label = saving
     ? 'Creating…'
     : roster.busy || !withRows

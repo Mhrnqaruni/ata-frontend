@@ -80,12 +80,10 @@ export default function HostRoom({ run }) {
   const running = room.status === 'active' && Boolean(room.question);
   const last = running && room.question.order_index >= questions.length - 1;
   const now = useNow(running && (!room.closed || room.movesOnAt != null));
-  // Once answering closes the clock reads 0, whatever was left when Show answers closed it.
-  const seconds = room.closed
-    ? 0
-    : room.endsAt
-      ? secondsLeft(room.endsAt, now)
-      : (room.question?.time_limit_seconds ?? 0);
+  // Once answering closes the clock reads 0, whatever was left when Show answers closed it. An untimed question has no
+  // clock (null): the host sees "No time limit" in its place, and the projected screen nothing (#352).
+  const limit = room.question?.time_limit_seconds;
+  const seconds = !(limit > 0) ? null : room.closed ? 0 : room.endsAt ? secondsLeft(room.endsAt, now) : limit;
   const movesOnIn = room.movesOnAt ? secondsLeft(room.movesOnAt, now) : null;
   const groups = roomPeople(people.data || {});
   const split = answeredSplit(groups.inRoom, room.answered);

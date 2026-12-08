@@ -45,7 +45,17 @@ export default function PhoneStrip({ seconds, limit, split, everyone, choice, co
           '& .MuiButton-root': { minHeight: 44 },
         }}
       >
-        <TimerRing seconds={seconds} limit={limit} size={40} />
+        {seconds == null ? (
+          // An untimed question (#352): the small clock's words, muted, in two lines in the ring's place.
+          <Typography
+            component="span"
+            sx={{ maxWidth: 56, fontSize: 14, lineHeight: '20px', fontWeight: 600, color: 'var(--mst-ink-2)' }}
+          >
+            {LIVE.noTimeLimit}
+          </Typography>
+        ) : (
+          <TimerRing seconds={seconds} limit={limit} size={40} />
+        )}
         <Box sx={{ minWidth: 0 }}>{count}</Box>
         {control}
       </Box>

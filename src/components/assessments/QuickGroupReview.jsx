@@ -1,9 +1,10 @@
 // Quick assessment step where the teacher checks which pages belong to which student: view, reorder, move, split.
 // Area: assessments
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useId } from 'react';
 import { Button, TextField, MenuItem, Alert, Dialog, DialogContent, DialogTitle, DialogActions } from '@mui/material';
 import { Chip, IconButton, Menu, Tooltip } from '@mui/material';
+import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
@@ -11,6 +12,7 @@ import CheckRounded from '@mui/icons-material/CheckRounded';
 import service from '../../services/quickAssessmentService';
 
 export default function QuickGroupReview({ preparation, value, onChange, disabled = false }) {
+  const previewTextId = useId(); // names the page preview by its title's words alone, so the × isn't part of the name
   const [selected, setSelected] = useState(0);
   const [preview, setPreview] = useState(null);
   const [previewLabel, setPreviewLabel] = useState('');
@@ -331,8 +333,19 @@ export default function QuickGroupReview({ preparation, value, onChange, disable
           </Button>
         </DialogActions>
       </Dialog>
-      <Dialog open={!!preview} onClose={close} maxWidth="md" fullWidth>
-        <DialogTitle sx={{ overflowWrap: 'anywhere' }}>{previewLabel}</DialogTitle>
+      <Dialog open={!!preview} onClose={close} maxWidth="md" fullWidth aria-labelledby={previewTextId}>
+        {/* The title takes the Dialog's label id unless it has its own, which would put it on the page twice. */}
+        <DialogTitle
+          id={`${previewTextId}-bar`}
+          sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1 }}
+        >
+          <span id={previewTextId} style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
+            {previewLabel}
+          </span>
+          <IconButton aria-label="Close" edge="end" onClick={close}>
+            <CloseOutlined />
+          </IconButton>
+        </DialogTitle>
         <DialogContent>
           <img
             src={preview || undefined}

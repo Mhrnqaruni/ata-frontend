@@ -1,16 +1,15 @@
-// The teacher's classes as a grid of cards, with Create a class (with or without class lists), then a Students tab
-// (every student, in a class or not) and a Student groups tab.
+// The teacher's classes as a grid of cards, with Create a class (with or without class lists), and a Student groups
+// tab. Every student has their own page, /students (#409); the old ?view=students address goes there.
 // Area: academics
 
 import { useTeacherData } from '../hooks/useTeacherData';
 import QueryNotice from '../components/common/QueryNotice';
 import TagsPanel from '../components/tags/TagsPanel';
-import StudentsPanel from '../components/classes/StudentsPanel';
 
 // --- Core React Imports ---
 import React, { useState, useEffect, useCallback } from 'react';
 import AddCard from '../components/common/AddCard';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 // --- MUI Component Imports ---
 import { Box, Button, Skeleton, Alert, AlertTitle, Tabs, Tab } from '@mui/material';
@@ -27,7 +26,6 @@ import EmptyState from '../components/common/EmptyState';
 // Each tab's header (design §3.2). The tab follows the address's ?view=, not its place, so group links keep working.
 const VIEWS = {
   classes: { title: 'Classes', subtitle: "Your rosters, grades and each student's progress." },
-  students: { title: 'Students', subtitle: 'All your students, in a class or not.' },
   tags: {
     title: 'Student groups',
     subtitle: "Private groups of students across your classes. Groups don't change AI grading.",
@@ -42,13 +40,16 @@ const VIEWS = {
 const Classes = () => {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
-  const view = ['students', 'tags'].includes(searchParams.get('view')) ? searchParams.get('view') : 'classes';
+  const view = searchParams.get('view') === 'tags' ? 'tags' : 'classes';
   const [newTagRequest, setNewTagRequest] = useState(0);
   const classesQuery = useTeacherData('classes');
   const classes = classesQuery.data || [];
   const isLoading = classesQuery.isPending;
   const error = classesQuery.data === undefined && classesQuery.error;
   const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // An old bookmark of the Students tab opens the Students page, before this page paints (#409).
+  if (searchParams.get('view') === 'students') return <Navigate replace to="/students" />;
 
   const handleOpenModal = () => setIsModalOpen(true);
   const handleCloseModal = () => setIsModalOpen(false);
@@ -110,15 +111,13 @@ const Classes = () => {
       <Box>
         <PageHeader
           actions={
-            view === 'students' ? null : (
-              <Button
-                onClick={view === 'tags' ? () => setNewTagRequest((value) => value + 1) : handleOpenModal}
-                startIcon={<AddOutlined />}
-                variant="contained"
-              >
-                {view === 'tags' ? 'New group' : 'Create class'}
-              </Button>
-            )
+            <Button
+              onClick={view === 'tags' ? () => setNewTagRequest((value) => value + 1) : handleOpenModal}
+              startIcon={<AddOutlined />}
+              variant="contained"
+            >
+              {view === 'tags' ? 'New group' : 'Create class'}
+            </Button>
           }
           subtitle={VIEWS[view].subtitle}
           title={VIEWS[view].title}
@@ -127,13 +126,12 @@ const Classes = () => {
         <Tabs
           value={view}
           onChange={(_, next) => setSearchParams(next === 'classes' ? {} : { view: next })}
-          aria-label="Classes, students and student groups"
+          aria-label="Classes and student groups"
           scrollButtons={false}
           variant="scrollable"
           sx={{ mb: 2 }}
         >
           <Tab label="Classes" value="classes" />
-          <Tab label="Students" value="students" />
           <Tab label="Student groups" value="tags" />
         </Tabs>
         {view === 'classes' ? (
@@ -141,8 +139,6 @@ const Classes = () => {
             <QueryNotice query={classesQuery} label="classes" />
             {renderContent()}
           </>
-        ) : view === 'students' ? (
-          <StudentsPanel onCreateClass={handleOpenModal} />
         ) : (
           <TagsPanel newRequest={newTagRequest} />
         )}

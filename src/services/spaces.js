@@ -95,7 +95,8 @@ export function spaceRefusal(error) {
 /** Where switching lands: the same section's main page (SOT-11, Q76); a tool stays on its own page. */
 export function landingPath(pathname) {
   const path = String(pathname || '/');
-  if (/^\/(classes|students)(\/|$)/.test(path)) return '/classes';
+  if (/^\/classes(\/|$)/.test(path)) return '/classes';
+  if (/^\/students(\/|$)/.test(path)) return '/students';
   if (/^\/assessments(\/|$)/.test(path)) return '/assessments';
   if (/^\/quizzes(\/|$)/.test(path)) return '/quizzes';
   if (/^\/chat(\/|$)/.test(path)) return '/chat';

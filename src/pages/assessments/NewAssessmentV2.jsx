@@ -37,6 +37,10 @@ import StructureReviewer from '../../components/assessments/uploader/StructureRe
 import CheckNotices from '../../areas/assessments/CheckNotices';
 import Step1Setup from '../../components/assessments/wizard/Step1Setup';
 import Step3Upload from '../../components/assessments/wizard/Step3Upload';
+import Step4Review from '../../components/assessments/wizard/Step4Review';
+import { stepBlocker, stepReady } from '../../areas/assessments/wizardRules';
+import useWizardDraft from '../../areas/assessments/useWizardDraft';
+import KeptSetupAlert from '../../areas/assessments/KeptSetupAlert';
 import ManualUploader from '../../components/assessments/uploader/ManualUploader';
 import WizardStep from '../../components/assessments/WizardStep';
 
@@ -51,7 +55,7 @@ const steps = ['Set up', 'Define', 'Upload answers', 'Review & start'];
 
 const stepDescriptions = [
   'Name the assessment and choose the students using classes or tags.',
-  'Add the question-paper files and an optional answer key. AI reads them and lays out every question for you to check.',
+  "Add the blank question paper and, if you have one, the answer key or mark scheme. Students' answers come in the next step.",
   "Add your students' handwritten answer sheets.",
   'Check the details, then start grading. AI marks each answer three times; anything it disagrees on comes to you.',
 ];
@@ -87,6 +91,18 @@ const NewAssessmentV2 = () => {
   };
   const [classes, setClasses] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
+  // This tab keeps the set-up through an expired sign-in (SOT-5); never for a retry.
+  const kept = useWizardDraft({
+    state,
+    dispatch,
+    step: activeStep,
+    setStep: setActiveStepRaw,
+    analysisId,
+    uploading: uploadingAnalysis,
+    applied: appliedAnalysis,
+    retry: Boolean(retryJobId),
+  });
+  const { afterResult, forget } = kept;
 
   useEffect(() => {
     if (!retryJobId) return;
@@ -125,6 +141,9 @@ const NewAssessmentV2 = () => {
     state.assessmentName.trim() &&
     state.config?.sections.every((section) => section.questions.every((q) => q.text.trim() && q.maxScore > 0))
   );
+  const retry = retryJobId
+    ? { ready: retryReady, audience: Boolean(retryDraft?.audience), scripts: retainedFiles.length + stagedCount }
+    : null;
 
   const docPages = usePageCounts([...state.questionFiles, ...state.answerKeyFiles]);
 
@@ -188,10 +207,12 @@ const NewAssessmentV2 = () => {
           if (appliedAnalysis.current !== analysisId) {
             appliedAnalysis.current = analysisId;
             dispatch({ type: 'PARSE_SUCCESS', payload: data.result });
+            afterResult(analysisId); // the kept edits for this reading, if any
           }
         } else if (['failed', 'interrupted'].includes(data.status)) {
           done = true;
           dispatch({ type: 'PARSE_FAILURE', payload: data.error || data.message });
+          forget(analysisId);
         }
       } catch (error) {
         if (stopped) return;
@@ -201,9 +222,11 @@ const NewAssessmentV2 = () => {
             type: 'PARSE_FAILURE',
             payload: 'No accepted analysis was found. Please upload the documents again.',
           });
+          forget(analysisId);
         } else if ([401, 403].includes(error.response?.status)) {
           done = true;
           dispatch({ type: 'PARSE_FAILURE', payload: 'This analysis is no longer available to this account.' });
+          if (error.response.status === 403) forget(analysisId); // a 401 is the expiry itself: keep the set-up
         } else if (!analysisPosting.current)
           setAnalysisError('Reconnecting. Showing the last confirmed analysis status.');
       } finally {
@@ -222,7 +245,7 @@ const NewAssessmentV2 = () => {
       clearTimeout(timer);
       document.removeEventListener('visibilitychange', visible);
     };
-  }, [analysisId, retryJobId, retryLoading]);
+  }, [analysisId, retryJobId, retryLoading, afterResult, forget]);
 
   // Sends the question paper and answer key for AI reading; the page then follows the saved analysis by its id.
   const handleStructure = useCallback(async () => {
@@ -395,6 +418,7 @@ const NewAssessmentV2 = () => {
         retryJobId ? 'The same assessment has been queued again.' : 'Assessment job created! Grading has begun.',
         'success'
       );
+      kept.clear(); // started: nothing to come back to
       navigate('/assessments');
     } catch (error) {
       const errorMessage = error.message || 'An unexpected error occurred.';
@@ -403,34 +427,8 @@ const NewAssessmentV2 = () => {
     }
   };
 
-  const isStepValid = useCallback(() => {
-    switch (activeStep) {
-      case 0:
-        return (
-          !!state.assessmentName.trim() &&
-          (retryJobId ? !!state.classId || !!retryDraft?.audience : !!state.audienceStudents?.length)
-        );
-      case 1:
-        return (
-          !!state.config &&
-          state.config.sections.every((s) => s.questions.every((q) => q.text.trim() && q.maxScore > 0))
-        );
-      case 2:
-        if (retryJobId) return retryReady;
-        if (state.uploadMode === 'batch') {
-          return state.answerSheetFiles.length > 0;
-        }
-        if (state.uploadMode === 'manual') {
-          // Valid if at least one student/outsider has at least one file staged.
-          return Object.values(state.manualStudentFiles).some((fileList) => fileList.length > 0);
-        }
-        return false; // Should not happen
-      case 3:
-        return retryJobId ? retryReady : true;
-      default:
-        return true;
-    }
-  }, [activeStep, state, retryJobId, retryReady]);
+  // The button and the line above it share one rule (SOT-4): Define's is defineReady.
+  const isStepValid = () => stepReady(activeStep, { state, retry });
 
   const handleNext = () => {
     if (activeStep === steps.length - 1) {
@@ -446,6 +444,14 @@ const NewAssessmentV2 = () => {
 
   // Shared by the step content and the outer wizard description.
   const isProcessing = state.status === 'parsing' || state.status === 'submitting';
+  // Why Next is grey, in one line just above the bar (SOT-4); `mt` spaces it under a list.
+  const why = stepBlocker(activeStep, { state, retry, drafting });
+  const whyLine = (mt = 0) =>
+    why && (
+      <Box component="p" className="mst-hint" id="wizard-next-why" role="status" sx={{ m: 0, mt }}>
+        {why}
+      </Box>
+    );
   const getStepContent = (step) => {
     switch (step) {
       case 0:
@@ -478,6 +484,7 @@ const NewAssessmentV2 = () => {
                 }}
               />
             )}
+            {whyLine()}
           </Box>
         );
       case 1:
@@ -497,10 +504,7 @@ const NewAssessmentV2 = () => {
                     <ElapsedTime clock={analysis.clock} />
                   </Box>
                 )}
-                <Box>
-                  Your extracted questions are saved. Unsaved edits are not automatically saved. Replace source files
-                  only if you want to analyse new documents.
-                </Box>
+                <Box>Replace source files only if you want to analyse new documents.</Box>
               </Alert>
             )}
             <Box component={state.config ? 'details' : 'div'} className="mst-replace-sources">
@@ -539,17 +543,15 @@ const NewAssessmentV2 = () => {
                       ? 'Read the documents again'
                       : 'Structure assessment'}
                 </Button>
-                {!state.questionFiles.length && !state.config ? (
-                  <span className="mst-hint">Add question-paper files to continue.</span>
-                ) : null}
+                {!state.config && whyLine()}
               </div>
             </Box>
             {state.status === 'parsing' ? (
               <div className="mst-ai-progress" role="status">
                 <div className="mst-ai-bar" />
-                <span>
-                  {uploadingAnalysis ? 'Uploading documents…' : analysis?.message || 'Checking saved analysis status…'}
-                </span>
+                {uploadingAnalysis || analysis?.message ? (
+                  <span>{uploadingAnalysis ? 'Uploading documents…' : analysis.message}</span>
+                ) : null}
                 <ElapsedTime clock={analysis?.clock} />
                 {analysis?.completed_reads > 0 && (
                   <span>
@@ -584,7 +586,13 @@ const NewAssessmentV2 = () => {
                   disabled={isProcessing}
                   onDraft={handlePrepareReference}
                 />
-                <StructureReviewer config={state.config} dispatch={dispatch} disabled={isProcessing} />
+                <StructureReviewer
+                  config={state.config}
+                  dispatch={dispatch}
+                  disabled={isProcessing}
+                  reading={analysis?.result}
+                />
+                {whyLine(2)}
               </Box>
             )}
           </Box>
@@ -664,58 +672,19 @@ const NewAssessmentV2 = () => {
                 disabled={isProcessing}
               />
             )}
+            {whyLine(2)}
           </Box>
         );
-      case 3: {
-        const questions = (state.config?.sections || []).flatMap((section) => section.questions || []);
-        const totalMarks = questions.reduce((sum, q) => sum + (Number(q.maxScore) || 0), 0);
-        const manualCount = Object.values(state.manualStudentFiles).reduce((sum, list) => sum + list.length, 0);
-        const fileCount =
-          retainedFiles.length + (state.uploadMode === 'batch' ? state.answerSheetFiles.length : manualCount);
-        const rows = [
-          ['Assessment', state.assessmentName],
-          [
-            'Audience',
-            state.audienceStudents
-              ? `${state.audienceStudents.length} selected students`
-              : classes.find((c) => c.id === state.classId)?.name || '—',
-          ],
-          [
-            'Questions',
-            `${questions.length} ${questions.length === 1 ? 'question' : 'questions'} · ${totalMarks} marks`,
-          ],
-          [
-            'Answer sheets',
-            `${fileCount} ${fileCount === 1 ? 'file' : 'files'}${state.uploadMode === 'manual' ? ', added per student' : ''}`,
-          ],
-        ];
+      case 3:
         return (
-          <Box>
-            {retryDraft && (
-              <Alert severity={missingRetained ? 'warning' : 'info'} sx={{ mb: 2 }}>
-                This restarts the same assessment card. Previous attempt history is kept. Use Back to review or change
-                questions and student files.
-                {missingRetained &&
-                  ' Some saved student files are unavailable. Go Back to remove and replace them before starting.'}
-              </Alert>
-            )}
-            <dl className="mst-summary">
-              {rows.map(([k, v]) => (
-                <div className="mst-summary-row" key={k}>
-                  <dt>{k}</dt>
-                  <dd>{v}</dd>
-                </div>
-              ))}
-            </dl>
-            {state.status === 'submitting' ? (
-              <div className="mst-ai-progress" role="status">
-                <div className="mst-ai-bar" />
-                <span>Uploading answer sheets and starting the grading…</span>
-              </div>
-            ) : null}
-          </Box>
+          <Step4Review
+            state={state}
+            classes={classes}
+            retryDraft={retryDraft}
+            retainedFiles={retainedFiles}
+            missingRetained={missingRetained}
+          />
         );
-      }
       default:
         return 'Unknown step';
     }
@@ -751,6 +720,7 @@ const NewAssessmentV2 = () => {
         subtitle={retryJobId ? retryDraft?.config?.assessmentName : undefined}
       />
       <Paper className="mst-rim mst-wizard" data-enter="">
+        <KeptSetupAlert kept={kept.shown} onStartAgain={kept.startAgain} />
         {retryDraft?.failureReason && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             <AlertTitle>Why the last attempt failed</AlertTitle>
@@ -801,6 +771,7 @@ const NewAssessmentV2 = () => {
         </Button>
         <Button
           className={isLast ? 'mst-ai' : undefined}
+          aria-describedby={why ? 'wizard-next-why' : undefined}
           disabled={!isStepValid() || busy}
           onClick={handleNext}
           size="large"

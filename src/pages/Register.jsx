@@ -1,5 +1,5 @@
-// The create-account page: choose teacher or parent, enter name, email and password, and accept the terms. Opened from
-// an invite link, it makes a teacher account, signs in and joins.
+// The create-account page: choose teacher or parent, enter name, email and password, and accept the terms. A new account is
+// signed in at once and opens Home (parent mode for a parent). Opened from an invite link, it signs in and joins.
 // Area: identity
 
 // --- Core React & Router Imports ---
@@ -43,6 +43,10 @@ import { JOIN } from '../areas/organizations/orgWords';
 import { JOIN_PATH } from '../areas/organizations/paths';
 import { SIGNUP_TERMS_VERSION } from '../areas/settings/terms';
 import useJoinInvite from '../areas/organizations/useJoinInvite';
+import { landingAfterSignIn } from '../services/signInReturn';
+
+// Said on the sign-in page when signing in straight after sign-up didn't work (Phase 1.59, #395).
+const ACCOUNT_READY = 'Your account is ready. Sign in to continue.';
 
 const ACCOUNT_TYPES = [
   {
@@ -124,6 +128,21 @@ const Register = () => {
     }
   }
 
+  // Any other sign-up: sign in with the same details and open Home (parent mode for a parent), replacing this page so Back
+  // doesn't return to the form. The sign-in has its own `try`, because the account exists by now: a failure must not
+  // reach the form's red alert. If it fails (a network drop between the two calls), the sign-in page says it's ready.
+  async function signInAndGoHome() {
+    let current;
+    try {
+      current = await login(formData.email, formData.password);
+    } catch {
+      showSnackbar(ACCOUNT_READY, 'success');
+      navigate('/login');
+      return;
+    }
+    navigate(landingAfterSignIn({ user: current }), { replace: true });
+  }
+
   // --- Form Submission Handler ---
   const handleSubmit = async (event) => {
     event.preventDefault();
@@ -152,9 +171,7 @@ const Register = () => {
         acceptedTermsVersion: SIGNUP_TERMS_VERSION, // the box is ticked: its acceptance is recorded (Phase 1.53)
       });
       if (join.active) return await signInAndJoin();
-      const accountLabel = formData.accountType === 'parent' ? 'Parent' : 'Teacher';
-      showSnackbar(`${accountLabel} account created successfully! Please sign in.`, 'success');
-      navigate('/login');
+      await signInAndGoHome();
     } catch (err) {
       // Errors from the validate function will be caught here,
       // as well as errors from the backend.
