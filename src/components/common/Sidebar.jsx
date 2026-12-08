@@ -1,8 +1,8 @@
-// The teacher navigation: a floating sidebar (Home, Teaching, AI) that collapses to icons, or a drawer on phones.
+// The teacher navigation: a floating sidebar (Home, Teaching) that collapses to icons, or a drawer on phones.
 // It highlights the current page, prefetches its data on hover and holds the account menu at the bottom.
 // Area: platform
 
-// The primary navigation: a floating glass panel over the page's colour. Groups: Home · Teaching · AI.
+// The primary navigation: a floating glass panel over the page's colour. Groups: Home · Teaching.
 // The active item carries a small gradient pill at the panel's edge that slides between items.
 // Collapsible to icons on desktop; a temporary drawer below 900px.
 
@@ -11,18 +11,12 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Box, Drawer, Divider, IconButton, ListItemIcon, Menu, MenuItem, Tooltip } from '@mui/material';
 import ChevronLeftRounded from '@mui/icons-material/ChevronLeftRounded';
 import HomeOutlined from '@mui/icons-material/HomeOutlined';
-import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
-import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
-import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined';
-import GradingOutlined from '@mui/icons-material/GradingOutlined';
-import ForumOutlined from '@mui/icons-material/ForumOutlined';
-import QuizOutlined from '@mui/icons-material/QuizOutlined';
-import LibraryBooksOutlined from '@mui/icons-material/LibraryBooksOutlined';
 import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import AccountMenu from './AccountMenu';
+import { NAV_GROUPS, isActivePath } from './navGroups';
 import SpaceSwitcher from '../../areas/organizations/SpaceSwitcher';
 import { useLibraryContext } from '../../areas/shared_library/useLibraryContext';
 import logo from '../../assets/mst_logo_no_bg.png';
@@ -30,34 +24,6 @@ import { useThemeMode } from '../../hooks/useThemeMode';
 import { useAuth } from '../../hooks/useAuth';
 
 import { useNavigationPrefetch } from '../../hooks/useTeacherData';
-
-export const NAV_GROUPS = [
-  { label: null, items: [{ text: 'Home', icon: HomeOutlined, path: '/' }] },
-  {
-    label: 'Teaching',
-    items: [
-      { text: 'Classes', icon: SchoolOutlined, path: '/classes' },
-      { text: 'Students', icon: PeopleAltOutlined, path: '/students' }, // the list and each profile (#409)
-      { text: 'Assessments', icon: GradingOutlined, path: '/assessments' },
-      { text: 'Quizzes', icon: QuizOutlined, path: '/quizzes' },
-      // the shared library exists only in an organisation (Phase 1.52)
-      { text: 'Library', icon: LibraryBooksOutlined, path: '/library', organizationOnly: true },
-    ],
-  },
-  {
-    label: 'AI',
-    items: [
-      { text: 'AI tools', icon: AutoAwesomeOutlined, path: '/tools' },
-      { text: 'Assistant', icon: ForumOutlined, path: '/chat' },
-    ],
-  },
-];
-
-// A menu item is active on its own path, its sub-pages and any extra paths listed in 'also'.
-const isActivePath = (pathname, item) =>
-  item.path === '/'
-    ? pathname === '/'
-    : [item.path, ...(item.also || [])].some((p) => pathname === p || pathname.startsWith(`${p}/`));
 
 const initialsOf = (name = '') =>
   name

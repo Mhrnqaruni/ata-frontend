@@ -1,5 +1,5 @@
 // The teacher's classes as a grid of cards, with Create a class (with or without class lists), and a Student groups
-// tab. Every student has their own page, /students (#409); the old ?view=students address goes there.
+// tab. Student list opens every student at /students (#409, #451); the old ?view=students address goes there.
 // Area: academics
 
 import { useTeacherData } from '../hooks/useTeacherData';
@@ -9,12 +9,13 @@ import TagsPanel from '../components/tags/TagsPanel';
 // --- Core React Imports ---
 import React, { useState, useEffect, useCallback } from 'react';
 import AddCard from '../components/common/AddCard';
-import { Navigate, useNavigate, useSearchParams } from 'react-router-dom';
+import { Link as RouterLink, Navigate, useNavigate, useSearchParams } from 'react-router-dom';
 
 // --- MUI Component Imports ---
 import { Box, Button, Skeleton, Alert, AlertTitle, Tabs, Tab } from '@mui/material';
 import SchoolOutlined from '@mui/icons-material/SchoolOutlined';
 import AddOutlined from '@mui/icons-material/AddOutlined';
+import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 
 // --- Custom Component Imports ---
 import ClassCard from '../components/classes/ClassCard';
@@ -111,13 +112,19 @@ const Classes = () => {
       <Box>
         <PageHeader
           actions={
-            <Button
-              onClick={view === 'tags' ? () => setNewTagRequest((value) => value + 1) : handleOpenModal}
-              startIcon={<AddOutlined />}
-              variant="contained"
-            >
-              {view === 'tags' ? 'New group' : 'Create class'}
-            </Button>
+            <>
+              {/* Student list is on both tabs, as a link; only the main action follows the tab (#451) */}
+              <Button component={RouterLink} startIcon={<PeopleAltOutlined />} to="/students" variant="outlined">
+                Student list
+              </Button>
+              <Button
+                onClick={view === 'tags' ? () => setNewTagRequest((value) => value + 1) : handleOpenModal}
+                startIcon={<AddOutlined />}
+                variant="contained"
+              >
+                {view === 'tags' ? 'New group' : 'Create class'}
+              </Button>
+            </>
           }
           subtitle={VIEWS[view].subtitle}
           title={VIEWS[view].title}

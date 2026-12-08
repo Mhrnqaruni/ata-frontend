@@ -3,10 +3,11 @@
 // Area: platform
 
 // --- Core React & Router Imports ---
-import React, { useMemo, Suspense } from 'react';
+import React, { useEffect, useMemo, Suspense } from 'react';
 import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
 // Each page view reaches the UI log with its page name; lazyPage() is lazy() with the chunk's download timed.
 import { lazyPage, usePageViews } from './services/pageViews';
+import { preloadWhenIdle } from './services/preloadPages';
 
 // --- MUI & Theme Imports ---
 import { ThemeProvider } from '@mui/material/styles';
@@ -91,31 +92,69 @@ const ResetPasswordPage = lazyPage(() => import('./areas/settings/ResetPasswordP
 import LimitDialogHost from './areas/settings/LimitDialogHost';
 import TermsGate from './areas/settings/TermsGate';
 // Every quiz address, the pupils' and the teacher's (Phase 1.46, SOT-16), in the quiz area's one route file.
-import { pupilQuizRoutes, teacherQuizRoutes } from './areas/quizzes/QuizRoutes';
+import {
+  EditorPage as QuizEditor,
+  HomeworkPage as QuizHomework,
+  HostPage as QuizHost,
+  LibraryPage as QuizLibrary,
+  ResultsPage as QuizResults,
+  ReviewPage as QuizReview,
+  pupilQuizRoutes,
+  teacherQuizRoutes,
+} from './areas/quizzes/QuizRoutes';
+
+// Every lazy teacher page, whose code loads ahead while the browser is idle after the first page (#452, D7): the menu's
+// destinations first, then the product's own flow. Home, Classes, Students, Smart toolkit and Assessments come in the
+// first download, and OldResultsAddress only forwards old links.
+const TEACHER_PAGES = [
+  QuizLibrary,
+  Chatbot,
+  SharedLibraryPage,
+  SettingsPage,
+  OrganizationPage,
+  ClassDetails,
+  NewAssessmentV2,
+  AssessmentResultsPage,
+  AssessmentReviewPage,
+  QuizHost,
+  StudentProfile,
+  QuestionGenerator,
+  SlideGenerator,
+  RubricGenerator,
+  QuizEditor,
+  QuizResults,
+  QuizHomework,
+  QuizReview,
+  QuickAssessment,
+];
 
 /**
  * A layout component that wraps all protected pages.
  * It includes the main Layout (Header, Sidebar) and an Outlet for the specific page content.
  */
-const AppLayout = () => (
-  <SpaceProvider>
-    <Layout>
-      <Suspense
-        fallback={
-          <Box role="status" sx={{ py: 3 }}>
-            Loading page…
-          </Box>
-        }
-      >
-        <SpacePage>
-          <Outlet />
-        </SpacePage>
-      </Suspense>
-    </Layout>
-    <LimitDialogHost />
-    <TermsGate />
-  </SpaceProvider>
-);
+const AppLayout = () => {
+  // The teacher pages' code loads ahead while idle; the stop runs when the layout goes, at sign-out (#452).
+  useEffect(() => preloadWhenIdle(TEACHER_PAGES), []);
+  return (
+    <SpaceProvider>
+      <Layout>
+        <Suspense
+          fallback={
+            <Box role="status" sx={{ py: 3 }}>
+              Loading page…
+            </Box>
+          }
+        >
+          <SpacePage>
+            <Outlet />
+          </SpacePage>
+        </Suspense>
+      </Layout>
+      <LimitDialogHost />
+      <TermsGate />
+    </SpaceProvider>
+  );
+};
 
 // The teacher's sign-in state, for every page but the admin panel's (Phase 1.44, design §3.0).
 const TeacherSession = () => (

@@ -9,7 +9,7 @@ import PageHeader from '../common/PageHeader';
 const ToolPageLayout = ({ title, icon, settingsPanel, outputPanel, subtitle }) => (
   <div>
     <PageHeader
-      breadcrumbs={[{ label: 'AI tools', to: '/tools' }, { label: title }]}
+      breadcrumbs={[{ label: 'Smart toolkit', to: '/tools' }, { label: title }]}
       leading={
         icon ? (
           <span aria-hidden="true" className="mst-tile" data-ai="true" data-size="lg">

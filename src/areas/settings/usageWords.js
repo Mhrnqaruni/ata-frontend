@@ -8,7 +8,7 @@ export const USAGE = {
     assessment: 'Assessments started',
     feedback_document: 'Feedback documents',
     quiz_ai: 'Quizzes made with AI',
-    other: 'AI tools, Assistant and more',
+    other: 'Smart toolkit, Assistant and more',
   },
   inAll: (label) => `${label} in all`,
   thisMonth: 'This month',

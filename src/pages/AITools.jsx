@@ -59,7 +59,7 @@ const AITools = () => {
             </Button>
           }
           subtitle="Create classroom materials in seconds, then save what you like."
-          title="AI tools"
+          title="Smart toolkit"
         />
         {/* --- [END] UPGRADED PAGE HEADER --- */}
 
