@@ -2,7 +2,7 @@
 // Ready is when the last API call, page chunk or file ended, plus one frame, once nothing has loaded for 500 ms.
 // Area: platform
 
-import { lazy, useLayoutEffect, useMemo } from 'react';
+import { createElement, lazy, useLayoutEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
 import { pageFor } from './pages.js';
 
@@ -61,13 +61,28 @@ export function startActivity(prefetchFor) {
   });
 }
 
-// React's lazy() for a page: its chunk's download counts as page activity.
+// React's lazy() for a page: its chunk's download counts as page activity. preload() loads it without counting
+// (Phase 1.60), and a page loaded before it mounts renders at once (React 18's lazy() would flash the fallback).
 export function lazyPage(load) {
-  return lazy(() => {
+  let loaded = null; // the page's component, once preload() has loaded it
+  const Lazy = lazy(() => {
     const end = startActivity();
     return load().finally(end);
   });
+  function Page(props) {
+    const Shown = useRef(loaded ?? Lazy).current; // chosen once, at mount: a page never changes type while shown
+    return createElement(Shown, props);
+  }
+  Page.preload = () =>
+    load().then((module) => {
+      loaded = module.default;
+    });
+  return Page;
 }
+
+// Whether the open view's page_view has been queued, or page views never started: then loading ahead can't touch the
+// open page's times (preloadPages.js).
+export const pageSettled = () => !view || Boolean(view.done);
 
 // Whether something the view waits for is still loading: a prefetch it adopted, or anything else that started
 // with the view or after, and before it ended.

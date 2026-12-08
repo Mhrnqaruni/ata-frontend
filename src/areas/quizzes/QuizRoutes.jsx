@@ -16,6 +16,8 @@ const OldResultsAddress = lazyPage(() => import('./OldResultsAddress'));
 const HostPage = lazyPage(() => import('./live/HostPage'));
 const HomeworkPage = lazyPage(() => import('./homework/HomeworkPage'));
 const ReviewPage = lazyPage(() => import('./review/ReviewPage'));
+// The teacher's quiz pages, whose code loads ahead while the browser is idle (App.jsx, #452).
+export { LibraryPage, EditorPage, ResultsPage, HostPage, HomeworkPage, ReviewPage };
 
 // The pupils' pages, with no sign-in. /join is the short link that Present and Share give out (SOT-8).
 export const pupilQuizRoutes = (

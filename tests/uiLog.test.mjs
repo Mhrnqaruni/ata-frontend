@@ -338,3 +338,28 @@ test('web vitals are logged with their OpenTelemetry names, attribution and the 
   assert.equal(cls['browser.web_vital.value'], 0.1235);
   assert.equal(cls['mst.vital.largest_shift_value'], 0.1);
 });
+
+test('a switched-off or sampled-out tab still times its page views, so pageSettled() waits for the page, and sends nothing', async () => {
+  mock.timers.reset();
+  mock.timers.enable({ apis: ['setTimeout', 'Date'], now: 0 });
+  const before = beacons.length + fetches.length;
+  localStorage.setItem('mst.uiLog', 'off');
+  const off = await load('off-views');
+  off.installUiLog('http://api.test', undefined);
+  localStorage.removeItem('mst.uiLog');
+  const sampledOut = await load('sampled-out-views');
+  sampledOut.installUiLog('http://api.test', '0');
+  for (const copy of [off, sampledOut]) {
+    assert.equal(copy.pageSettled(), false); // the first load's view is open
+    const chunk = copy.startActivity(); // its chunk, while React renders
+    copy.routeChanged({ pathname: window.location.pathname, navigation: 'POP', at: 0 }); // the first render
+    wait(100);
+    chunk(); // quiet from here
+    wait(499);
+    assert.equal(copy.pageSettled(), false); // inside the 500 ms quiet window
+    wait(1);
+    assert.equal(copy.pageSettled(), true);
+  }
+  wait(10000);
+  assert.equal(beacons.length + fetches.length, before);
+});

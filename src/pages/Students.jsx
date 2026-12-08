@@ -1,4 +1,5 @@
-// Every student, in a class or not, with a search: the menu's Students page at /students (#409).
+// Every student, in a class or not, with a search: the Students page at /students (#409), opened from Classes'
+// Student list, so its path reads Classes / Students and the menu lights Classes (#451).
 // Area: academics
 
 import { useState } from 'react';
@@ -20,7 +21,11 @@ const Students = () => {
 
   return (
     <>
-      <PageHeader subtitle="All your students, in a class or not." title="Students" />
+      <PageHeader
+        breadcrumbs={[{ label: 'Classes', to: '/classes' }, { label: 'Students' }]}
+        subtitle="All your students, in a class or not."
+        title="Students"
+      />
       <StudentsPanel onCreateClass={() => setCreating(true)} />
       <AddClassModal open={creating} onClose={() => setCreating(false)} onCreated={handleCreated} />
     </>

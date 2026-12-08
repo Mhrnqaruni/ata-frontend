@@ -109,10 +109,17 @@ function send(events) {
   }).catch(() => {});
 }
 
-// Turns the UI log on, once, from the browser entry point, unless this tab is switched off or sampled out.
+// Turns the UI log on, once, from the browser entry point, unless this tab is switched off or sampled out. Such a tab
+// still times its page views and files, so pageSettled() holds the page preloader back there too (Phase 1.60).
 export function installUiLog(apiBaseUrl, rateSetting) {
   try {
-    if (endpoint || !tabLogs(rateSetting)) return;
+    if (endpoint) return;
+    if (!tabLogs(rateSetting)) {
+      // endpoint stays null, so logEvent queues and sends nothing
+      safely(startPageViews)(logEvent);
+      safely(startPageElements)();
+      return;
+    }
     const base = String(apiBaseUrl).replace(/\/+$/, ''); // axios allows a final '/', so allow it here too
     endpoint = `${base}/api/client-events`;
     // Each part starts on its own, so a browser without one still logs the rest. The page views go first: their

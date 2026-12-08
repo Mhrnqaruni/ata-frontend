@@ -261,19 +261,15 @@ const StudentProfile = () => {
 
       // Create blob URL
       const url = window.URL.createObjectURL(new Blob([response.data]));
-
       // Create temporary link to trigger download
       const link = document.createElement('a');
       link.href = url;
-
       // The server's file name, whole (filename*) when it has letters outside ASCII; else the default
       link.setAttribute('download', filenameFrom(response.headers) || `${studentName}_Quiz_Report.docx`);
-
       // Trigger download
       document.body.appendChild(link);
       link.click();
       link.parentNode.removeChild(link);
-
       // Cleanup
       window.URL.revokeObjectURL(url);
 
@@ -361,7 +357,11 @@ const StudentProfile = () => {
             Analytics with AI
           </Button>
         }
-        breadcrumbs={[{ label: 'Students', to: '/students' }, { label: studentData.name }]}
+        breadcrumbs={[
+          { label: 'Classes', to: '/classes' },
+          { label: 'Students', to: '/students' },
+          { label: studentData.name },
+        ]}
         leading={
           <span aria-hidden="true" className="mst-avatar" data-size="lg">
             {initialsOf(studentData.name)}

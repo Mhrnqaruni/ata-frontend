@@ -99,7 +99,7 @@ test('a unit with no limit says how many were used and draws no bar', () => {
 
 test('a daily limit is a Today row, with the reset in UK time', () => {
   const meter = row({ unit: 'other', period: 'day', limit: 50, used: 12 }, { today: true });
-  assert.equal(meter.label, 'AI tools, Assistant and more');
+  assert.equal(meter.label, 'Smart toolkit, Assistant and more');
   assert.equal(meter.right, '12 of 50 used');
   assert.equal(meter.left.text, '38 left · resets at midnight UK time');
   assert.deepEqual(meter.bar, { fill: 24, tone: 'ok', tick: null });
@@ -133,7 +133,7 @@ test("the page's rows come in the design's order, with a Today row for each dail
   );
   assert.deepEqual(
     rows.today.map((m) => m.label),
-    ['Marked scripts', 'Assessments started', 'AI tools, Assistant and more']
+    ['Marked scripts', 'Assessments started', 'Smart toolkit, Assistant and more']
   );
   assert.equal(rows.today[0].right, '24 of 60 used');
 });
@@ -206,7 +206,7 @@ test("a month's units are the five in teachers' words, with none used as 0", () 
       ['Assessments started', 2],
       ['Feedback documents', 0],
       ['Quizzes made with AI', 0],
-      ['AI tools, Assistant and more', 0],
+      ['Smart toolkit, Assistant and more', 0],
     ]
   );
 });
