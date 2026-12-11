@@ -12,8 +12,9 @@ const TYPES = {
   'image/png': ['.png'],
 };
 
-// Order here is the order sent to the reader. Adding files never replaces earlier pages.
-export default function OrderedDocumentUploader({ files, onChange, title, disabled, fileMeta }) {
+// Order here is the order sent to the reader. Adding files never replaces earlier pages. `group` names the files in
+// the drop area's words ("question paper"), so a page doesn't land in the wrong area (Phase 1.64, design §3.3).
+export default function OrderedDocumentUploader({ files, onChange, title, group, disabled, fileMeta }) {
   const [error, setError] = useState('');
   const add = (incoming) => {
     const next = [...files];
@@ -50,9 +51,9 @@ export default function OrderedDocumentUploader({ files, onChange, title, disabl
         files={files}
         fileMeta={fileMeta}
         label={title}
-        title={files.length ? 'Add more pages or files' : `Add ${title.toLowerCase()} files`}
-        hint="PDF, Word, PNG or JPG · up to 20 files · 20 MB combined with the other group"
-        filesHeader="Reading order — use the arrows to reorder files"
+        title={files.length ? `Add more ${group} files` : `Add ${group} files`}
+        hint="PDF, Word, PNG or JPG · up to 20 files · 20 MB for paper and key together"
+        filesHeader={files.length > 1 ? 'Reading order' : undefined}
         size="compact"
         onDrop={add}
         onMove={move}

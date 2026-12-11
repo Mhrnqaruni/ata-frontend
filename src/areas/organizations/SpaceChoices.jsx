@@ -1,10 +1,11 @@
-// The two choices, Personal and the organisation, as the radio items of the switcher's menu and the account menu
-// (design §3.1, §3.2). The tick marks where this tab works; while a switch runs its item shows a spinner.
+// The "Working in" rows of the account menu (Phase 1.61, design §3.5): Personal, and the organisation when the teacher is
+// in one, as radio items. The tick marks where this tab works; while a switch runs its item shows a spinner.
 // Area: organizations
 
 import { useState } from 'react';
 import { Alert, CircularProgress, ListItemIcon, MenuItem } from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
+import { spaceRows } from './accountSpace';
 import SpaceTile from './SpaceTile';
 import { useSpace } from './SpaceProvider';
 import { SPACES } from './words';
@@ -15,10 +16,7 @@ export default function SpaceChoices({ onDone }) {
   const { space, organization, switchSpace } = useSpace();
   const [pending, setPending] = useState(null); // the row being switched to
   const [failed, setFailed] = useState(false);
-  const rows = [
-    { key: 'personal', id: null, name: SPACES.personal, isOrganization: false },
-    { key: 'organization', id: organization.id, name: organization.name, isOrganization: true },
-  ];
+  const rows = spaceRows(organization);
 
   async function choose(row) {
     setFailed(false);
@@ -39,12 +37,14 @@ export default function SpaceChoices({ onDone }) {
         return (
           <MenuItem
             aria-checked={checked}
+            aria-label={row.name}
             className="mst-space-item"
             data-mst={`space-${row.key}`}
             disabled={pending !== null && pending !== row.key}
             key={row.key}
             onClick={() => choose(row)}
             role="menuitemradio"
+            title={row.name}
           >
             <ListItemIcon>
               {pending === row.key ? (

@@ -3,17 +3,28 @@
 
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useParams, useNavigate } from 'react-router-dom';
-import { Box, CircularProgress, Typography, IconButton, Tooltip, Paper, Chip, Button } from '@mui/material';
+import { Box, CircularProgress, Typography, IconButton, Tooltip, Paper, Button } from '@mui/material';
 import { v4 as uuidv4 } from 'uuid';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import HistoryIcon from '@mui/icons-material/History';
 import DownloadIcon from '@mui/icons-material/Download';
 
+import {
+  keepOnScreen,
+  markNotSent,
+  markSending,
+  notSentReason,
+  userBubble,
+  withBubble,
+} from '../areas/chat/firstMessage';
 import AssistantNote from '../areas/organizations/AssistantNote';
 import MessageList from '../components/chatbot/MessageList';
 import ChatInput from '../components/chatbot/ChatInput';
 import ChatWelcome from '../components/chatbot/ChatWelcome';
+import ChatExamples from '../components/chatbot/ChatExamples';
 import ChatHistoryMenu from '../components/chatbot/ChatHistoryMenu';
+import useStickToBottom from '../components/chatbot/useStickToBottom';
+import '../components/chatbot/chatPage.css';
 import useChatWebSocket from '../hooks/useChatWebSocket';
 import chatService from '../services/chatService';
 import { useSnackbar } from '../hooks/useSnackbar';
@@ -27,8 +38,12 @@ const Chatbot = () => {
   const [messages, setMessages] = useState([]);
   const [isHistoryLoading, setIsHistoryLoading] = useState(true);
   const [isMessagesLoading, setIsMessagesLoading] = useState(false);
+  const [isStarting, setIsStarting] = useState(false); // a first message is on its way to make its chat
   const [disambiguationOptions, setDisambiguationOptions] = useState(null);
-  const [stage, setStage] = useState(null);
+  const [stageWords, setStageWords] = useState(null); // the server's words for what it is doing, while it works
+  // The chat this page has just made: its first message is on screen but isn't saved yet, so its page doesn't load a
+  // history that would come back without it (D21). Read once, by the load of that chat.
+  const justCreated = useRef(null);
 
   // History menu state
   const [historyAnchor, setHistoryAnchor] = useState(null);
@@ -36,13 +51,9 @@ const Chatbot = () => {
   // Download state
   const [isDownloading, setIsDownloading] = useState(false);
 
-  // Smart scroll tracking
-  const messagesBoxRef = useRef(null);
-  const userHasScrolledUp = useRef(false);
-  const lastMessageCount = useRef(0);
-
   // WebSocket hook with inline charts enabled
   const { isThinking, isResponding, connect, sendMessage } = useChatWebSocket(setMessages, { inlineCharts: true });
+  useStickToBottom(messages, isThinking || isResponding); // the page follows an answer unless the reader scrolled up
 
   const fetchHistory = useCallback(async () => {
     setIsHistoryLoading(true);
@@ -70,6 +81,10 @@ const Chatbot = () => {
   useEffect(() => {
     // This effect loads the message history for the current session.
     const loadSession = async () => {
+      if (keepOnScreen(sessionId, justCreated.current)) {
+        justCreated.current = null; // only this one load is skipped; opening the chat again loads it as usual
+        return;
+      }
       if (sessionId) {
         setIsMessagesLoading(true);
         try {
@@ -109,7 +124,7 @@ const Chatbot = () => {
     };
 
     const handleStageUpdate = (event) => {
-      setStage(event.detail.stage);
+      setStageWords(event.detail.message);
     };
 
     window.currentChatWebSocket.addEventListener('disambiguation', handleDisambiguation);
@@ -123,43 +138,12 @@ const Chatbot = () => {
     };
   }, [sessionId]);
 
-  // Clear stage chip when chatbot finishes responding
+  // The server's words belong to the question being worked on: none are left over for the next one.
   useEffect(() => {
     if (!isResponding && !isThinking) {
-      setStage(null);
+      setStageWords(null);
     }
   }, [isResponding, isThinking]);
-
-  // Smart scroll: detect if user manually scrolled up
-  const handleMessagesScroll = useCallback(() => {
-    if (!messagesBoxRef.current) return;
-
-    const { scrollTop, scrollHeight, clientHeight } = messagesBoxRef.current;
-    const distanceFromBottom = scrollHeight - scrollTop - clientHeight;
-
-    userHasScrolledUp.current = distanceFromBottom > 100;
-  }, []);
-
-  // Smart scroll: auto-scroll to bottom only when appropriate
-  useEffect(() => {
-    if (!messagesBoxRef.current) return;
-
-    const isNewMessage = messages.length !== lastMessageCount.current;
-    lastMessageCount.current = messages.length;
-
-    if (isNewMessage) {
-      userHasScrolledUp.current = false;
-      messagesBoxRef.current.scrollTo({
-        top: messagesBoxRef.current.scrollHeight,
-        behavior: 'smooth',
-      });
-    } else if (!userHasScrolledUp.current && (isResponding || isThinking)) {
-      messagesBoxRef.current.scrollTo({
-        top: messagesBoxRef.current.scrollHeight,
-        behavior: 'smooth',
-      });
-    }
-  }, [messages, isResponding, isThinking]);
 
   // History menu handlers
   const handleOpenHistory = useCallback((event) => {
@@ -211,16 +195,12 @@ const Chatbot = () => {
     }
   };
 
-  // Download report handler
+  // Download report handler: the button shows only once a chat exists. The server names the file (SOT-4), and this
+  // name is only the fallback for when its header can't be read.
   const handleDownloadReport = useCallback(async () => {
-    if (!sessionId) {
-      showSnackbar('No chat session to export', 'warning');
-      return;
-    }
-
     setIsDownloading(true);
     try {
-      await chatService.downloadChatReport(sessionId, `chat_report_${sessionId}.docx`);
+      await chatService.downloadChatReport(sessionId, 'Assistant chat.docx');
       showSnackbar('Report downloaded successfully', 'success');
     } catch (error) {
       showSnackbar(error.message, 'error');
@@ -229,84 +209,90 @@ const Chatbot = () => {
     }
   }, [sessionId, showSnackbar]);
 
-  // --- [THE DEFINITIVE FIX IS HERE] ---
-  const handleSendMessage = useCallback(
-    async (messageText, fileId = null) => {
-      if (!sessionId) {
-        // --- Logic for the VERY FIRST message in a NEW chat ---
-        try {
-          // 1. Create the session on the backend. The backend now saves the first message.
-          const { sessionId: newSessionId } = await chatService.createNewChatSession(messageText, fileId);
-
-          // 2. Connect to the new chat first. This closes the old chat's socket, so the question can't reach
-          // that chat, and the question then waits in the new socket's queue and goes out when it opens.
-          connect(newSessionId);
-
-          // 3. Go to the new chat's page, whose history includes the first message, and ask for the
-          // AI's answer to it by sending it over the socket.
-          navigate(`/chat/${newSessionId}`);
-          sendMessage(messageText, fileId);
-        } catch (error) {
-          showSnackbar(error.message, 'error');
-        }
-      } else {
-        // --- Logic for all SUBSEQUENT messages in an EXISTING chat ---
-        // This is the standard optimistic update flow.
-        const userMessage = {
-          id: `msg_client_${uuidv4()}`,
-          role: 'user',
-          content: messageText,
-          file_id: fileId,
-        };
-        setMessages((prev) => [...prev, userMessage]);
-        sendMessage(messageText, fileId);
+  // Makes the chat for a first message that is already on screen as `bubble` (Phase 1.64, R6). If the chat can't be
+  // made, the bubble stays and says so, with Try again.
+  const startChat = useCallback(
+    async (bubble) => {
+      setIsStarting(true);
+      try {
+        // The server makes the chat but saves nothing: the message is saved when the answer to it is asked for.
+        const { sessionId: newSessionId } = await chatService.createNewChatSession(bubble.content, bubble.file_id);
+        justCreated.current = newSessionId;
+        setMessages([{ ...bubble, notSent: null }]); // this chat opens with its first message and nothing else
+        // Connect to the new chat first. This closes the old chat's socket, so the question can't reach that chat,
+        // and the question then waits in the new socket's queue and goes out when it opens.
+        connect(newSessionId);
+        navigate(`/chat/${newSessionId}`);
+        sendMessage(bubble.content, bubble.file_id); // starts the working sign in the same render as isStarting ends
+      } catch (error) {
+        setMessages((prev) => markNotSent(prev, bubble.id, notSentReason(error)));
+      } finally {
+        setIsStarting(false);
       }
     },
-    [sessionId, navigate, showSnackbar, sendMessage, connect]
+    [connect, navigate, sendMessage]
   );
-  // --- [END OF FIX] ---
 
-  const handleStopGeneration = () => {
-    // TODO: Implement stop generation functionality
-  };
+  const handleSendMessage = useCallback(
+    (messageText, fileId = null) => {
+      const bubble = userBubble(messageText, fileId);
+      if (sessionId) {
+        setMessages((prev) => [...prev, bubble]);
+        sendMessage(messageText, fileId);
+      } else {
+        setMessages((prev) => withBubble(prev, bubble)); // the first message shows at once, before its chat exists
+        startChat(bubble);
+      }
+    },
+    [sessionId, sendMessage, startChat]
+  );
+
+  // Try again: the same bubble goes again, with no second copy.
+  const handleRetry = useCallback(
+    (bubble) => {
+      setMessages((prev) => markSending(prev, bubble.id));
+      startChat(bubble);
+    },
+    [startChat]
+  );
+
   const handleFileUpload = (file) => {
     // TODO: Implement file upload functionality
   };
 
-  const isInputDisabled = isThinking || isResponding || isMessagesLoading;
+  const isInputDisabled = isThinking || isResponding || isMessagesLoading || isStarting;
+  // Empty, the page is one block: greeting, box, examples. In a chat it fills the window (chatPage.css, design §3.6).
+  const isEmpty = messages.length === 0 && !isMessagesLoading && !disambiguationOptions;
 
   return (
-    <Box className="mst-chat-page">
+    <Box className="mst-chat-page" data-empty={isEmpty || undefined}>
       <header className="mst-chat-head">
         <span aria-hidden="true" className="mst-msg-avatar">
           <AutoAwesomeIcon />
         </span>
         <div className="mst-chat-head-text">
           <h1 className="mst-chat-title">Assistant</h1>
-          {stage ? (
-            <Chip size="small" label={stage} color="primary" />
-          ) : (
-            <span className="mst-hint">Answers from your classes, students and quizzes</span>
-          )}
         </div>
         <Tooltip title="Chat history">
           <IconButton aria-label="Chat history" onClick={handleOpenHistory}>
             <HistoryIcon />
           </IconButton>
         </Tooltip>
-        <Button
-          variant="outlined"
-          startIcon={isDownloading ? <CircularProgress size={16} /> : <DownloadIcon />}
-          onClick={handleDownloadReport}
-          disabled={!sessionId || isDownloading}
-          sx={{ whiteSpace: 'nowrap' }}
-        >
-          {isDownloading ? 'Preparing…' : 'Download report'}
-        </Button>
+        {sessionId ? (
+          <Button
+            variant="outlined"
+            startIcon={isDownloading ? <CircularProgress size={16} /> : <DownloadIcon />}
+            onClick={handleDownloadReport}
+            disabled={isDownloading}
+            sx={{ whiteSpace: 'nowrap' }}
+          >
+            {isDownloading ? 'Preparing…' : 'Download report'}
+          </Button>
+        ) : null}
       </header>
 
       {/* Messages Area */}
-      <Box ref={messagesBoxRef} onScroll={handleMessagesScroll} className="mst-chat-scroll">
+      <Box className="mst-chat-scroll">
         <div className="mst-chat-column">
           {isMessagesLoading ? (
             <Box sx={{ flexGrow: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
@@ -362,11 +348,16 @@ const Chatbot = () => {
               )}
 
               {messages.length === 0 ? (
-                <ChatWelcome onSend={handleSendMessage} entityName={null} />
+                <ChatWelcome greetingOnly />
               ) : (
                 <>
                   <AssistantNote />
-                  <MessageList messages={messages} isThinking={isThinking} />
+                  <MessageList
+                    messages={messages}
+                    isThinking={isThinking || isStarting}
+                    words={stageWords}
+                    onRetry={handleRetry}
+                  />
                 </>
               )}
             </>
@@ -379,9 +370,10 @@ const Chatbot = () => {
           onSendMessage={handleSendMessage}
           disabled={isInputDisabled}
           isResponding={isResponding}
-          onStopGeneration={handleStopGeneration}
+          autoFocus={!sessionId && window.matchMedia('(min-width: 900px)').matches}
         />
       </div>
+      {isEmpty ? <ChatExamples onSend={handleSendMessage} /> : null}
 
       {/* History Menu */}
       <ChatHistoryMenu

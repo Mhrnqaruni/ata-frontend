@@ -2,6 +2,7 @@
 // Area: chat
 
 import apiClient, { apiError } from './api';
+import saveBlob from '../utils/saveBlob';
 
 const chatService = {
   /**
@@ -83,22 +84,14 @@ const chatService = {
     }
   },
 
-  downloadChatReport: async (sessionId, fileName = null) => {
+  // Saves the report under the server's name (who it is about, what it is, the date: Phase 1.63, SOT-4). `fallback` is
+  // the name used only when the server sends none.
+  downloadChatReport: async (sessionId, fallback = 'Chat report.docx') => {
     try {
       const response = await apiClient.get(`/api/chatbot/sessions/${sessionId}/export-report`, {
         responseType: 'blob',
       });
-      const blob = new Blob([response.data], {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      });
-      const url = window.URL.createObjectURL(blob);
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = fileName || `chat_report_${sessionId}.docx`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      window.URL.revokeObjectURL(url);
+      saveBlob(response, fallback);
     } catch (error) {
       console.error('Error downloading chat report:', error);
       throw apiError(error, 'Failed to download report.');

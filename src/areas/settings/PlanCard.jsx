@@ -2,7 +2,9 @@
 // or two lines and the buttons. Settings and the organisation page both draw their card with it, from planCard.js's view.
 // Area: settings
 
-import { Button } from '@mui/material';
+import { Link as RouterLink } from 'react-router-dom';
+import { Button, Link } from '@mui/material';
+import './credits.css';
 import './plan.css';
 
 export function PlanChip({ chip }) {
@@ -13,7 +15,7 @@ export function PlanChip({ chip }) {
   );
 }
 
-/** `card` is { title, chip, lines, actions, note } from planCard.js; `onAction(id)` runs a button; `children` go below. */
+/** `card` is { title, chip, lines, link, actions, note } from planCard.js; `onAction(id)` runs a button; `children` go below. */
 export default function PlanCard({ card, onAction, busy = false, children }) {
   return (
     <section className="mst-g1 mst-rim mst-plan" data-mst="plan-card">
@@ -26,6 +28,11 @@ export default function PlanCard({ card, onAction, busy = false, children }) {
           {line}
         </p>
       ))}
+      {card.link ? (
+        <Link className="mst-plan-usage" component={RouterLink} data-mst="plan-usage-link" to={card.link.to}>
+          {card.link.label}
+        </Link>
+      ) : null}
       {card.actions.length ? (
         <div className="mst-plan-actions">
           {card.actions.map((action) => (

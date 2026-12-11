@@ -1,9 +1,9 @@
-// The space items of the account menu (design §3.2): a teacher in an organisation switches between Personal and it
-// here; a teacher who isn't in one gets "Create an organisation". Parent mode has neither.
+// The space items of the account menu (Phase 1.61, design §3.5): a "Working in" subheader and the choices, Personal and
+// the organisation, or Personal and "Create an organisation". Parent mode has none of it.
 // Area: organizations
 
-import { Divider, ListItemIcon, MenuItem } from '@mui/material';
-import AddBusinessOutlined from '@mui/icons-material/AddBusinessOutlined';
+import { Divider, ListItemIcon, ListSubheader, MenuItem } from '@mui/material';
+import AddRounded from '@mui/icons-material/AddRounded';
 import SpaceChoices from './SpaceChoices';
 import { useSpace } from './SpaceProvider';
 import { SPACES } from './words';
@@ -14,12 +14,14 @@ export default function AccountSpaces({ onCreate, onDone }) {
   if (!shell?.known) return null; // parent mode, or the spaces aren't read yet
   return (
     <>
-      {shell.organization ? (
-        <SpaceChoices onDone={onDone} />
-      ) : (
+      <ListSubheader className="mst-account-sub" disableSticky>
+        {SPACES.workingIn}
+      </ListSubheader>
+      <SpaceChoices onDone={onDone} />
+      {shell.organization ? null : (
         <MenuItem data-mst="create-organization" onClick={onCreate}>
           <ListItemIcon>
-            <AddBusinessOutlined fontSize="small" />
+            <AddRounded fontSize="small" />
           </ListItemIcon>
           {SPACES.create}
         </MenuItem>

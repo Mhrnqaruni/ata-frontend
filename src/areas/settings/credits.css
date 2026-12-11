@@ -1,0 +1,52 @@
+/* Settings → Usage in credit mode (Phase 1.61, design §3.4): "Your credits" and "Where your credits went" on the left, "What things cost" (380 px) on the right; phones stack. */
+/* Area: settings */
+
+.mst-credits-page { grid-template-areas: "credits" "costs" "went" "link"; }
+.mst-credits-page > .mst-credits { grid-area: credits; }
+.mst-credits-page > .mst-credits-costs { grid-area: costs; }
+.mst-credits-page > .mst-credits-went { grid-area: went; }
+.mst-credits-page > .mst-credits-link { grid-area: link; justify-self: start; }
+@media (min-width: 1000px) {
+  .mst-credits-page { grid-template-columns: minmax(0, 1fr) 380px; grid-template-areas: "credits costs" "went costs" "link costs"; align-items: start; }
+}
+
+.mst-credits { padding-bottom: 18px; }
+.mst-credits-head { display: flex; align-items: center; gap: 10px; min-height: 24px; }
+.mst-credits-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 6px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--mst-warn-ink); background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), transparent); }
+.mst-credits-chip svg { width: 16px; height: 16px; }
+.mst-credits-big { display: flex; align-items: baseline; flex-wrap: wrap; gap: 8px; margin: 10px 0 12px; }
+.mst-credits-big strong { font-family: var(--font-display); font-size: 36px; line-height: 40px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--mst-ink); }
+.mst-credits-big span { font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
+/* The meter: 10 px, fully rounded, on the neutral track. It fills to 100% at most, and does not animate. */
+.mst-credits-bar { position: relative; height: 10px; overflow: hidden; border-radius: 999px; background: var(--mst-neutral); }
+.mst-credits-bar .mst-bar-fill { border-radius: 999px; }
+.mst-credits-under { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; margin-top: 8px; font-size: 14px; line-height: 20px; font-variant-numeric: tabular-nums; color: var(--mst-ink-2); }
+.mst-credits-line { margin: 10px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-credits-line a { color: var(--mst-accent-ink, var(--mst-ink)); text-decoration: underline; }
+.mst-credits-icon { display: flex; align-items: flex-start; gap: 8px; }
+.mst-credits-icon svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--mst-ink-2); }
+
+/* The price list and the actions of this month: the name (with its hint) on the left, the number on the right. */
+.mst-cost-list, .mst-went-list { margin: 8px 0 0; padding: 0; list-style: none; }
+.mst-cost-list li, .mst-went-list li { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 10px 0; border-bottom: 1px solid var(--mst-edge); }
+.mst-cost-list li:last-child, .mst-went-list li:last-child { border-bottom: 0; }
+.mst-cost-name { display: flex; flex-direction: column; min-width: 0; font-size: 15px; line-height: 22px; font-weight: 500; color: var(--mst-ink); overflow-wrap: anywhere; }
+.mst-cost-name small { font-size: 12px; line-height: 16px; font-weight: 400; color: var(--mst-ink-2); }
+.mst-cost-num { flex: none; font-size: 14px; line-height: 20px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--mst-ink); }
+.mst-cost-note { margin: 12px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-credits-went .mst-history { gap: 0; }
+
+@media (max-width: 599px) {
+  .mst-credits { padding-bottom: 14px; }
+}
+
+/* The Members table's "· running low", in warn ink (Phase 1.61, design §3.3), and the plan card's link to Usage. */
+.mst-org-low { color: var(--mst-warn-ink); }
+.mst-plan-usage { display: inline-block; margin-top: 10px; font-size: 14px; line-height: 20px; font-weight: 500; }
+
+/* "Last 12 months": the month, an 8 px bar on the meter's scale, and the number (design §3.4). */
+.mst-months { margin: 4px 0 0; padding: 0; list-style: none; }
+.mst-months li { display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 6px 0; }
+.mst-month-name { font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-month-bar { height: 8px; overflow: hidden; border-radius: 999px; background: var(--mst-neutral); }
+.mst-month-bar b { display: block; height: 100%; border-radius: 999px; background: var(--mst-accent); }

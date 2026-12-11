@@ -39,6 +39,9 @@ test('the 402 body is read into the dialog shape, and anything else is not a pla
     choices: ['upgrade', 'fewer', 'wait'],
     admins: [],
     detail: 'This needs 30 scripts.',
+    fits: null, // Phase 1.61: not sent by an older server
+    actionUnit: null,
+    actionCost: null,
     flow: 'batch',
   });
   assert.equal(r.readPlanLimit({ code: 'SPACE_INVALID' }), null);

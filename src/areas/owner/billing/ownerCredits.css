@@ -1,0 +1,26 @@
+/* The credits pieces of the owner's pages (Phase 1.62, design §3.8-3.13, §6): the running-out colours and the new lines. */
+/* Area: owner */
+
+/* the one running-out rule: used up is bad, 80% to 99% is warn, below that is plain (tokens only) */
+.owner-run-warn { color: var(--mst-warn-ink); font-weight: 600; }
+.owner-run-bad { color: var(--mst-bad-ink); font-weight: 600; }
+
+/* "This period"'s caption on two lines, and the one-line Limits card */
+.owner-caption-line { display: block; }
+.owner-credit-limit { padding: 14px 16px; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
+.owner-credit-limit strong { color: var(--mst-ink); font-weight: 600; }
+
+/* an organisation's credits line on top of "This period" (§3.9), and "2 have none left", a link to Members */
+.owner-credit-head { display: grid; gap: 2px; }
+.owner-credit-title { margin: 0; color: var(--mst-ink); font-size: 17px; line-height: 24px; font-weight: 600; }
+.owner-credit-line { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
+.owner-credit-none { color: var(--mst-bad-ink); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Users' search is 200 px at 1280, so the filters fit (§3.11). The wrapper adds no box, and the four classes beat billing.css */
+.owner-users-search { display: contents; }
+.owner-users-search .owner-table-search.owner-table-search-compact.MuiInputBase-root { width: 200px; }
+
+/* its Members (§3.10): the name opens the member, and the table's last line is a note when the list is capped */
+.owner-member-link { text-decoration: none; }
+.owner-member-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.owner-credit-note { color: var(--mst-ink-3); font-size: 12px; line-height: 16px; }

@@ -5,7 +5,7 @@
 import { invalidateAfter, cacheFamilies } from './queryCache';
 
 import apiClient, { apiError } from './api';
-import { scriptsFor, scriptsForPupils } from '../areas/settings/scripts';
+import { scriptsFor, scriptsForPupils, scriptsPerFile } from '../areas/settings/scripts';
 import { checkUpload } from '../areas/settings/uploadCheck';
 import { pagesOfFile } from '../utils/pageCount';
 
@@ -56,7 +56,11 @@ const assessmentService = {
     // The scripts are checked against the plan on the pages counted here, before anything is uploaded (Phase 1.53): a
     // refusal opens the limit dialog and stops here, with the wizard's choices kept.
     const sheets = await Promise.all(formData.getAll('answer_sheets').map(pagesOfFile));
-    await checkUpload((perScript) => scriptsFor(sheets, perScript), 'batch');
+    await checkUpload(
+      (perScript) => scriptsFor(sheets, perScript),
+      'batch',
+      (perScript) => scriptsPerFile(sheets, perScript) // each paper's scripts, for "Grade up to N papers now"
+    );
     try {
       // --- [THE FIX IS HERE] ---
       // The URL path has been corrected to match the backend's registered route.

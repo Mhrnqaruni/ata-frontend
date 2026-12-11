@@ -80,6 +80,7 @@ const NotebookPage = lazyPage(() => import('./areas/family/notebook/NotebookPage
 const ResultPage = lazyPage(() => import('./areas/family/results/ResultPage'));
 import FamilyLoading from './areas/family/FamilyLoading';
 // The teacher shell's space (Phase 1.51): the provider holds it, and SpacePage mounts the page afresh on a switch.
+import OrgTheme from './areas/organizations/OrgTheme';
 import { SpacePage, SpaceProvider } from './areas/organizations/SpaceProvider';
 const OrganizationPage = lazyPage(() => import('./areas/organizations/OrganizationPage'));
 // The shared library's files page (Phase 1.52): in an organisation only; in Personal its address goes to Home.
@@ -137,21 +138,23 @@ const AppLayout = () => {
   useEffect(() => preloadWhenIdle(TEACHER_PAGES), []);
   return (
     <SpaceProvider>
-      <Layout>
-        <Suspense
-          fallback={
-            <Box role="status" sx={{ py: 3 }}>
-              Loading page…
-            </Box>
-          }
-        >
-          <SpacePage>
-            <Outlet />
-          </SpacePage>
-        </Suspense>
-      </Layout>
-      <LimitDialogHost />
-      <TermsGate />
+      <OrgTheme>
+        <Layout>
+          <Suspense
+            fallback={
+              <Box role="status" sx={{ py: 3 }}>
+                Loading page…
+              </Box>
+            }
+          >
+            <SpacePage>
+              <Outlet />
+            </SpacePage>
+          </Suspense>
+        </Layout>
+        <LimitDialogHost />
+        <TermsGate />
+      </OrgTheme>
     </SpaceProvider>
   );
 };

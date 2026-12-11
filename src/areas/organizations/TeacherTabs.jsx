@@ -5,6 +5,7 @@
 import { useMemo, useState } from 'react';
 import { Alert, Button, InputBase, Skeleton } from '@mui/material';
 import SearchRounded from '@mui/icons-material/SearchRounded';
+import { CREDITS } from '../settings/creditWords';
 import { usePlanMe } from '../settings/queries';
 import { POPUP } from './orgWords';
 import { MEMBER_USAGE } from './planWords';
@@ -111,7 +112,13 @@ export function TeacherOverview({ organization, teacher }) {
               <Stat label={POPUP.quizzes} value={shown.quizzes} />
               <Stat label={POPUP.assessments} value={shown.assessments} />
               <Stat label={POPUP.ai} note={POPUP.last30} value={shown.aiCalls} />
-              {used ? (
+              {used?.credits ? (
+                <Stat
+                  label={used.credits.period === 'total' ? CREDITS.memberTrial : CREDITS.memberMonth}
+                  note={used.credits.limit == null ? undefined : CREDITS.memberOf(used.credits.limit)}
+                  value={used.credits.used}
+                />
+              ) : used ? (
                 <Stat
                   label={MEMBER_USAGE.label}
                   note={used.limits.script == null ? undefined : MEMBER_USAGE.of(figure(used.limits.script))}

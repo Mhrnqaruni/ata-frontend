@@ -17,7 +17,8 @@ import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import AccountMenu from './AccountMenu';
 import { NAV_GROUPS, isActivePath } from './navGroups';
-import SpaceSwitcher from '../../areas/organizations/SpaceSwitcher';
+import { inSettings } from '../../areas/settings/sections';
+import SettingsSidebar from '../../areas/settings/SettingsSidebar';
 import { useLibraryContext } from '../../areas/shared_library/useLibraryContext';
 import logo from '../../assets/mst_logo_no_bg.png';
 import { useThemeMode } from '../../hooks/useThemeMode';
@@ -33,7 +34,9 @@ const initialsOf = (name = '') =>
     .map((part) => part[0]?.toUpperCase() || '')
     .join('') || '?';
 
-function SidebarPanel({ collapsed, onToggleCollapse, onNavigate, showCollapse, showSpace = true }) {
+// `settingsMenu`: on the desktop panel, the Settings sections take the main menu's place while the teacher is in Settings.
+// The phone drawer keeps the main menu, which is also a way out of Settings (Phase 1.61, SOT-3).
+function SidebarPanel({ collapsed, onToggleCollapse, onNavigate, showCollapse, settingsMenu = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { mode, toggleThemeMode } = useThemeMode();
@@ -60,6 +63,7 @@ function SidebarPanel({ collapsed, onToggleCollapse, onNavigate, showCollapse, s
         items: group.items.filter((item) => !item.organizationOnly || inOrganization),
       }));
   const role = user?.role ? user.role[0].toUpperCase() + user.role.slice(1) : 'Teacher';
+  const settingsOpen = settingsMenu && inSettings(location.pathname);
 
   return (
     <div className="mst-side" data-collapsed={collapsed ? 'true' : 'false'}>
@@ -90,61 +94,65 @@ function SidebarPanel({ collapsed, onToggleCollapse, onNavigate, showCollapse, s
         ) : null}
       </div>
 
-      {/* Where the teacher is working, for a teacher in an organisation (it renders nothing for the others). On phones
-          it sits in the top bar, so the drawer has none. */}
-      {showSpace && !familyMode ? <SpaceSwitcher variant={collapsed ? 'icon' : 'row'} /> : null}
-
       {/* data-mst names clicks in the UI log: its links log as sidebar/link:<page> */}
-      <nav aria-label="Main" className="mst-side-nav" data-mst="sidebar" ref={listRef}>
-        {indicator !== null ? (
-          <span aria-hidden="true" className="mst-side-indicator" style={{ transform: `translateY(${indicator}px)` }} />
-        ) : null}
-        {groups.map((group) => (
-          <div className="mst-side-group" key={group.label || 'home'}>
-            {group.label ? (
-              collapsed ? (
-                <span aria-hidden="true" className="mst-side-rule" />
-              ) : (
-                <div className="mst-side-label">{group.label}</div>
-              )
-            ) : null}
-            {group.items.map((item) => {
-              const Icon = item.icon;
-              const active = isActivePath(location.pathname, item);
-              const button = (
-                <a
-                  aria-current={active ? 'page' : undefined}
-                  aria-label={collapsed ? item.text : undefined}
-                  className="mst-side-item"
-                  href={item.path}
-                  onPointerEnter={() => prefetch(item.path)}
-                  onFocus={() => prefetch(item.path)}
-                  key={item.path}
-                  onClick={(event) => {
-                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
-                    event.preventDefault();
-                    navigate(item.path);
-                    onNavigate?.();
-                  }}
-                >
-                  <Icon aria-hidden="true" className="mst-side-icon" />
-                  <span className="mst-side-text">{item.text}</span>
-                </a>
-              );
-              return collapsed ? (
-                <Tooltip key={item.path} placement="right" title={item.text}>
-                  {button}
-                </Tooltip>
-              ) : (
-                button
-              );
-            })}
-          </div>
-        ))}
-      </nav>
+      {settingsOpen ? (
+        <SettingsSidebar collapsed={collapsed} />
+      ) : (
+        <nav aria-label="Main" className="mst-side-nav" data-mst="sidebar" ref={listRef}>
+          {indicator !== null ? (
+            <span
+              aria-hidden="true"
+              className="mst-side-indicator"
+              style={{ transform: `translateY(${indicator}px)` }}
+            />
+          ) : null}
+          {groups.map((group) => (
+            <div className="mst-side-group" key={group.label || 'home'}>
+              {group.label ? (
+                collapsed ? (
+                  <span aria-hidden="true" className="mst-side-rule" />
+                ) : (
+                  <div className="mst-side-label">{group.label}</div>
+                )
+              ) : null}
+              {group.items.map((item) => {
+                const Icon = item.icon;
+                const active = isActivePath(location.pathname, item);
+                const button = (
+                  <a
+                    aria-current={active ? 'page' : undefined}
+                    aria-label={collapsed ? item.text : undefined}
+                    className="mst-side-item"
+                    href={item.path}
+                    onPointerEnter={() => prefetch(item.path)}
+                    onFocus={() => prefetch(item.path)}
+                    key={item.path}
+                    onClick={(event) => {
+                      if (event.metaKey || event.ctrlKey || event.shiftKey || event.button === 1) return;
+                      event.preventDefault();
+                      navigate(item.path);
+                      onNavigate?.();
+                    }}
+                  >
+                    <Icon aria-hidden="true" className="mst-side-icon" />
+                    <span className="mst-side-text">{item.text}</span>
+                  </a>
+                );
+                return collapsed ? (
+                  <Tooltip key={item.path} placement="right" title={item.text}>
+                    {button}
+                  </Tooltip>
+                ) : (
+                  button
+                );
+              })}
+            </div>
+          ))}
+        </nav>
+      )}
 
       <div className="mst-side-bottom">
-        <AccountMenu />
+        <AccountMenu compact={collapsed} />
       </div>
     </div>
   );
@@ -166,7 +174,7 @@ const Sidebar = ({ mobileOpen, onDrawerToggle, sidebarWidth, collapsedWidth, isC
       }}
       variant="temporary"
     >
-      <SidebarPanel collapsed={false} onNavigate={onDrawerToggle} showCollapse={false} showSpace={false} />
+      <SidebarPanel collapsed={false} onNavigate={onDrawerToggle} showCollapse={false} />
     </Drawer>
     <Drawer
       open
@@ -180,7 +188,7 @@ const Sidebar = ({ mobileOpen, onDrawerToggle, sidebarWidth, collapsedWidth, isC
       }}
       variant="permanent"
     >
-      <SidebarPanel collapsed={isCollapsed} onToggleCollapse={onToggleCollapse} showCollapse />
+      <SidebarPanel collapsed={isCollapsed} onToggleCollapse={onToggleCollapse} settingsMenu showCollapse />
     </Drawer>
   </Box>
 );

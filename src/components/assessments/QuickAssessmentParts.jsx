@@ -30,6 +30,8 @@ import MathTextDisplay from '../common/MathTextDisplay';
 import NumberField from '../common/NumberField';
 import QuestionNavigator from '../common/QuestionNavigator';
 import ElapsedTime from '../common/ElapsedTime';
+import CostLine from './CostLine';
+import { STAGES } from './quickStages';
 
 const ACCEPT = {
   'application/pdf': ['.pdf'],
@@ -206,6 +208,7 @@ export function QuickUploadPanel({ files, pick, settings, setSettings, classes, 
             <span>Add answer sheets to get started.</span>
           )}
         </div>
+        <CostLine kind="atLeast" files={files.students} />
         <Button
           variant="contained"
           className="qa-primary"
@@ -220,17 +223,6 @@ export function QuickUploadPanel({ files, pick, settings, setSettings, classes, 
   );
 }
 
-const STAGES = [
-  { title: 'Student pages', stages: ['queued', 'preparing', 'grouping'] },
-  {
-    title: 'Questions',
-    stages: ['reading_questions', 'checking_questions', 'checking_coverage'],
-  },
-  {
-    title: 'Answer key',
-    stages: ['writing_marking_scheme', 'checking_marking_scheme', 'starting_grading'],
-  },
-];
 export function QuickProgress({ record, running, message }) {
   const current = STAGES.findIndex((step) => step.stages.includes(record.stage));
   return (

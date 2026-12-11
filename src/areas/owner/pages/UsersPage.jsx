@@ -1,5 +1,5 @@
-// Users (/owner/users): every teacher and parent account, with its plan, its totals and the range's AI use (§3.3).
-// The columns are grouped (A3), the role sits under the name (M1), any AI column sorts, and the list pages by cursor.
+// Users (/owner/users): every teacher and parent account, with its plan, its credits used and the range's AI cost (§3.11).
+// The columns are grouped (A3), the role sits under the name (M1), the AI columns sort, and the list pages by cursor.
 // Area: owner
 
 import { useSearchParams } from 'react-router-dom';
@@ -15,19 +15,18 @@ import OwnerTable from '../components/OwnerTable';
 import { LoadError, Loading } from '../components/PageState';
 import RangeMenu from '../components/RangeMenu';
 import TableSearch from '../components/TableSearch';
-import { cost, count, relative, time, tokens } from '../format';
+import { cost, count, relative, time } from '../format';
 import { useUsers } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 import useRange from '../useRange';
+import '../billing/ownerCredits.css';
 
 const ROLE_WORDS = { teacher: 'Teacher', parent: 'Parent' };
 export const roleOf = (modes) =>
   modes.length === 2 ? 'Teacher, parent' : modes.map((mode) => ROLE_WORDS[mode]).join('') || 'Account';
 
-// A teacher's count, or a dash on an account that doesn't teach.
-const teaching = (key) => (user) =>
-  user.modes.includes('teacher') ? count(user[key]) : <span className="owner-dash">—</span>;
-
+// A teacher's classes, students, assessments, quizzes, AI tasks and tokens are on their own page (design §3.11), so the
+// list keeps who they are, their plan, their credits used, and the range's cost and problems: it fits a 1280 window.
 const COLUMNS = [
   {
     key: 'name',
@@ -64,18 +63,6 @@ const COLUMNS = [
     // the same row of the users query, for the same range.
     render: (user) => cost(user.cost_usd ?? (user.ai_tasks ? null : 0)),
   },
-  { key: 'ai_tasks', label: 'AI tasks', numeric: true, sortable: true, render: (user) => count(user.ai_tasks) },
-  {
-    key: 'tokens',
-    label: 'Tokens',
-    numeric: true,
-    sortable: true,
-    render: (user) => (
-      <Tooltip title={tokens(user.tokens)}>
-        <span>{tokens(user.tokens, { short: true })}</span>
-      </Tooltip>
-    ),
-  },
   {
     key: 'problems',
     label: 'Problems',
@@ -91,10 +78,6 @@ const COLUMNS = [
         '0'
       ),
   },
-  { key: 'classes', label: 'Classes', numeric: true, sortable: true, render: teaching('classes') },
-  { key: 'students', label: 'Students', numeric: true, sortable: true, render: teaching('students') },
-  { key: 'assessments', label: 'Assessments', numeric: true, sortable: true, render: teaching('assessments') },
-  { key: 'quizzes', label: 'Quizzes', numeric: true, sortable: true, render: teaching('quizzes') },
 ];
 
 export default function UsersPage() {
@@ -142,8 +125,7 @@ export default function UsersPage() {
           { label: '', span: 1 },
           { label: 'Plan', span: 4 },
           { label: '', span: 1 },
-          { label: range.label, span: 4 },
-          { label: 'All time', span: 4 },
+          { label: range.label, span: 2 },
         ]}
         label="Users"
         onSort={(next) => set({ sort: next?.key, order: next?.order })}
@@ -155,7 +137,10 @@ export default function UsersPage() {
         sort={sort || { key: 'last_active', order: 'desc' }}
         toolbar={
           <>
-            <TableSearch compact placeholder="Name, email, PO, Stripe" />
+            {/* 200 px, so the filters stay on one line at 1280 (ownerCredits.css; the wrapper adds no box) */}
+            <span className="owner-users-search">
+              <TableSearch compact placeholder="Name, email, PO, Stripe" />
+            </span>
             <ToggleButtonGroup
               exclusive
               onChange={(_, next) => next && set({ role: next === 'all' ? null : next })}

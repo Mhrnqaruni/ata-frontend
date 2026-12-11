@@ -15,6 +15,7 @@ import useRange from '../useRange';
 import '../owner.css';
 import '../components/parts.css';
 import '../billing/billing.css';
+import './ownerFit.css'; // item 8's fit fixes, after the sheets they adjust
 
 const COLLAPSE_KEY = 'mst.owner.nav.collapsed';
 

@@ -1,0 +1,43 @@
+/* The organisation's look (Phase 1.61, SOT-6, design §6): a few tokens under <html data-space="org">, light and dark, and the sidebar's wash. */
+/* Area: platform */
+
+/* Light. Contrast was checked by script (design §6): text at least 4.5:1, UI parts at least 3:1. Personal and parent mode are untouched. */
+:root[data-space="org"] {
+  --mst-ground: #f3f5f8;
+  --mst-accent: #2b5fb3;
+  --mst-accent-ink: #21509e;
+  --mst-accent-solid: #2b5fb3;
+  --mst-accent-tint: rgb(43 95 179 / 0.1);
+  --mst-bloom-teal: rgb(20 160 190 / 0.14);
+  --mst-bloom-blue: rgb(40 80 170 / 0.14);
+  --mst-bloom-violet: rgb(70 90 140 / 0.1);
+  --mst-bloom-magenta: transparent;
+  --mst-orb-1: rgb(43 95 179 / 0.18);
+  --mst-orb-2: rgb(70 110 160 / 0.14);
+  --mst-orb-3: rgb(20 160 190 / 0.14);
+}
+
+/* Dark: every token has its own value, and the cards take a blue-black. */
+:root[data-space="org"][data-theme-mode="dark"] {
+  --mst-ground: #070b16;
+  --mst-accent: #78a6ff;
+  --mst-accent-ink: #a9c8ff;
+  --mst-accent-solid: #3a64c8;
+  --mst-accent-tint: rgb(120 166 255 / 0.16);
+  --mst-solid: #121a2e;
+  --mst-bloom-teal: rgb(20 170 200 / 0.12);
+  --mst-bloom-blue: rgb(50 90 190 / 0.26);
+  --mst-bloom-violet: rgb(80 100 160 / 0.14);
+  --mst-bloom-magenta: transparent;
+  --mst-orb-1: rgb(80 130 230 / 0.22);
+  --mst-orb-2: rgb(90 110 170 / 0.18);
+  --mst-orb-3: rgb(34 190 220 / 0.12);
+}
+
+/* The sidebar's wash, layered in front of today's glass (app.css .mst-side). */
+:root[data-space="org"] .mst-side {
+  background: linear-gradient(180deg, rgb(43 95 179 / 0.12), transparent 220px), var(--mst-g2-sheen), var(--mst-g2-fill);
+}
+:root[data-space="org"][data-theme-mode="dark"] .mst-side {
+  background: linear-gradient(180deg, rgb(120 166 255 / 0.14), transparent 220px), var(--mst-g2-sheen), var(--mst-g2-fill);
+}

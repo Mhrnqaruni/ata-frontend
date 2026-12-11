@@ -1,0 +1,8 @@
+/* Business's cost table (Phase 1.62): the empty row's colour, the tinted subtotal and the bold total. */
+/* Area: owner */
+
+.owner-name[data-row="none"] { color: var(--mst-ink-2); }
+
+/* the subtotal sits on the accent tint over the solid cell, so the pinned name cell stays opaque; the total is bold */
+.owner-table tbody tr:has([data-row="subtotal"]) > .MuiTableCell-root { background-color: var(--mst-solid); background-image: linear-gradient(var(--mst-accent-tint), var(--mst-accent-tint)); font-weight: 600; }
+.owner-table tbody tr:has([data-row="total"]) > .MuiTableCell-root { font-weight: 600; }

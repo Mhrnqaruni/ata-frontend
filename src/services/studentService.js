@@ -1,5 +1,5 @@
 // Wraps the /api/students endpoints: every student in the teacher's workspace, in a class or not (the Students tab),
-// editing one student's name and ID, and one student's full transcript (GET /api/students/{id}/transcript).
+// editing one student's name and ID, one student's transcript, and Delete for good with its check (Phase 1.63).
 // Area: academics
 
 import api, { apiError } from './api';
@@ -50,7 +50,48 @@ const studentService = {
     const response = await api.get(`/api/students/${studentId}/transcript`);
     return response.data;
   },
+
+  /**
+   * Who Delete for good would delete, and who stays and why: the delete run as a dry run, never saved (Phase 1.63,
+   * SOT-7). From a class page, `classId` keeps a student who is also in another of the teacher's classes.
+   *
+   * @param {string[]} ids - 1–200 students' ids in the app
+   * @param {string} [classId] - The class page's class
+   * @returns {Promise<{total: number, removable: number, kept: Array<{id: string, name: string, reasons: string[]}>,
+   *   named_in_past: number}>}
+   */
+  async checkRemoval(ids, classId) {
+    try {
+      return (await api.post('/api/students/remove/check', removalBody(ids, classId))).data;
+    } catch (error) {
+      throw apiError(error, "Couldn't check these students.");
+    }
+  },
+
+  /**
+   * Deletes for good the students who have nothing recorded, and keeps the rest (SOT-7). Its answer wins over the
+   * check's. A failure keeps its status, so a 404 can say the list changed.
+   *
+   * @returns {Promise<{removed: number, kept: Array<{id: string, name: string, reasons: string[]}>}>}
+   */
+  async remove(ids, classId) {
+    try {
+      return (await api.post('/api/students/remove', removalBody(ids, classId))).data;
+    } catch (error) {
+      throw apiError(error, "Couldn't delete the students. Try again.");
+    }
+  },
 };
 
-// An edit refreshes the Students list, the class pages and the other views that show students.
-export default invalidateAfter(studentService, ['update'], cacheFamilies.roster);
+// The removal routes' body: the ids, and the class page's class when there is one.
+function removalBody(ids, classId) {
+  return { student_ids: ids, ...(classId ? { class_id: classId } : {}) };
+}
+
+// An edit refreshes the Students list, the class pages and the other views that show students. A delete for good
+// refreshes everything cached, so the names leave every page without a reload (SOT-3, Q2-3); the check, nothing.
+export default invalidateAfter(
+  invalidateAfter(studentService, ['update'], cacheFamilies.roster),
+  ['remove'],
+  cacheFamilies.all
+);

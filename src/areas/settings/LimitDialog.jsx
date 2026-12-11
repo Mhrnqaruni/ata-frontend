@@ -2,13 +2,14 @@
 // apply as action rows, who can help in an organisation, and one footer button. It stays a centred dialog on phones.
 // Area: settings
 
-import { Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle } from '@mui/material';
+import { Button, ButtonBase, Dialog, DialogActions, DialogContent, DialogTitle, Link } from '@mui/material';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
 import RemoveCircleOutlineRounded from '@mui/icons-material/RemoveCircleOutlineRounded';
+import TrendingUpRounded from '@mui/icons-material/TrendingUpRounded';
 import './limit.css';
 
-const ICONS = { fewer: RemoveCircleOutlineRounded, contact: MailOutlineRounded };
+const ICONS = { fewer: RemoveCircleOutlineRounded, contact: MailOutlineRounded, upgrade: TrendingUpRounded };
 
 function ActionRow({ row, onClick, href }) {
   const Icon = ICONS[row.id];
@@ -34,8 +35,11 @@ function ActionRow({ row, onClick, href }) {
   );
 }
 
-/** `view` is limitCopy's; `contact` the support link; `onFewer` takes the teacher back to remove scripts; `onClose` closes. */
-export default function LimitDialog({ view, contact, onFewer, onClose }) {
+/**
+ * `view` is limitCopy's; `contact` the support link; `onFewer` takes the teacher back to remove papers (or prepares fewer
+ * students); `onUpgrade` opens the plan page; `onClose` closes.
+ */
+export default function LimitDialog({ view, contact, onFewer, onUpgrade = () => {}, onClose }) {
   return (
     <Dialog
       aria-labelledby="limit-title"
@@ -46,6 +50,13 @@ export default function LimitDialog({ view, contact, onFewer, onClose }) {
       <DialogTitle id="limit-title">{view.title}</DialogTitle>
       <DialogContent>
         <p className="mst-limit-main">{view.main}</p>
+        {view.back ? (
+          <p className="mst-limit-sub" data-mst="limit-back">
+            {view.back.text}
+            {view.back.link ? contact ? <Link href={contact}>{view.back.link}</Link> : view.back.link : null}
+            {view.back.link ? '.' : null}
+          </p>
+        ) : null}
         {view.sub ? <p className="mst-limit-sub">{view.sub}</p> : null}
         {view.rows.length ? (
           <div className="mst-limit-rows">
@@ -53,7 +64,7 @@ export default function LimitDialog({ view, contact, onFewer, onClose }) {
               <ActionRow
                 href={row.id === 'contact' ? contact : undefined}
                 key={row.id}
-                onClick={row.id === 'fewer' ? onFewer : onClose}
+                onClick={row.id === 'fewer' ? onFewer : row.id === 'upgrade' ? onUpgrade : onClose}
                 row={row}
               />
             ))}

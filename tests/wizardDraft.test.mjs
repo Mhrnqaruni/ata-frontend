@@ -1,9 +1,19 @@
 // The kept set-up's storage (Phase 1.59, SOT-5): save and read, another account or space, a space switch from the
-// open wizard, a day's age, forget, the return address, and storage that throws.
+// open wizard, a day's age, forget, the return address, and storage that throws. Since Phase 1.64 (Step 17) it keeps
+// only the set-up from before a reading is done, never its questions, and an older record with questions isn't offered.
 // Area: assessments
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { WIZARD_PATH, clear, forget, read, returnPath, save } from '../src/areas/assessments/wizardDraft.js';
+import {
+  WIZARD_PATH,
+  clear,
+  forget,
+  keepSetUp,
+  read,
+  returnPath,
+  save,
+  setUpBefore,
+} from '../src/areas/assessments/wizardDraft.js';
 
 const KEY = 'mst.wizard.draft';
 const DAY = 24 * 60 * 60 * 1000;
@@ -46,7 +56,8 @@ test('a saved set-up reads back for the same teacher in the same space, stamped 
   save(draft());
   const kept = read('u1', 'personal');
   assert.equal(kept.analysisId, 'a1');
-  assert.deepEqual(kept.config, { questions: [{ label: '1', marks: 3 }] });
+  assert.equal(kept.config, undefined, "a reading's questions aren't kept: the server keeps the draft");
+  assert.equal(kept.resultOf, undefined);
   assert.deepEqual(kept.outsiders, ['Sam']);
   assert.ok(kept.savedAt >= before && kept.savedAt <= Date.now());
   assert.equal(returnPath('u1', 'personal'), `${WIZARD_PATH}?analysisId=a1`);
@@ -78,7 +89,7 @@ test('a space switch from the open wizard keeps the set-up in its own space (QA 
   const kept = read('u1', 'personal');
   assert.equal(kept.assessmentName, 'Fractions test', 'Personal keeps the set-up');
   assert.equal(kept.step, 2);
-  assert.deepEqual(kept.config, { questions: [{ label: '1', marks: 3 }] });
+  assert.equal(kept.config, undefined);
   save(draft({ step: 1 }));
   assert.equal(read('u1', 'personal').step, 1, 'its own space still saves it');
   save(draft({ spaceId: 'org-1', analysisId: 'a2' }));
@@ -150,4 +161,32 @@ test('storage that throws or is missing never breaks the wizard', () => {
   assert.doesNotThrow(() => save(draft()));
   assert.equal(read('u1', 'personal'), null);
   assert.doesNotThrow(() => clear());
+});
+
+test("a record from before Phase 1.64 with a reading's questions is read without an error, but not offered (Q2-30)", () => {
+  globalThis.sessionStorage = memoryStorage();
+  sessionStorage.setItem(KEY, JSON.stringify({ ...draft(), savedAt: Date.now() }));
+  assert.equal(read('u1', 'personal').analysisId, 'a1');
+  assert.equal(returnPath('u1', 'personal'), '', 'that reading is a draft card now');
+  sessionStorage.setItem(KEY, JSON.stringify({ ...draft({ resultOf: null, config: null }), savedAt: Date.now() }));
+  assert.equal(returnPath('u1', 'personal'), `${WIZARD_PATH}?analysisId=a1`, 'a reading that was still running');
+});
+
+test('a set-up from before any reading comes back for Create new assessment; an empty one keeps nothing (D44)', () => {
+  globalThis.sessionStorage = memoryStorage();
+  const audience = { class_ids: ['c1'], tag_ids: [], mode: 'any' };
+  keepSetUp('u1', 'personal', { assessmentName: 'Year 9 Science', audience });
+  const kept = setUpBefore('u1', 'personal');
+  assert.equal(kept.assessmentName, 'Year 9 Science');
+  assert.deepEqual(kept.audience, audience);
+  assert.equal(returnPath('u1', 'personal'), '', 'no reading to go back to: the wizard brings it back itself');
+  assert.equal(setUpBefore('u1', 'org-1'), null, "another space's wizard doesn't get it");
+  keepSetUp('u1', 'org-1', { assessmentName: '', audience: null });
+  assert.equal(setUpBefore('u1', 'personal').assessmentName, 'Year 9 Science', 'nor clears it');
+  keepSetUp('u1', 'personal', { assessmentName: '  ', audience: { class_ids: [], tag_ids: [] } });
+  assert.equal(setUpBefore('u1', 'personal'), null, 'emptied: nothing comes back');
+  save(draft({ resultOf: null, config: null }));
+  keepSetUp('u1', 'personal', { assessmentName: '', audience: null });
+  assert.equal(read('u1', 'personal').analysisId, 'a1', "an empty set-up never removes a reading's record");
+  assert.equal(setUpBefore('u1', 'personal'), null, 'a reading is never a set-up from before one (D12)');
 });

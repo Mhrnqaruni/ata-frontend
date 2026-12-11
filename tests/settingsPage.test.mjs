@@ -14,16 +14,16 @@ export { readPlanMe, readNotice, readAllowance } from './src/services/plansServi
 
 const NOW = Date.parse('2026-11-24T12:00:00Z');
 
-test('before launch only Account, Appearance and (in one) Organisation show', () => {
+test('before launch only Account and Appearance show in Personal, and the school adds Organisation', () => {
   assert.deepEqual(r.visibleSections({ launched: false, inOrganisation: false }), ['account', 'appearance']);
   assert.deepEqual(r.visibleSections({ launched: false, inOrganisation: true }), [
     'account',
-    'organisation',
     'appearance',
+    'organisation',
   ]);
 });
 
-test('after launch Plan and billing and Usage join, in the design order', () => {
+test('after launch Personal has Plan and billing and Usage; the school has the plan once, in Organisation', () => {
   assert.deepEqual(r.visibleSections({ launched: true, inOrganisation: false }), [
     'account',
     'plan',
@@ -32,10 +32,9 @@ test('after launch Plan and billing and Usage join, in the design order', () => 
   ]);
   assert.deepEqual(r.visibleSections({ launched: true, inOrganisation: true }), [
     'account',
-    'plan',
     'usage',
-    'organisation',
     'appearance',
+    'organisation',
   ]);
 });
 

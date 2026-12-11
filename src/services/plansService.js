@@ -34,7 +34,16 @@ function readPlan(row) {
   };
 }
 
-/** One allowance, one unit over one period (month, day or total). `left` counts to the included amount for a soft one. */
+// What a trial turns into when it ends: { plan, limit, period }, or null (an organisation's trial has nothing after it).
+const readAfter = (row) =>
+  row && typeof row === 'object' && text(row.plan)
+    ? { plan: text(row.plan), limit: num(row.limit), period: row.period === 'total' ? 'total' : 'month' }
+    : null;
+
+/**
+ * One allowance, one unit over one period (month, day or total). `left` counts to the included amount for a soft one.
+ * The credits row (Phase 1.61, unit "credits") also says when a trial ends (`endsAt`) and what follows it (`after`).
+ */
 export function readAllowance(row) {
   const limit = num(row?.limit);
   const used = count(row?.used);
@@ -49,9 +58,14 @@ export function readAllowance(row) {
     soft,
     ceiling: soft ? num(row?.ceiling) : null,
     resetsAt: text(row?.resets_at),
+    endsAt: text(row?.ends_at),
+    after: readAfter(row?.after),
     held: count(row?.held), // units held by work in progress, already part of `used`
   };
 }
+
+/** What each action costs in credits, from plans/me's `costs`: { script, feedback_document, quiz_ai, assessment, other }. */
+export const readCosts = (row) => Object.fromEntries(UNITS.map((unit) => [unit, num(row?.[unit])]));
 
 /** A one-time allowance: the first class set, or extra units from MySmartTeach. */
 export const readGrant = (row) => ({
@@ -110,8 +124,8 @@ function readHeld(held) {
 /**
  * The space's plan as the app holds it. Before launch the server says { launched: false } and nothing else is read, so
  * no plan shows anywhere. `payments` is 'off' unless the server says test or live, so a button that could only refuse never
- * shows by mistake. { launched, plan, trialDaysLeft, earlyAccessUntil, payments, seats, card, billing, allowances, grants,
- * notices, contact, admins, warnings }.
+ * shows by mistake. { launched, plan, trialDaysLeft, earlyAccessUntil, payments, creditsOn, costs, pagesPerScript, seats,
+ * card, billing, allowances, grants, notices, contact, admins, warnings }. With `creditsOn` the allowances hold one "credits" row.
  */
 export function readPlanMe(data) {
   const contact = text(data?.contact);
@@ -124,6 +138,8 @@ export function readPlanMe(data) {
     trialDaysLeft: num(data.trial_days_left),
     earlyAccessUntil: text(data.early_access_until),
     payments: ['test', 'live'].includes(data.payments) ? data.payments : 'off',
+    creditsOn: data.credits_on === true, // this space counts credits (one allowance) instead of units
+    costs: readCosts(data.costs),
     pagesPerScript: num(data.pages_per_script), // the owner's setting, 4 to begin with; null until the server sends it
     seats: readSeats(data.seats),
     card: readCard(data.card),
@@ -169,14 +185,20 @@ const readUnits = (units) => {
   );
 };
 
+// A month's credits: { total, units: { script: 900, … } }, or null while credits are off and for months before they began.
+const readMonthCredits = (row) =>
+  row && typeof row === 'object' ? { total: count(row.total), units: readUnits(row.units) } : null;
+
 /**
- * The usage history: { months: [{ month: '2026-11', units: { script: 24, … }, days: [{ day, scripts }], assessments:
- * [{ id, title, date, scripts }] }] }, newest month first. A month's days and assessments are those of that month.
+ * The usage history: { months: [{ month: '2026-11', units: { script: 24, … }, credits: { total, units } | null, days: [{
+ * day, scripts }], assessments: [{ id, title, date, scripts }] }] }, newest month first. A month's days and assessments are
+ * those of that month; `units` stays the count of each action, `credits` what they cost.
  */
 export function readUsage(data) {
   const months = list(data?.months).map((row) => ({
     month: String(row?.month ?? ''),
     units: readUnits(row?.units),
+    credits: readMonthCredits(row?.credits),
     days: list(row?.days).map((day) => ({
       day: String(day?.day ?? day?.date ?? ''),
       scripts: count(day?.scripts ?? day?.count),
@@ -199,9 +221,15 @@ export async function getUsage({ months = 12 } = {}, { signal } = {}) {
   return readUsage(data);
 }
 
+// A member's credits: { period: 'month' | 'total', used, limit }; the limit is null for a past month. Null while credits are off.
+const readMemberCredits = (row) =>
+  row && typeof row === 'object'
+    ? { period: row.period === 'total' ? 'total' : 'month', used: count(row.used), limit: num(row.limit) }
+    : null;
+
 /**
  * Each member's use of one month in an organisation, for its admins: { month, members: [{ id, name, former, units,
- * limits }] }. A former member's past use stays.
+ * credits, limits }] }. A former member's past use stays.
  */
 export function readOrgUsage(data) {
   return {
@@ -211,6 +239,7 @@ export function readOrgUsage(data) {
       name: String(row?.name ?? ''),
       former: Boolean(row?.former ?? (row?.status && row.status !== 'active')),
       units: readUnits(row?.units),
+      credits: readMemberCredits(row?.credits),
       // A month limit by unit; null means that unit has no limit, and stays null.
       limits: Object.fromEntries(Object.entries(row?.limits ?? {}).map(([unit, limit]) => [unit, num(limit)])),
     })),
@@ -231,10 +260,11 @@ export async function getOrgUsage(orgId, month, { signal } = {}) {
 /**
  * POST /api/plans/check: asks whether `quantity` of `unit` fits, without holding anything. It answers 402 PLAN_LIMIT when
  * it doesn't, and api.js opens the limit dialog for that, so the caller only has to stop (error.isPlanLimit). `flow` says
- * which upload asks ('batch', 'manual'), so the dialog can offer to remove scripts.
+ * which upload asks ('batch', 'manual'), so the dialog can offer to remove scripts. `also` is the ask's other parts, such as
+ * { assessment: 1 } for the assessment a marking upload starts, so the server checks the whole ask as the hold will.
  */
-export const checkPlan = (unit, quantity, { flow = null } = {}) =>
-  api.post('/api/plans/check', { unit, quantity }, { mstPlanFlow: flow }).then(() => true);
+export const checkPlan = (unit, quantity, { flow = null, also = null } = {}) =>
+  api.post('/api/plans/check', { unit, quantity, ...(also ? { also } : {}) }, { mstPlanFlow: flow }).then(() => true);
 
 /** The notice stays hidden for its period, for this teacher. */
 export async function dismissNotice(id) {

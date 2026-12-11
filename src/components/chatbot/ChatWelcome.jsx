@@ -1,4 +1,5 @@
-// The welcome for an empty assistant chat, with a button that asks for an overview of all data or of one item.
+// The welcome for an empty assistant chat. The floating chat's names its class or student and has a button that
+// asks for an overview; the Assistant page's is the greeting alone, with its examples under the box (ChatExamples).
 // Area: chat
 
 import React from 'react';
@@ -6,7 +7,21 @@ import { Button } from '@mui/material';
 import InsightsIcon from '@mui/icons-material/Insights';
 import AutoAwesome from '@mui/icons-material/AutoAwesome';
 
-const ChatWelcome = ({ onSend, entityName }) => {
+const Star = () => (
+  <span aria-hidden="true" className="mst-chat-star">
+    <AutoAwesome />
+  </span>
+);
+
+const ChatWelcome = ({ onSend, entityName, greetingOnly = false }) => {
+  if (greetingOnly) {
+    return (
+      <div className="mst-chat-welcome">
+        <Star />
+        <h2 className="mst-chat-welcome-title">How can I help?</h2>
+      </div>
+    );
+  }
   const handleClick = () => {
     const prompt = entityName
       ? `Give me a comprehensive overview of ${entityName}.`
@@ -15,9 +30,7 @@ const ChatWelcome = ({ onSend, entityName }) => {
   };
   return (
     <div className="mst-chat-welcome">
-      <span aria-hidden="true" className="mst-chat-star">
-        <AutoAwesome />
-      </span>
+      <Star />
       <h2 className="mst-chat-welcome-title">
         {entityName ? `Ask about ${entityName}` : 'Ask about your classes, students and quizzes'}
       </h2>

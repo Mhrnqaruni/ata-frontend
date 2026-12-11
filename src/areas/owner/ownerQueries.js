@@ -86,6 +86,8 @@ export const usePreviewPlan = (code) =>
   useOwnerWrite(() => ['POST', `/plans/${enc(code)}/preview`], { refresh: false });
 export const useSavePlan = (code) => useOwnerWrite(() => ['PUT', `/plans/${enc(code)}`]);
 export const useSaveSettings = () => useOwnerWrite(() => ['PUT', '/plan-settings']);
+// What a settings save would record and who a lower amount affects (Phase 1.62, SOT-3): the save's body, no reason.
+export const usePreviewSettings = () => useOwnerWrite(() => ['POST', '/plan-settings/preview'], { refresh: false });
 export const useSpaceAction = () => useOwnerWrite((id) => ['POST', `/spaces/${enc(id)}/actions`]);
 export const useResetLink = () => useOwnerWrite((id) => ['POST', `/users/${enc(id)}/reset-link`]);
 

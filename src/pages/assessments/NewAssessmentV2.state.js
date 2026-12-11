@@ -20,6 +20,7 @@ export const initialStateV2 = {
   answerKeyFiles: [],
   uploadMode: 'batch', // 'batch' or 'manual'
   config: null, // Will hold the AI-parsed V2 config object
+  readFiles: null, // filesKey() of the files the questions were read from (Phase 1.64)
   answerSheetFiles: [],
   manualStudentFiles: {}, // New state: { [entityId]: File[] }
   outsiders: [], // New state: { id: string, name: string }[]
@@ -27,16 +28,32 @@ export const initialStateV2 = {
   error: null,
 };
 
+// The question paper's and answer key's names and sizes, in order: what "the files differ" compares, with no hashing.
+const filesKey = ({ questionFiles, answerKeyFiles }) =>
+  JSON.stringify([questionFiles, answerKeyFiles].map((files) => files.map((file) => [file.name, file.size])));
+
+/**
+ * Whether the files differ from the files the questions were read from, by names, sizes or order (Phase 1.64, SOT-4).
+ * While they do, the questions are read-only and Next waits for Read again. Adding a file and removing it again gives
+ * the same files.
+ */
+export const filesChanged = (state) => Boolean(state.config) && filesKey(state) !== state.readFiles;
+
 // This reducer function manages all state transitions for the V2 wizard.
 export function wizardReducerV2(state, action) {
   switch (action.type) {
-    case 'RESTORE_ANALYSIS':
-      return { ...state, ...action.payload, status: 'parsing', error: null };
+    case 'RESTORE_ANALYSIS': {
+      // A reading's files have downloaded. With no questions yet, they are the files that were read; during Read again
+      // the old reading's files stay the ones compared with, until the new reading succeeds (Phase 1.64, SOT-4).
+      const next = { ...state, ...action.payload, status: 'parsing', error: null };
+      return state.config ? next : { ...next, readFiles: filesKey(next) };
+    }
 
     case 'RESTORE_RETRY':
       return {
         ...initialStateV2,
         config: action.payload.config,
+        readFiles: filesKey(initialStateV2), // its questions came with no files here: adding one shows Read again
         status: 'reviewing',
         assessmentName: action.payload.config.assessmentName,
         classId: action.payload.config.classId,
@@ -47,22 +64,19 @@ export function wizardReducerV2(state, action) {
           .map((file) => ({ id: file.entityId, name: file.name })),
       };
 
-    // --- [NEW ACTIONS] ---
+    // A file change keeps the questions (Phase 1.64, R4): while the files differ, they're read-only (filesChanged).
     case 'SET_QUESTION_FILES':
       return {
         ...state,
         questionFiles: typeof action.payload === 'function' ? action.payload(state.questionFiles) : action.payload,
-        config: null,
         error: null,
-      }; // Reset config on new file
+      };
     case 'SET_ANSWER_KEY_FILES':
       return {
         ...state,
         answerKeyFiles: typeof action.payload === 'function' ? action.payload(state.answerKeyFiles) : action.payload,
-        config: null,
         error: null,
       };
-    // --- [END NEW ACTIONS] ---
 
     case 'UPDATE_FIELD':
       // When switching upload modes, reset all file states to prevent conflicts.
@@ -80,8 +94,9 @@ export function wizardReducerV2(state, action) {
       // Keep the accepted questions while a replacement or reference is prepared.
       return { ...state, status: 'parsing', error: null };
     case 'PARSE_SUCCESS':
-      // When parsing succeeds, we populate the config and move to the 'reviewing' state.
-      return { ...state, status: 'reviewing', config: action.payload };
+      // When parsing succeeds, we populate the config and move to the 'reviewing' state. The files it was read from
+      // become the ones compared with, so a successful Read again makes them match.
+      return { ...state, status: 'reviewing', config: action.payload, readFiles: filesKey(state) };
     case 'PARSE_FAILURE':
       return { ...state, status: 'setup', error: action.payload };
     case 'START_SUBMITTING':

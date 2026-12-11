@@ -44,7 +44,7 @@ export const OWNER_SECTIONS = [
       { text: 'Plans', icon: WorkspacePremiumOutlined, path: '/owner/plans', also: ['/owner/plan-settings'] },
       { text: 'Business', icon: QueryStatsOutlined, path: '/owner/business' },
       { text: 'Sign-ups to check', icon: PersonSearchOutlined, path: '/owner/signups' },
-      { text: 'Over fair use', icon: SpeedOutlined, path: '/owner/over-fair-use' },
+      { text: 'Low on credits', icon: SpeedOutlined, path: '/owner/over-fair-use' }, // the old address, so links work
       { text: 'Billing problems', icon: ReceiptLongOutlined, path: '/owner/billing-problems' },
     ],
   },

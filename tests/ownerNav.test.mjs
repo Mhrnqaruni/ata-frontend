@@ -33,7 +33,7 @@ test('Needs attention sits under Overview, and Billing has no Plan settings item
   assert.deepEqual(texts(OWNER_SECTIONS[0]), ['Overview', 'Needs attention']);
   assert.equal(OWNER_SECTIONS[0].label, null);
   const billing = OWNER_SECTIONS.find((group) => group.label === 'Billing');
-  assert.deepEqual(texts(billing), ['Plans', 'Business', 'Sign-ups to check', 'Over fair use', 'Billing problems']);
+  assert.deepEqual(texts(billing), ['Plans', 'Business', 'Sign-ups to check', 'Low on credits', 'Billing problems']);
   assert.equal(
     all.some((item) => item.text === 'Plan settings'),
     false
@@ -61,5 +61,5 @@ test('Plans is the current item on its own pages and on Plan settings, and nothi
   assert.deepEqual(current('/owner/problems'), ['Needs attention']);
   assert.deepEqual(current('/owner/users/abc'), ['Users']);
   assert.deepEqual(current('/owner/organizations/org-1'), ['Organizations']);
-  assert.deepEqual(current('/owner/over-fair-use'), ['Over fair use']);
+  assert.deepEqual(current('/owner/over-fair-use'), ['Low on credits'], 'the old address, renamed (design §3.19)');
 });

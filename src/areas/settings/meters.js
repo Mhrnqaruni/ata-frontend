@@ -1,7 +1,8 @@
-// What each usage meter shows (Phase 1.53, design §3.5, §0): a row per unit with its bar, what is left, one-time allowances,
-// soft limits with a tick and ceiling, a Today row for each daily limit, "34 of 30 used" and held units. Pure, so tested.
+// What each usage meter shows (Phase 1.53, design §3.5, §0): a row per unit with its bar, what is left, soft limits and held units;
+// Phase 1.61 adds the one "Your credits" meter and the Usage line in credits (SOT-7). Pure, so tested.
 // Area: settings
 
+import { CREDITS, creditDate, creditEnd } from './creditWords';
 import { trialDays, ukDate, ukEndDate } from './dates';
 import { USAGE } from './usageWords';
 
@@ -100,8 +101,112 @@ export function usageRows(me, now = Date.now()) {
   return { month, today };
 }
 
-/** The line under the section title: "Teacher Free · resets on 1 Dec", or the trial's with its days left. */
-export function usageHeader(me, { organisation = false, now = Date.now() } = {}) {
+// ── Credits (Phase 1.61, SOT-7, design §3.4) ─────────────────────────────────────────────────────
+
+/** The credits row of a plan read: the one allowance in credits, or null while credits are off (the unit view then stays). */
+export const creditsRow = (me) => (me?.creditsOn ? (me.allowances.find((a) => a.unit === 'credits') ?? null) : null);
+
+const planEnded = (me) => me.plan?.status === 'ended';
+
+// "<space> · 8,000 credits a month", "<space> · Trial until 6 January", the space alone once an organisation's plan has ended.
+function creditsHeader(me, row, { space, now }) {
+  const part = planEnded(me)
+    ? ''
+    : row.period === 'total'
+      ? CREDITS.headerTrial(creditEnd(row.endsAt, now))
+      : CREDITS.headerMonth(row.limit);
+  return [space, part].filter(Boolean).join(' · ');
+}
+
+// The words that say when waiting work can start again, while the teacher is running low or has none left.
+function waiting({ none, trial, day }) {
+  if (!day) return null;
+  if (none) return trial ? CREDITS.noneTrial(day) : CREDITS.noneMonth(day);
+  return trial ? CREDITS.waitsTrial(day) : CREDITS.waitsMonth(day);
+}
+
+// An organisation's trial: nothing follows it by itself, so these words stand where the renewal and the waiting lines would be.
+function orgTrialNotes({ day, admin, orgName, admins }) {
+  if (!day) return [];
+  if (!admin) return [{ text: CREDITS.orgTrialMember(day, admins[0]) }];
+  return [{ text: CREDITS.orgTrialAdmin(day, orgName), link: CREDITS.contactUs, after: '.' }];
+}
+
+// The small lines under the meter: the first class set and owner's grants still left, and credits held by work in progress.
+function creditLines(me, row, now) {
+  const lines = me.grants
+    .filter((grant) => grant.unit === 'credits' && grant.left > 0)
+    .map((grant, index) => ({
+      id: `${grant.kind}-${index}`,
+      icon: 'info',
+      text:
+        grant.kind === 'first_class_set'
+          ? CREDITS.firstClass(grant.left)
+          : CREDITS.extra(grant.left, creditEnd(grant.expiresAt, now)),
+    }));
+  if (row.held > 0) lines.push({ id: 'held', icon: 'hourglass', text: CREDITS.held(row.held) });
+  return lines;
+}
+
+/**
+ * "Your credits" as the page draws it (design §3.4): { mode, left, bar, name, value, renew, trial, chip, waits, lines, notes }.
+ * `left` is the API's (extra credits in, held ones out), so the lines under it reconcile. The bar warns from 80% used, and
+ * the chip says "Running low", or "None left" at 0, so the warning never rests on colour. Null while credits are off.
+ * `mode` is month, trial (Personal), org-trial or ended; `organisation`, `admin` and `orgName` say whose credits these are.
+ */
+export function creditMeter(me, { organisation = false, admin = false, orgName = '', now = Date.now() } = {}) {
+  const row = creditsRow(me);
+  if (!row) return null;
+  if (planEnded(me)) return { mode: 'ended', left: 0, bar: null, lines: [], notes: [{ text: CREDITS.ended }] };
+  const trial = row.period === 'total';
+  const orgTrial = trial && organisation;
+  const day = trial ? creditEnd(row.endsAt, now) : creditDate(row.resetsAt, now);
+  const left = Math.max(0, row.left ?? 0);
+  const low = row.limit > 0 && row.used >= WARN_AT * row.limit;
+  const none = left <= 0;
+  const flagged = low || none;
+  const value =
+    row.limit === null
+      ? CREDITS.usedOnly(row.used)
+      : (trial ? CREDITS.usedTrial : CREDITS.usedMonth)(row.used, row.limit);
+  return {
+    mode: orgTrial ? 'org-trial' : trial ? 'trial' : 'month',
+    left,
+    used: row.used,
+    limit: row.limit,
+    bar: row.limit > 0 ? { fill: percent(row.used, row.limit), tone: flagged ? 'warn' : 'ok' } : null,
+    name: trial ? CREDITS.meterTrial : CREDITS.meterMonth,
+    value,
+    renew: !trial && day ? CREDITS.renew(day) : null,
+    trial:
+      trial && !organisation
+        ? { line: CREDITS.trial(row.limit, day, row.after), unused: day ? CREDITS.trialUnused(day) : null }
+        : null,
+    chip: none ? { id: 'none', label: CREDITS.noneLeft } : low ? { id: 'low', label: CREDITS.runningLow } : null,
+    waits: flagged && !orgTrial ? waiting({ none, trial, day }) : null,
+    lines: creditLines(me, row, now),
+    notes: orgTrial ? orgTrialNotes({ day, admin, orgName, admins: me.admins ?? [] }) : [],
+  };
+}
+
+/** The price list: [{ key, name, hint, cost }] from plans/me's costs, leaving out any action whose cost isn't known. */
+export const costRows = (me) =>
+  CREDITS.costRows
+    .filter((row) => me.costs?.[row.key] !== null && me.costs?.[row.key] !== undefined)
+    .map((row) => ({
+      key: row.key,
+      name: row.name,
+      hint: row.hint ? row.hint(me.pagesPerScript ?? 4) : null,
+      cost: me.costs[row.key],
+    }));
+
+/**
+ * The line under the section title: "Teacher Free · resets on 1 Dec", or the trial's with its days left. With credits on, it
+ * names the space whose credits Usage shows (`space`): "Oak Primary · 8,000 credits a month", "Personal · Trial until 6 January".
+ */
+export function usageHeader(me, { organisation = false, now = Date.now(), space = '' } = {}) {
+  const credits = creditsRow(me);
+  if (credits) return creditsHeader(me, credits, { space, now });
   const plan = organisation && me.plan.name ? `${me.plan.name} plan` : me.plan.name;
   const reset = ukDate(me.allowances.find((a) => a.period === 'month' && a.resetsAt)?.resetsAt, now);
   if (me.plan.status === 'trial') return USAGE.headerTrial(plan, reset, trialDays(me, now));

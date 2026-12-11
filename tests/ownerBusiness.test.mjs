@@ -3,7 +3,14 @@
 // Area: owner
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { conversionWords, economicsRow, payingWords } from '../src/areas/owner/billing/businessRules.js';
+import {
+  COST_CAPTION,
+  conversionWords,
+  costRows,
+  economicsRow,
+  notPayingWords,
+  payingWords,
+} from '../src/areas/owner/billing/businessRules.js';
 import { changeLink, spaceLink } from '../src/areas/owner/billing/links.js';
 import { currentMonth, hasNextMonth, monthLabel, readMonth, shiftMonth } from '../src/areas/owner/billing/months.js';
 
@@ -82,4 +89,108 @@ test('a row of "AI cost against revenue": pounds for revenue, dollars for cost, 
     perPayer: '—',
   });
   assert.equal(economicsRow({ paying: 0, revenue_pence: 0, ai_cost_usd: null, cost_per_paying_usd: null }).cost, '—');
+});
+
+// ---- Phase 1.62, S9b: every AI cost, paying or not (R7; design §3.7; SOT-8) ----
+const PLAN_ROWS = [
+  {
+    code: 'teacher_pro',
+    name: 'Teacher Pro',
+    paying: 3,
+    revenue_pence: 2697,
+    ai_cost_usd: '12.40',
+    cost_per_paying_usd: '4.1333',
+  },
+  {
+    code: 'department',
+    name: 'Department',
+    paying: 1,
+    revenue_pence: 3325,
+    ai_cost_usd: '41.20',
+    cost_per_paying_usd: '41.2',
+  },
+  {
+    code: 'school',
+    name: 'School',
+    paying: 2,
+    revenue_pence: 24917,
+    ai_cost_usd: '38.10',
+    cost_per_paying_usd: '19.05',
+  },
+];
+const MONTH = {
+  by_plan: PLAN_ROWS,
+  not_paying: { spaces: 1846, ai_cost_usd: '412.30' },
+  other_ai_cost_usd: '18.20',
+  ai_cost_total_usd: '522.20',
+  payments: 'off',
+};
+const dollars = (row) => Math.round(Number(row.cost.slice(1)) * 100);
+
+test('the cost table reads the paying plans, their subtotal, Not paying, other AI work and the total, in order', () => {
+  const rows = costRows(MONTH);
+  assert.deepEqual(
+    rows.map((row) => row.name),
+    [
+      'Teacher Pro',
+      'Department',
+      'School',
+      'Paying plans',
+      'Not paying',
+      'Parent mode and other AI work',
+      'Total AI cost',
+    ]
+  );
+  assert.deepEqual(
+    rows.map((row) => row.kind),
+    ['plan', 'plan', 'plan', 'subtotal', 'not_paying', 'other', 'total']
+  );
+  const [pro, , , subtotal, notPaying, other, total] = rows;
+  assert.deepEqual([pro.paying, pro.revenue, pro.cost, pro.perPayer], ['3', '£26.97', '$12.40', '$4.13']);
+  // the subtotal puts the paying count, revenue and AI cost side by side
+  assert.deepEqual(
+    [subtotal.paying, subtotal.revenue, subtotal.cost, subtotal.perPayer],
+    ['6', '£309.39', '$91.70', '']
+  );
+  // Not paying: AI cost only, with who it counts under its name
+  assert.equal(notPaying.note, '1,846 accounts. Trials, early access, Free, plans you gave, and ended organizations.');
+  assert.deepEqual(
+    [notPaying.paying, notPaying.revenue, notPaying.cost, notPaying.perPayer],
+    ['—', '—', '$412.30', '—']
+  );
+  assert.deepEqual([other.paying, other.revenue, other.cost], ['—', '—', '$18.20']);
+  assert.deepEqual([total.paying, total.revenue, total.cost, total.perPayer], ['', '', '$522.20', '']);
+  // the three rows above the total add up to it
+  assert.equal(dollars(subtotal) + dollars(notPaying) + dollars(other), dollars(total));
+});
+
+test('with no paying plans "No paying plans yet." stands in for their rows and the subtotal; the rest still shows', () => {
+  const before = {
+    by_plan: [],
+    not_paying: { spaces: 1, ai_cost_usd: '0.5' },
+    other_ai_cost_usd: '0',
+    ai_cost_total_usd: '0.5',
+  };
+  const rows = costRows(before);
+  assert.deepEqual(
+    rows.map((row) => row.name),
+    ['No paying plans yet.', 'Not paying', 'Total AI cost']
+  );
+  assert.equal(rows[0].kind, 'none');
+  assert.equal(rows[1].note, '1 account. Trials, early access, Free, plans you gave, and ended organizations.');
+  assert.equal(rows[2].cost, '$0.5');
+});
+
+test('Parent mode and other AI work is left out at $0, and an older answer shows only what it has', () => {
+  const names = (data) => costRows(data).map((row) => row.name);
+  assert.equal(names({ ...MONTH, other_ai_cost_usd: '0.00' }).includes('Parent mode and other AI work'), false);
+  assert.equal(names({ ...MONTH, other_ai_cost_usd: null }).includes('Parent mode and other AI work'), false);
+  assert.deepEqual(names({ by_plan: PLAN_ROWS }), ['Teacher Pro', 'Department', 'School', 'Paying plans']);
+  assert.deepEqual(names({}), ['No paying plans yet.']);
+  assert.equal(notPayingWords(0), '0 accounts. Trials, early access, Free, plans you gave, and ended organizations.');
+  assert.equal(notPayingWords(undefined), '');
+  assert.equal(
+    COST_CAPTION,
+    'Every AI cost this month, paying or not. Revenue is in pounds; AI cost is an estimate in US dollars.'
+  );
 });

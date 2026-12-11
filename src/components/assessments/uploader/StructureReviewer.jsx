@@ -12,6 +12,7 @@ import MathTextDisplay from '../../common/MathTextDisplay';
 import QuestionNavigator from '../../common/QuestionNavigator';
 import { ExtractionSummary, QuestionReadingNotes } from './ExtractionReviewNotes';
 import { answersFromPaper } from '../../../areas/assessments/wizardRules';
+import { markText } from '../../../areas/assessments/AnswerKeyText';
 
 const MaxScoreField = ({ value, onChange, disabled }) => {
   const props = useNumberInput(value || 0, onChange, { defaultValue: 0, min: 1, max: 1000, integer: false });
@@ -90,7 +91,6 @@ export default function StructureReviewer({ config, dispatch, disabled, reading 
         />
       )}
       <div className="mst-structure-toolbar">
-        <p>Check the extracted questions and answers before you continue.</p>
         {showAll && (
           <div>
             <Button size="small" onClick={() => setExpanded(questions.map((q) => q.id))}>
@@ -165,7 +165,7 @@ export default function StructureReviewer({ config, dispatch, disabled, reading 
                                   sx={{ flex: 'none' }}
                                 />
                               )}
-                              <span className="mst-hint">{q.maxScore ?? 0} marks</span>
+                              <span className="mst-hint">{markText(q.maxScore ?? 0)}</span>
                               <span aria-hidden="true">{open ? '−' : '+'}</span>
                             </button>
                             {open && (
@@ -205,7 +205,6 @@ export default function StructureReviewer({ config, dispatch, disabled, reading 
                                     multiline
                                     minRows={2}
                                     label="Model answer"
-                                    helperText="Review or enter the expected answer"
                                     value={q.answer || ''}
                                     onChange={(event) => update(section.id, q.id, 'answer', event.target.value)}
                                     disabled={disabled}
@@ -215,7 +214,7 @@ export default function StructureReviewer({ config, dispatch, disabled, reading 
                                     multiline
                                     minRows={2}
                                     label="Marking scheme"
-                                    helperText="What earns the marks"
+                                    placeholder="What earns the marks (optional)"
                                     value={q.rubric || ''}
                                     onChange={(event) => update(section.id, q.id, 'rubric', event.target.value)}
                                     disabled={disabled}

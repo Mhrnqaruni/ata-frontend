@@ -9,10 +9,11 @@ import { useSnackbar } from '../../../hooks/useSnackbar';
 import { ownerError } from '../ownerApi';
 import { usePreviewPlan, useSavePlan } from '../ownerQueries';
 import { SAVE_FAILED } from './billingWords';
-import { changeSentences } from './changeWords';
 import PlanForm from './PlanForm';
 import ReasonDialog from './ReasonDialog';
-import { affectedLines, editBase, formToBody, planChanged, planToForm, readPreview, validatePlan } from './planRules';
+import { editBase, formToBody, planChanged, planToForm, readPreview, validatePlan } from './planRules';
+import { saveSummary } from './planSummary';
+import './planPages.css';
 
 // A short bulleted list, or nothing when there are no lines.
 function Lines({ lines }) {
@@ -26,11 +27,20 @@ function Lines({ lines }) {
   );
 }
 
-export default function PlanEditor({ plan }) {
+// Plain sentences under the lines: what the save means for the people on the plan.
+const Notes = ({ lines }) =>
+  lines.map((line) => (
+    <p className="owner-plan-note" key={line}>
+      {line}
+    </p>
+  ));
+
+// `credits` is { on, amount }: whether credits are on, and the plan's amount in words (Edit plan's Credits card).
+export default function PlanEditor({ plan, credits }) {
   const { showSnackbar } = useSnackbar();
   const base = editBase(plan); // the form starts from the newest version, and "changed" means changed from it
   const [form, setForm] = useState(() => planToForm(base));
-  const [reviewing, setReviewing] = useState(null); // { body, changes, preview } while the confirmation is open
+  const [reviewing, setReviewing] = useState(null); // { body, summary } while the confirmation is open
   const [notice, setNotice] = useState('');
   const preview = usePreviewPlan(plan.code);
   const save = useSavePlan(plan.code);
@@ -44,8 +54,12 @@ export default function PlanEditor({ plan }) {
     const body = formToBody(form);
     try {
       const reach = readPreview(await preview.mutateAsync({ body }));
-      // what this save changes, from the version the form started from (#342b)
-      setReviewing({ body, changes: changeSentences(formToBody(planToForm(base)), body), preview: reach });
+      // what this save changes, from the version the form started from (#342b), and what that means for who's on it
+      const was = formToBody(planToForm(base));
+      setReviewing({
+        body,
+        summary: saveSummary({ plan, was, body, preview: reach, creditsOn: Boolean(credits?.on) }),
+      });
     } catch (failure) {
       setNotice(ownerError(failure, SAVE_FAILED));
     }
@@ -60,7 +74,7 @@ export default function PlanEditor({ plan }) {
   return (
     <>
       <form noValidate onSubmit={review}>
-        <PlanForm errors={errors} form={form} onChange={setForm} plan={plan} />
+        <PlanForm credits={credits} errors={errors} form={form} onChange={setForm} plan={plan} />
         {notice ? <Alert severity="error">{notice}</Alert> : null}
         <div className="owner-form-actions mst-g1 mst-rim">
           <Button component={Link} to="/owner/plans">
@@ -75,8 +89,9 @@ export default function PlanEditor({ plan }) {
         <ReasonDialog
           intro={
             <>
-              <Lines lines={reviewing.changes} />
-              <Lines lines={affectedLines(plan, reviewing.preview)} />
+              <Lines lines={reviewing.summary.changes} />
+              <Lines lines={reviewing.summary.reach} />
+              <Notes lines={reviewing.summary.notes} />
             </>
           }
           onClose={() => setReviewing(null)}

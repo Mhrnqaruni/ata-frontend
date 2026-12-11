@@ -1,4 +1,5 @@
-// The Assessments list page: search and filter, open, rename or delete an assessment, start a new or quick one.
+// The Assessments list page: search and filter, open, rename or delete an assessment, start a new or quick one, and
+// continue or delete a draft (Phase 1.64).
 // Area: assessments
 
 import { useTeacherData } from '../hooks/useTeacherData';
@@ -15,6 +16,8 @@ import AssignmentTurnedInOutlined from '@mui/icons-material/AssignmentTurnedInOu
 
 import RenameActivityDialog from '../components/common/RenameActivityDialog';
 import AssessmentCard from '../components/assessments/AssessmentCard';
+import DraftCard from '../areas/assessments/DraftCard';
+import { DRAFT, gridItems, hasWork } from '../areas/assessments/draftList';
 import ConfirmationModal from '../components/common/ConfirmationModal';
 import assessmentService from '../services/assessmentService';
 import quickService from '../services/quickAssessmentService';
@@ -51,7 +54,7 @@ const Assessments = () => {
   const [params, setParams] = useSearchParams();
   const focused = useRef(null);
   const search = params.get('q') || '';
-  const statuses = ['Queued', 'Processing', 'Summarizing', 'Pending Review', 'Completed', 'Failed'];
+  const statuses = [DRAFT, 'Queued', 'Processing', 'Summarizing', 'Pending Review', 'Completed', 'Failed'];
   const status = statuses.includes(params.get('status')) ? params.get('status') : '';
   const focus = params.get('focus');
   const updateFilter = (key, value) => {
@@ -64,14 +67,12 @@ const Assessments = () => {
   const { showSnackbar } = useSnackbar();
   const assessmentQuery = useTeacherData('assessments');
   const quickQuery = useTeacherData('quick');
+  const draftQuery = useTeacherData('drafts');
   const assessments = assessmentQuery.data || [];
+  const drafts = draftQuery.data || [];
   const quickPreparations = quickQuery.data || [];
-  const visibleAssessments = assessments.filter((job) =>
-    focus
-      ? job.id === focus
-      : (!status || job.status === status) &&
-        `${job.assessmentName} ${job.className || ''}`.toLocaleLowerCase().includes(search.trim().toLocaleLowerCase())
-  );
+  const visibleAssessments = gridItems(assessments, drafts, { search, status, focus }); // drafts among them, by date
+  const anything = hasWork(assessments, drafts);
   useEffect(() => {
     if (!focus || focused.current === focus || !assessmentQuery.data) return;
     const card = document.getElementById(`assessment-${focus}`);
@@ -120,7 +121,7 @@ const Assessments = () => {
   const renderContent = () => {
     if (isLoading) return <LoadingSkeletons />;
     if (error) return null;
-    if (assessments.length === 0) return <EmptyState onGradeNew={handleNavigateToNew} />;
+    if (!anything) return <EmptyState onGradeNew={handleNavigateToNew} />;
 
     return (
       <Box
@@ -131,14 +132,18 @@ const Assessments = () => {
           '@media(min-width:1280px)': { gridTemplateColumns: 'repeat(3,minmax(0,1fr))' },
         }}
       >
-        {visibleAssessments.map((job) => (
-          <AssessmentCard
-            key={job.id}
-            job={job}
-            onRename={() => setRenameItem({ kind: 'assessment', id: job.id, name: job.assessmentName })}
-            onDelete={() => handleOpenConfirm(job)}
-          />
-        ))}
+        {visibleAssessments.map((job) =>
+          job.draft ? (
+            <DraftCard key={`draft-${job.id}`} draft={job} />
+          ) : (
+            <AssessmentCard
+              key={job.id}
+              job={job}
+              onRename={() => setRenameItem({ kind: 'assessment', id: job.id, name: job.assessmentName })}
+              onDelete={() => handleOpenConfirm(job)}
+            />
+          )
+        )}
         <AddCard
           hint="A paper, its mark scheme and the answer sheets"
           label="Create new assessment"
@@ -167,6 +172,11 @@ const Assessments = () => {
       />
       <QueryNotice query={assessmentQuery} label="assessments" />
       <QueryNotice query={quickQuery} label="Quick preparations" />
+      {draftQuery.data === undefined && draftQuery.error && (
+        <Alert severity="warning" sx={{ mb: 2 }}>
+          Drafts couldn&apos;t load. Refresh to try again.
+        </Alert>
+      )}
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
         <TextField
           size="small"
@@ -200,7 +210,7 @@ const Assessments = () => {
               : 'Loading the selected assessment…'}
         </Alert>
       )}
-      {!focus && assessments.length > 0 && !visibleAssessments.length && (
+      {!focus && anything && !visibleAssessments.length && (
         <Alert severity="info">No assessments match these filters.</Alert>
       )}
       {quickPreparations.length > 0 && <h2>Quick preparations</h2>}
@@ -217,7 +227,7 @@ const Assessments = () => {
             : p.stage.replaceAll('_', ' ')}
         </Alert>
       ))}
-      {quickPreparations.length && !assessments.length ? null : renderContent()}
+      {quickPreparations.length && !anything ? null : renderContent()}
 
       <RenameActivityDialog item={renameItem} onClose={() => setRenameItem(null)} />
       <ConfirmationModal

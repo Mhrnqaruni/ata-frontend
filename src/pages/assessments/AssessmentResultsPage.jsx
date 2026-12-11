@@ -1,4 +1,5 @@
-// The results page of one assessment: summary figures, the student results table and the analytics tab.
+// The results page of one assessment: summary figures, the student results table and the analytics tab, with the class's
+// Download marked papers in its head (Phase 1.63, R1).
 // Area: assessments
 
 import AssessmentAnalytics from '../../components/assessments/AssessmentAnalytics';
@@ -6,6 +7,7 @@ import TagAnalytics from '../../components/tags/TagAnalytics';
 import React, { useState, useEffect } from 'react';
 import { Link as RouterLink, useParams, useSearchParams } from 'react-router-dom';
 import { Box, Alert, AlertTitle, Button, Link, Skeleton, Tabs, Tab } from '@mui/material';
+import DownloadRounded from '@mui/icons-material/DownloadRounded';
 import ExploreOffOutlined from '@mui/icons-material/ExploreOffOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 import FunctionsOutlined from '@mui/icons-material/FunctionsOutlined';
@@ -20,6 +22,8 @@ import EmptyState from '../../components/common/EmptyState';
 import ErrorAlert from '../../components/common/ErrorAlert';
 import HeldQuestionsAlert from '../../areas/assessments/HeldQuestionsAlert';
 import AnswerKeyDialog, { AnswerKeyNote } from '../../areas/assessments/QuickAnswerKey';
+import MarkedPapersDialog from '../../areas/assessments/MarkedPapersDialog';
+import { WORDS as PAPERS } from '../../areas/assessments/markedPapers';
 
 // Three figures worked out from the rows on screen (nothing extra is fetched)
 const summarise = (rows = []) => {
@@ -39,6 +43,7 @@ const AssessmentResultsPage = () => {
   const [error, setError] = useState(null);
   const [results, setResults] = useState(null);
   const [keyOpen, setKeyOpen] = useState(false);
+  const [papersOpen, setPapersOpen] = useState(false); // Download marked papers; each opening reads the list afresh
 
   useEffect(() => {
     if (!job_id) {
@@ -119,7 +124,27 @@ const AssessmentResultsPage = () => {
         title={results?.assessmentName || 'Assessment results'}
         titleAdornment={results?.status ? <StatusChip status={results.status} /> : null}
         subtitle={answerKey && <AnswerKeyNote answerKey={answerKey} onView={() => setKeyOpen(true)} />}
+        actions={
+          rows.length > 0 ? (
+            <Button
+              data-mst="marked-papers-open"
+              onClick={() => setPapersOpen(true)}
+              startIcon={<DownloadRounded />}
+              variant="contained"
+            >
+              {PAPERS.open}
+            </Button>
+          ) : null
+        }
       />
+      {papersOpen && (
+        <MarkedPapersDialog
+          assessmentOnly={results?.assessmentOnly}
+          jobId={job_id}
+          onClose={() => setPapersOpen(false)}
+          rows={rows}
+        />
+      )}
       {answerKey && (
         <AnswerKeyDialog
           open={keyOpen}

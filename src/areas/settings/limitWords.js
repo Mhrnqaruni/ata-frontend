@@ -9,6 +9,7 @@ export const NOUNS = {
   feedback_document: ['feedback document', 'feedback documents'],
   quiz_ai: ['quiz made with AI', 'quizzes made with AI'],
   other: ['AI action', 'AI actions'],
+  credits: ['credit', 'credits'],
 };
 
 export const LIMIT = {

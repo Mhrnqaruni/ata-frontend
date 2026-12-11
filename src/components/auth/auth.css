@@ -328,7 +328,7 @@
   transition: box-shadow 0.15s ease;
 }
 .mst-glass .MuiOutlinedInput-root .MuiOutlinedInput-notchedOutline { border-color: var(--field-edge); border-width: 1px; }
-.mst-glass .MuiOutlinedInput-root:hover .MuiOutlinedInput-notchedOutline { border-color: var(--accent-ink); }
+.mst-glass .MuiOutlinedInput-root:where(:not(.Mui-disabled)):hover .MuiOutlinedInput-notchedOutline { border-color: var(--accent-ink); }
 .mst-glass .MuiOutlinedInput-root.Mui-focused .MuiOutlinedInput-notchedOutline { border-color: var(--accent-ink); border-width: 1.5px; }
 .mst-glass .MuiOutlinedInput-root.Mui-focused { box-shadow: 0 0 0 4px var(--accent-tint); }
 .mst-glass .MuiOutlinedInput-input { padding: 12px 14px; font-size: 16px; }

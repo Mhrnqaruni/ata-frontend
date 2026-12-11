@@ -7,6 +7,7 @@ import UploadDropzone, { formatBytes } from '../../common/UploadDropzone';
 import usePageCounts from '../../../hooks/usePageCounts';
 import { useSnackbar } from '../../../hooks/useSnackbar';
 import FewerHint from '../../../areas/settings/FewerHint';
+import CostLine from '../CostLine';
 
 const SHEET_TYPES = {
   'application/pdf': ['.pdf'],
@@ -56,6 +57,7 @@ const Step3Upload = ({ state, dispatch, disabled }) => {
         title="Drop answer sheets here"
       />
       <FewerHint files={files} />
+      <CostLine files={files} />
     </div>
   );
 };

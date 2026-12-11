@@ -15,6 +15,12 @@ export default function useLimitRecord(record) {
     const key = `${record.id}:${record.revision}`;
     if (opened.current === key) return;
     opened.current = key;
+    // In credits `needed` is credits, so a script re-check would ask for 302 scripts instead of 302 credits: open from the record,
+    // which carries the refusal's own numbers (SOT-12 #26).
+    if (limit.unit === 'credits') {
+      openLimit(limit);
+      return;
+    }
     // The record knows only the two numbers. The server's own refusal for that count also says when the allowance resets and
     // who can help, and opening the dialog is api.js's job; if the check can't give one, the dialog opens from the record.
     checkPlan('script', limit.needed, { flow: 'handoff' }).catch((error) => {

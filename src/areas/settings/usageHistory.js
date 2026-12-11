@@ -1,7 +1,8 @@
-// What the History card shows (Phase 1.53, design §3.5): the months to pick from, a month's units in teachers' words, one bar
-// for each day of marked scripts, and the assessments of the month, ten at first. Pure, so it is tested without a page.
+// What the History card shows (Phase 1.53, design §3.5): months, a month's units, a bar for each day, the assessments; Phase 1.61
+// adds "Where your credits went" (design §3.4). Pure, so it is tested without a page.
 // Area: settings
 
+import { CREDITS } from './creditWords';
 import { dayName, monthName, ukDayKey } from './dates';
 import { HISTORY, USAGE } from './usageWords';
 
@@ -60,4 +61,42 @@ const SHOWN = 10;
 export function assessmentRows(month, all = false) {
   const rows = month?.assessments ?? [];
   return { rows: all ? rows : rows.slice(0, SHOWN), more: !all && rows.length > SHOWN };
+}
+
+// ── Where your credits went (Phase 1.61, SOT-7, design §3.4) ─────────────────────────────────────
+
+const ACTION_ORDER = ['script', 'feedback_document', 'quiz_ai', 'assessment', 'other'];
+
+/**
+ * This month by action: { name: 'December', rows: [{ unit, name, count, credits }] }, with the count as the hint ("96 scripts").
+ * Actions that cost nothing aren't listed, so an empty month has no rows. The month is the current UK month, whatever the
+ * newest month in the answer is.
+ */
+export function creditMonth(usage, today = ukDayKey()) {
+  const key = today.slice(0, 7);
+  const month = (usage?.months ?? []).find((row) => row.month === key);
+  const rows = ACTION_ORDER.map((unit) => ({
+    unit,
+    name: CREDITS.actions[unit].name,
+    count: CREDITS.actions[unit].count(month?.units?.[unit] ?? 0),
+    credits: month?.credits?.units?.[unit] ?? 0,
+  })).filter((row) => row.credits > 0);
+  return { name: monthName(key).split(' ')[0], rows };
+}
+
+/**
+ * "Last 12 months": the months since credits started (those whose `credits` isn't null), newest first, up to 12: [{ month, label:
+ * 'Dec', total, fill }]. `fill` is the bar's width as a percentage of the monthly amount (the meter's `limit`), at most 100, so this
+ * month's row matches the meter; with an amount of 0 (an ended organisation) it is null and there are no bars.
+ */
+export function creditMonths(usage, limit) {
+  return (usage?.months ?? [])
+    .filter((row) => row.credits)
+    .slice(0, HISTORY_MONTHS)
+    .map((row) => ({
+      month: row.month,
+      label: monthName(row.month).slice(0, 3),
+      total: row.credits.total,
+      fill: limit > 0 ? Math.min(100, Math.round((row.credits.total / limit) * 100)) : null,
+    }));
 }

@@ -7,9 +7,10 @@ const number = (value) => (Number.isFinite(value) ? value : 0);
 const names = (value) => (Array.isArray(value) ? value.map(String).filter(Boolean) : []);
 
 /**
- * A 402 body as the dialog holds it: { reason, unit, needed, left, resetsAt, soft, choices, admins, detail, flow }, or null
- * when `data` isn't a PLAN_LIMIT. `flow` says which call was refused: 'batch' (marking from the wizard), 'quick' (a Quick
- * upload, whose count is an estimate) or 'handoff' (Quick's exact count); null for the rest.
+ * A 402 body as the dialog holds it: { reason, unit, needed, left, resetsAt, soft, choices, admins, detail, fits, actionUnit,
+ * actionCost, flow }, or null when `data` isn't a PLAN_LIMIT. `flow` says which call was refused: 'batch' (marking from the
+ * wizard), 'quick' (a Quick upload, whose count is an estimate), 'handoff' (Quick's exact count) or 'prepare_all' (feedback
+ * for a whole class); null for the rest. With credits, `unit` is 'credits' and `needed` and `left` are credits.
  */
 export function readPlanLimit(data, { flow = null } = {}) {
   if (!data || data.code !== 'PLAN_LIMIT') return null;
@@ -23,6 +24,10 @@ export function readPlanLimit(data, { flow = null } = {}) {
     choices: names(data.choices),
     admins: names(data.admins),
     detail: typeof data.detail === 'string' ? data.detail : '',
+    // Phase 1.61: the whole units of the action's main unit that fit after the ask's other parts, and what that action costs
+    fits: Number.isFinite(data.fits) ? data.fits : null,
+    actionUnit: typeof data.action_unit === 'string' ? data.action_unit : null,
+    actionCost: Number.isFinite(data.action_cost) ? data.action_cost : null,
     flow,
   };
 }
@@ -97,6 +102,9 @@ export function limitFromRecord(record) {
       soft: result.soft,
       choices: result.choices ?? ['wait'],
       admins: result.admins,
+      fits: result.fits,
+      action_unit: result.action_unit,
+      action_cost: result.action_cost,
       detail: record.error,
     },
     { flow: 'handoff' }

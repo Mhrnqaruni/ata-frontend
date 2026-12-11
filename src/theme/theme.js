@@ -399,7 +399,7 @@ export const getTheme = (mode) => {
             transition: `box-shadow 150ms ${ease}`,
             '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--mst-edge-control)', top: 0 },
             '& .MuiOutlinedInput-notchedOutline legend': { display: 'none' },
-            '&:hover .MuiOutlinedInput-notchedOutline': { borderColor: c.accentInk },
+            '&:hover:where(:not(.Mui-disabled)) .MuiOutlinedInput-notchedOutline': { borderColor: c.accentInk },
             '&.Mui-focused': { boxShadow: `0 0 0 4px ${c.tint}` },
             '&.Mui-focused .MuiOutlinedInput-notchedOutline': { borderColor: c.accentInk, borderWidth: 1.5 },
             '&.Mui-error .MuiOutlinedInput-notchedOutline': { borderColor: c.bad },

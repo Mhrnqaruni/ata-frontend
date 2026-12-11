@@ -126,6 +126,19 @@ test("manual marking counts each pupil's pages together", () => {
   assert.equal(r.scriptsForPupils([]), 0);
 });
 
+test('each paper makes its own scripts, for "Grade up to N papers now"', () => {
+  assert.deepEqual(r.scriptsPerFile([9, 1, 1]), [3, 1, 1]);
+  assert.deepEqual(r.scriptsPerFile([9, null], 8), [2, 1]);
+  assert.deepEqual(r.scriptsPerFile([]), []);
+});
+
+test("Quick counts the whole upload's pages together (D25)", () => {
+  assert.equal(r.uploadScripts([30]), 8); // 30 one-page papers in one file: "At least 82 credits" at 10 + 2
+  assert.equal(r.uploadScripts([1, null, 2]), 1); // an unreadable file as one page: 4 pages in all
+  assert.equal(r.uploadScripts([9, 1, 1], 8), 2);
+  assert.equal(r.uploadScripts([]), 0);
+});
+
 test('the owner can change how many pages make a script, and an unusable setting falls back to 4', () => {
   assert.equal(r.scriptsFor([9], 8), 2);
   assert.equal(r.scriptsFor([9], 3), 3);

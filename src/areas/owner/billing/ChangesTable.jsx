@@ -4,21 +4,23 @@
 
 import OwnerTable from '../components/OwnerTable';
 import { changeLabel } from './billingWords';
-import { changeLines } from './changeWords';
+import { changeItems } from './changeWords';
 import { ukTime } from './ukTime';
 
-// What changed, a few short lines: "Ends on 31 Dec → 15 Jan".
+const SHOWN = 3; // three lines, then "and N more" (design §3.18)
+
+// What changed, in SOT-4's words, the label in bold: "Ends on 31 Dec → 15 Jan", "Extra credits +2,000, until 31 Dec".
 function BeforeAfter({ change }) {
-  const { shown, more } = changeLines(change.before, change.after);
-  if (!shown.length) return <span className="owner-dash">—</span>;
+  const lines = changeItems(change.before, change.after);
+  if (!lines.length) return <span className="owner-dash">—</span>;
   return (
     <span className="owner-changes">
-      {shown.map((line) => (
-        <span className="owner-change-line" key={line.key}>
-          <b>{line.key}</b> {line.from} → {line.to}
+      {lines.slice(0, SHOWN).map((line) => (
+        <span className="owner-change-line" key={line.path}>
+          <b>{line.key}</b> {line.text.slice(line.key.length + 2)}
         </span>
       ))}
-      {more ? <span className="owner-sub">and {more} more</span> : null}
+      {lines.length > SHOWN ? <span className="owner-sub">and {lines.length - SHOWN} more</span> : null}
     </span>
   );
 }

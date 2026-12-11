@@ -1,0 +1,10 @@
+/* The owner area's closed fold (design §2, new pattern 1): a 1 px line above, a 14/500 summary with a ▸ that turns ▾. */
+/* Area: owner */
+
+.owner-fold { border-top: 1px solid var(--mst-edge); }
+.owner-fold-summary { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 12px 0 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; font-weight: 500; list-style: none; cursor: pointer; }
+.owner-fold-summary::-webkit-details-marker { display: none; }
+.owner-fold-summary::before { content: "▸"; flex: none; width: 12px; color: var(--mst-ink-3); }
+.owner-fold[open] > .owner-fold-summary::before { content: "▾"; }
+.owner-fold-summary:focus-visible { outline: 2px solid var(--mst-accent-ink); outline-offset: 2px; border-radius: 8px; }
+.owner-fold-body { display: grid; gap: 16px; padding-top: 16px; }

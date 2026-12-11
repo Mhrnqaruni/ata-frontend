@@ -2,7 +2,9 @@
 // lines and buttons. With payments off no button shows and the card says why; Choose a plan is next phase (S12). Pure, so tested.
 // Area: settings
 
+import { CREDITS, creditDate, creditEnd } from './creditWords';
 import { earlyEnd, trialDays, ukDate, ukEndDate } from './dates';
+import { creditsRow } from './meters';
 import { ORG_PLAN, PLAN } from './planWords';
 
 /** £79.00, or £1,745 with `trim` for a whole number of pounds. */
@@ -115,13 +117,29 @@ function personal(me, now) {
   };
 }
 
+// With credits on (Phase 1.61, design §3.8) only the allowance line changes: "8,000 credits a month · credits renew on 1 January",
+// or "2,000 credits for your trial · ends 6 January". Today's other lines stay, the free plan's "Allowances reset on" goes (the credits
+// line says when they renew), and the card links to Usage.
+function withCredits(card, me, now) {
+  const row = creditsRow(me);
+  if (!row) return card;
+  const allowance =
+    row.period === 'total'
+      ? CREDITS.planTrial(row.limit, creditEnd(row.endsAt, now))
+      : CREDITS.planMonth(row.limit, creditDate(row.resetsAt, now));
+  const reset = resetDate(me, now);
+  const kept = reset ? card.lines.filter((line) => line !== PLAN.freeResets(reset)) : card.lines;
+  const lines = [...(kept.length ? kept : [PLAN.free]), allowance];
+  return { ...card, lines, link: { label: CREDITS.seeUsage, to: '/settings/usage' } };
+}
+
 /**
  * The Personal plan card: { title, chip: { label, tone } | null, lines, actions: [{ id, label, variant }], note }.
  * `me` is plansService.readPlanMe's answer after launch. While payments are off, no action shows, and a state that would
  * have had one says "Paid plans aren't available yet."
  */
 export function personalCard(me, now = Date.now()) {
-  const card = personal(me, now);
+  const card = withCredits(personal(me, now), me, now);
   const wanted = card.actions.length > 0;
   const actions = me.payments === 'off' ? [] : card.actions.filter((action) => BUILT.has(action.id));
   return { ...card, actions, note: me.payments === 'off' && wanted ? PLAN.paymentsOff : null };
@@ -206,6 +224,11 @@ function organisation(me, now) {
 /** An organisation's plan card for its admins (design §3.11); the same shape as personalCard's. */
 export function organisationCard(me, now = Date.now()) {
   const card = organisation(me, now);
+  const credits = creditsRow(me);
+  // "8,000 credits a month for each teacher" (design §3.3, SOT-9): the school's plan, for a plan that is running
+  if (credits?.period === 'month' && credits.limit > 0 && me.plan.status !== 'ended') {
+    card.lines = [...card.lines, CREDITS.perTeacher(credits.limit)];
+  }
   const wanted = card.actions.length > 0;
   const actions = me.payments === 'off' ? [] : card.actions.filter((action) => BUILT.has(action.id));
   return { ...card, actions, note: me.payments === 'off' && wanted ? PLAN.paymentsOff : null };

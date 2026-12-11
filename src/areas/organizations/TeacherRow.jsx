@@ -4,8 +4,10 @@
 
 import { Chip, IconButton, MenuItem, Select, TableCell, TableRow, Tooltip } from '@mui/material';
 import MoreHorizRounded from '@mui/icons-material/MoreHorizRounded';
-import { aiLine, factsLine, figure, isFormer } from './teacherRules';
+import { CREDITS } from '../settings/creditWords';
+import { aiLine, creditLine, factsLine, figure, isFormer } from './teacherRules';
 import { ORG, TEACHERS } from './orgWords';
+import '../settings/credits.css';
 
 // The Role select: the last admin's own is off, with its reason as a tooltip.
 function RoleSelect({ member, locked, saving, onChange }) {
@@ -38,7 +40,7 @@ const CONTROLS = 'button, a, input, [role="combobox"], [role="listbox"], [role="
  * `row` is teacherRules' teacherRows row; `locked` and `saving` are the Role select's states; onRole(row, role),
  * onMenu(anchor, row) for ⋯ and onOpen(row) for the pop-up.
  */
-export default function TeacherRow({ row, locked, saving, onRole, onMenu, onOpen }) {
+export default function TeacherRow({ row, locked, saving, onRole, onMenu, onOpen, credit = null }) {
   const former = isFormer(row);
   const known = row.classes !== null;
   return (
@@ -74,11 +76,17 @@ export default function TeacherRow({ row, locked, saving, onRole, onMenu, onOpen
           <RoleSelect locked={locked} member={row} onChange={onRole} saving={saving} />
         )}
       </TableCell>
-      {[row.classes, row.pupils, row.quizzes, row.assessments, row.aiCalls].map((value, index) => (
+      {[row.classes, row.pupils, row.quizzes, row.assessments, ...(credit ? [] : [row.aiCalls])].map((value, index) => (
         <TableCell className="mst-org-num" key={index} sx={{ textAlign: 'right' }}>
           {figure(value)}
         </TableCell>
       ))}
+      {credit ? (
+        <TableCell className="mst-org-num" data-mst="teacher-credits" sx={{ textAlign: 'right' }}>
+          {credit.cell.text}
+          {credit.cell.low ? <span className="mst-org-low">{CREDITS.runningLowTail}</span> : null}
+        </TableCell>
+      ) : null}
       <TableCell align="right" className="mst-row-actions" data-label="Actions">
         {row.isYou || former ? null : (
           <IconButton
@@ -94,7 +102,7 @@ export default function TeacherRow({ row, locked, saving, onRole, onMenu, onOpen
         {known ? (
           <>
             <span>{factsLine(row)}</span>
-            <span>{aiLine(row)}</span>
+            <span>{credit ? creditLine(credit.title, credit.cell) : aiLine(row)}</span>
           </>
         ) : null}
       </TableCell>

@@ -10,8 +10,10 @@ import remarkMath from 'remark-math';
 import rehypeKatex from 'rehype-katex';
 
 import AutoAwesome from '@mui/icons-material/AutoAwesome';
+import { tidyMarkdown } from '../../areas/chat/tidyMarkdown';
 import { useAuth } from '../../hooks/useAuth';
 import ChartRenderer from '../common/ChartRenderer';
+import NotSent from './NotSent';
 import ThinkingIndicator from './ThinkingIndicator';
 
 // --- Error Boundary ---
@@ -56,7 +58,7 @@ const BlinkingCursor = styled('span')({
 });
 
 // --- MessageBubble Component (THIS IS WHERE THE FIX IS) ---
-const MessageBubbleComponent = ({ message }) => {
+const MessageBubbleComponent = ({ message, onRetry }) => {
   const { user } = useAuth();
 
   // Error handler for KaTeX. A hook, so it sits above the early returns below (rules of hooks).
@@ -100,7 +102,8 @@ const MessageBubbleComponent = ({ message }) => {
   // CRITICAL FIX: Try-catch wrapper for rendering to prevent blank screen
   let renderContent;
   try {
-    renderContent = String(message.content || '');
+    // Only the assistant's words are tidied: a closing sentence stays apart from the list above it (SOT-6).
+    renderContent = isBot ? tidyMarkdown(String(message.content || '')) : String(message.content || '');
   } catch (error) {
     return (
       <Alert severity="error" sx={{ my: 1 }}>
@@ -109,7 +112,7 @@ const MessageBubbleComponent = ({ message }) => {
     );
   }
 
-  return (
+  const bubble = (
     <div className="mst-msg" data-role={isBot ? 'bot' : 'user'} data-charts={hasCharts ? 'true' : undefined}>
       {isBot && (
         <span aria-hidden="true" className="mst-msg-avatar">
@@ -121,7 +124,13 @@ const MessageBubbleComponent = ({ message }) => {
           sx={{
             overflow: 'visible', // CRITICAL: Prevent height calculation issues
             '& p': { margin: '0.25em 0' },
-            '& ul, & ol': { paddingLeft: '1.5em', margin: '0.25em 0' },
+            '& ul, & ol': { paddingLeft: '1.5em', margin: '0.25em 0 8px' }, // 8 px after a list, as after a paragraph
+            '& :not(pre) > code': {
+              backgroundColor: 'var(--mst-canvas)',
+              color: 'var(--mst-ink)',
+              padding: '2px 4px',
+              borderRadius: '3px',
+            },
             '& li': { marginBottom: '0.1em' },
             '& h1, & h2, & h3': { marginTop: '0.5em', marginBottom: '0.25em' },
             // CRITICAL KaTeX fixes
@@ -160,49 +169,20 @@ const MessageBubbleComponent = ({ message }) => {
               ]}
               components={{
                 p: ({ node, ...props }) => <p style={{ whiteSpace: 'pre-wrap', margin: '0 0 8px' }} {...props} />,
-                // Style code blocks (but NOT math - let KaTeX handle it)
-                code: ({ node, inline, className, children, ...props }) => {
-                  // If this is a math element, return it unchanged (let KaTeX handle it)
-                  const isMath =
-                    className &&
-                    (className.includes('language-math') ||
-                      className.includes('math-inline') ||
-                      className.includes('math-display'));
-                  if (isMath) {
-                    return (
-                      <code className={className} {...props}>
-                        {children}
-                      </code>
-                    );
-                  }
-
-                  // Otherwise, apply custom styling for regular code
-                  return inline ? (
-                    <code
-                      style={{
-                        backgroundColor: 'var(--mst-canvas)',
-                        color: 'var(--mst-ink)',
-                        padding: '2px 4px',
-                        borderRadius: '3px',
-                      }}
-                      {...props}
-                    >
-                      {children}
-                    </code>
-                  ) : (
-                    <pre
-                      style={{
-                        backgroundColor: 'var(--mst-canvas)',
-                        color: 'var(--mst-ink)',
-                        padding: '12px',
-                        borderRadius: '4px',
-                        overflow: 'auto',
-                      }}
-                    >
-                      <code {...props}>{children}</code>
-                    </pre>
-                  );
-                },
+                // A code block is styled here, on its pre, whether or not it names a language. react-markdown 9 no
+                // longer says which code is inline, so plain code is inline and the Box's sx styles it (SOT-6).
+                pre: ({ node, ...props }) => (
+                  <pre
+                    style={{
+                      backgroundColor: 'var(--mst-canvas)',
+                      color: 'var(--mst-ink)',
+                      padding: '12px',
+                      borderRadius: '4px',
+                      overflow: 'auto',
+                    }}
+                    {...props}
+                  />
+                ),
                 // Style tables
                 table: ({ node, ...props }) => (
                   <table
@@ -243,6 +223,16 @@ const MessageBubbleComponent = ({ message }) => {
       </div>
     </div>
   );
+  // A first message that didn't go keeps its bubble and says so right under it (one block, so the list's gap between
+  // messages doesn't come between them).
+  return message.notSent ? (
+    <div>
+      {bubble}
+      <NotSent reason={message.notSent.reason} onRetry={() => onRetry(message)} />
+    </div>
+  ) : (
+    bubble
+  );
 };
 
 // Wrap with memo to prevent infinite re-renders
@@ -255,6 +245,8 @@ const MessageBubble = memo(MessageBubbleComponent, (prevProps, nextProps) => {
   if (prev.id !== next.id) return false;
   if (prev.content !== next.content) return false;
   if (prev.isStreaming !== next.isStreaming) return false;
+  if (prev.notSent !== next.notSent) return false; // "Not sent." comes and goes with Try again
+  if (prevProps.onRetry !== nextProps.onRetry) return false; // only a failed bubble is given one
 
   // Compare charts by length and first chart data (avoid JSON.stringify which is slow)
   const prevCharts = prev.charts || [];
@@ -266,7 +258,7 @@ const MessageBubble = memo(MessageBubbleComponent, (prevProps, nextProps) => {
 });
 
 // --- Main MessageList Component ---
-const MessageList = ({ messages, isThinking, children }) => {
+const MessageList = ({ messages, isThinking, words, onRetry, children }) => {
   const scrollRef = useRef(null);
   const containerRef = useRef(null);
 
@@ -278,10 +270,10 @@ const MessageList = ({ messages, isThinking, children }) => {
         {children}
         {messages.map((msg) => (
           <MessageErrorBoundary key={msg.id}>
-            <MessageBubble message={msg} />
+            <MessageBubble message={msg} onRetry={msg.notSent ? onRetry : undefined} />
           </MessageErrorBoundary>
         ))}
-        {isThinking && <ThinkingIndicator />}
+        {isThinking && <ThinkingIndicator words={words} />}
         <div ref={scrollRef} style={{ height: 0, overflow: 'hidden' }} /> {/* Zero height scrollRef */}
       </Stack>
     </Box>

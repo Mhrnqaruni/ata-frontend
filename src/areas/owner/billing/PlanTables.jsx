@@ -3,8 +3,9 @@
 // Area: owner
 
 import OwnerTable from '../components/OwnerTable';
-import { cost, count, tokens } from '../format';
+import { count } from '../format';
 import { periodLabel, unitLabel } from './billingWords';
+import { periodLines } from './ownerCredits';
 import { historyWords } from './planWords';
 import { ukDay, ukTime } from './ukTime';
 
@@ -15,11 +16,16 @@ const who = (row) => `${row.created_by || '—'}, ${ukDay(row.created_at)}`;
 const CAUSES = { system: 'System', stripe: 'Stripe', owner: 'Owner', user: 'The account' };
 const COSTLY = ['script', 'assessment', 'feedback_document', 'quiz_ai'];
 
-export function UsageTable({ usage }) {
-  const totals = `${number(usage.credits)} credits · ${tokens(usage.tokens)} tokens · ${cost(usage.cost_usd)} estimated cost`;
+// `creditRow` is a teacher's credits row: with it, the caption follows the credit period (ownerCredits.periodLines).
+// `head` is an organisation's credits line, which sits at the top of this card (design §3.9).
+export function UsageTable({ usage, creditRow, head }) {
   return (
     <OwnerTable
-      caption={`This month, in UK time. It resets on ${ukDay(usage.resets_at)}. Total: ${totals}.`}
+      caption={periodLines(usage, creditRow).map((line) => (
+        <span className="owner-caption-line" key={line}>
+          {line}
+        </span>
+      ))}
       columns={[
         { key: 'unit', label: 'Unit', className: 'owner-pin', render: (row) => unitLabel(row.unit) },
         {
@@ -34,6 +40,7 @@ export function UsageTable({ usage }) {
       label="This period"
       rowKey={(row) => row.unit}
       rows={usage.units}
+      toolbar={head}
     />
   );
 }
