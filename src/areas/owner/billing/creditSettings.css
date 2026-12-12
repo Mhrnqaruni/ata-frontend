@@ -1,0 +1,23 @@
+/* Plan settings' Credits card and save (Phase 1.62, design §3.1, §3.2): "On since", the rows, and the confirmation. */
+/* Area: owner */
+
+/* "On since 8 Dec 2026" after the card's title: 14/400 --mst-ink-2 (FormSection's note is quieter elsewhere) */
+#credits .owner-head-note { color: var(--mst-ink-2); font-weight: 400; }
+.owner-credit-group { display: grid; max-width: 720px; }
+.owner-credit-subhead { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; margin: 8px 0 4px; color: var(--mst-ink); font-size: 15px; line-height: 24px; font-weight: 600; }
+.owner-credit-note { color: var(--mst-ink-2); font-size: 14px; line-height: 20px; font-weight: 400; }
+/* a row: 200 px label, 148 px field, then the suffix; the error goes under the field */
+.owner-credit-row { display: grid; grid-template-columns: 200px 148px minmax(0, 1fr); align-items: center; gap: 4px 12px; min-height: 52px; padding: 6px 0; border-top: 1px solid var(--mst-edge); max-width: 720px; }
+.owner-credit-subhead + .owner-credit-row { border-top: 0; }
+.owner-credit-label { color: var(--mst-ink); font-size: 14px; line-height: 20px; }
+.owner-credit-field.MuiInputBase-root { width: 148px; background: var(--mst-well); font-variant-numeric: tabular-nums; }
+.owner-credit-suffix { color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
+.owner-credit-error.MuiFormHelperText-root { grid-column: 2 / 4; margin: 0; font-size: 12px; line-height: 16px; }
+.owner-credit-off { margin: 0; color: var(--mst-ink-2); font-size: 15px; line-height: 24px; }
+
+/* the save's confirmation: the lines, with what each does under it */
+.owner-confirm { display: grid; gap: 12px; }
+.owner-confirm-block { display: grid; gap: 4px; }
+.owner-confirm-line { margin: 0; color: var(--mst-ink); font-size: 14px; line-height: 20px; font-weight: 600; }
+.owner-confirm-note { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
+.owner-confirm-warn { color: var(--mst-warn-ink); font-weight: 600; }

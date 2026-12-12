@@ -24,6 +24,7 @@ import { cost, count, time, tokens } from '../format';
 import { problemLink, useOverview } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 import useRange from '../useRange';
+import { attentionFirst } from './overviewAttention';
 
 const TOP = 5;
 const KIND_WORDS = {
@@ -76,7 +77,7 @@ function topAndRest(groups, total, label, toOf) {
 
 function LatestProblems({ problems, seeAll }) {
   return (
-    <section className="owner-card owner-rank">
+    <section className="owner-card owner-rank owner-attention-first">
       <header className="mst-panel-head">
         <h2 className="owner-card-title">Needs attention</h2>
         <Link className="mst-panel-link" to={seeAll}>
@@ -138,11 +139,24 @@ export default function OverviewPage() {
   const where = topAndRest(data.categories, current, 'Other', (g) => range.linkTo('/owner/ai', { category: g.key }));
   const who = topAndRest(data.top_users, current, 'Everyone else', (g) => range.linkTo(`/owner/users/${g.key}`));
   const quiet = !current.calls && !current.people_active && !current.signups.accounts;
+  // "Is anything wrong?" first (design §3.19, C3): the list above the tiles, full width; the tile leads the row.
+  const attention = attentionFirst(data.latest_problems, problems, problemsLine(counts));
   return (
     <>
       {header}
       <DataNote completeFrom={data.complete_from} start={range.start} />
+      {attention.list.length ? (
+        <LatestProblems problems={attention.list} seeAll={range.linkTo('/owner/problems')} />
+      ) : null}
       <div className="owner-tiles" data-refreshing={isPlaceholderData ? 'true' : undefined}>
+        <StatTile
+          context={attention.context}
+          icon={ReportProblemOutlined}
+          label="Needs attention"
+          tone={problems > 0 ? 'warn' : undefined}
+          to={range.linkTo('/owner/problems')}
+          value={count(problems)}
+        />
         <StatTile
           change={previous && changeOf(current.people_active, previous.people_active, compare)}
           context={`of ${count(accounts.accounts)} accounts`}
@@ -177,14 +191,6 @@ export default function OverviewPage() {
           label="Estimated AI cost"
           to={range.linkTo('/owner/ai')}
           value={cost(current.cost_usd ?? 0)}
-        />
-        <StatTile
-          context={problemsLine(counts) || 'All clear'}
-          icon={ReportProblemOutlined}
-          label="Needs attention"
-          tone={problems > 0 ? 'warn' : undefined}
-          to={range.linkTo('/owner/problems')}
-          value={count(problems)}
         />
       </div>
       {quiet ? (
@@ -225,7 +231,7 @@ export default function OverviewPage() {
         </div>
       </div>
       <div className="owner-grid" data-refreshing={isPlaceholderData ? 'true' : undefined}>
-        <div className="owner-span-4">
+        <div className="owner-span-6">
           <RankedList
             empty={`No AI use ${range.during}.`}
             other={where.other}
@@ -234,7 +240,7 @@ export default function OverviewPage() {
             title="Where the AI goes"
           />
         </div>
-        <div className="owner-span-4">
+        <div className="owner-span-6">
           <RankedList
             empty={`No AI use ${range.during}.`}
             other={who.other}
@@ -242,9 +248,6 @@ export default function OverviewPage() {
             seeAll={range.linkTo('/owner/users', { sort: 'cost' })}
             title="Most AI use"
           />
-        </div>
-        <div className="owner-span-4">
-          <LatestProblems problems={data.latest_problems} seeAll={range.linkTo('/owner/problems')} />
         </div>
       </div>
     </>

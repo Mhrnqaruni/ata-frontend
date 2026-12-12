@@ -1,5 +1,5 @@
-// The Edit plan form (design §3.12): the name and price shown, what's included, and the limits. Trials, early access
-// and credits are plan settings now, not part of a plan version (design §0). The parent holds the text; this draws it.
+// The Edit plan form (design §3.12): the name, price and seats shown, what's included, and the limits. Trials, early
+// access and credits are plan settings now, not part of a plan version (design §0). The parent holds the text.
 // Area: owner
 
 import {
@@ -15,13 +15,16 @@ import {
 } from '@mui/material';
 import LabeledField from '../../../components/auth/LabeledField';
 import FormSection from './FormSection';
+import PlanCredits from './PlanCredits';
+import PlanSeats from './PlanSeats';
 import { COSTLY_UNITS, PERIODS, UNITS } from './billingWords';
+import { monthPlaceholder } from './planRules';
 
 const POUND = <InputAdornment position="start">£</InputAdornment>;
 const NUMERIC = { inputMode: 'numeric' };
 
 function Prices({ form, errors, patch, seats }) {
-  const price = (key, id, label) => (
+  const price = (key, id, label, placeholder) => (
     <LabeledField
       error={Boolean(errors[key])}
       helperText={errors[key]}
@@ -29,13 +32,14 @@ function Prices({ form, errors, patch, seats }) {
       inputProps={{ inputMode: 'decimal' }}
       label={label}
       onChange={(event) => patch({ [key]: event.target.value })}
+      placeholder={placeholder}
       startAdornment={POUND}
       value={form[key]}
     />
   );
   return (
     <div className="owner-form-row">
-      {price('month', 'plan-price-month', 'Price a month')}
+      {price('month', 'plan-price-month', 'Price a month', monthPlaceholder(form))}
       {price('year', 'plan-price-year', 'Price a year')}
       {seats ? price('seat', 'plan-price-seat', 'Price for each extra seat a year') : null}
     </div>
@@ -97,12 +101,51 @@ function LimitGrid({ form, errors, cell }) {
   );
 }
 
-export default function PlanForm({ plan, form, errors, onChange }) {
+// The unit limits, "Other AI actions per day" and the fair-use ceiling: today's controls, kept as they are. They sit in
+// the Limits card while credits are off, and in the Credits card's fold while credits are on.
+function LimitFields({ paid, form, errors, patch, cell }) {
+  return (
+    <>
+      <LimitGrid cell={cell} errors={errors} form={form} />
+      <div className="owner-form-row">
+        <LabeledField
+          error={Boolean(errors.otherDay)}
+          helperText={errors.otherDay}
+          id="plan-other-day"
+          inputProps={NUMERIC}
+          label="Other AI actions per day"
+          onChange={(event) => patch({ otherDay: event.target.value })}
+          placeholder="No limit"
+          value={form.otherDay}
+        />
+        {paid ? (
+          <LabeledField
+            error={Boolean(errors.ceiling)}
+            helperText={
+              errors.ceiling ||
+              "Marking stops at this many scripts a month, so it's above the monthly limit. Blank means the monthly limit is hard."
+            }
+            id="plan-ceiling"
+            inputProps={NUMERIC}
+            label="Fair-use ceiling"
+            onChange={(event) => patch({ ceiling: event.target.value })}
+            placeholder="No ceiling"
+            value={form.ceiling}
+          />
+        ) : null}
+      </div>
+    </>
+  );
+}
+
+// `credits` is { on, amount }: whether credits are on, and the plan's amount in words (SOT-9).
+export default function PlanForm({ plan, form, errors, onChange, credits = { on: false, amount: null } }) {
   const paid = plan.code !== 'teacher_free';
   const patch = (changes) => onChange({ ...form, ...changes });
   const cell = (unit, period, value) =>
     onChange({ ...form, grid: { ...form.grid, [unit]: { ...form.grid[unit], [period]: value } } });
   const flip = (unit) => onChange({ ...form, off: { ...form.off, [unit]: !form.off[unit] } });
+  const limits = <LimitFields cell={cell} errors={errors} form={form} paid={paid} patch={patch} />;
   return (
     <>
       <FormSection title="Name and price shown">
@@ -122,40 +165,22 @@ export default function PlanForm({ plan, form, errors, onChange }) {
         ) : (
           <p className="owner-form-hint">Teacher Free has no price.</p>
         )}
+        {form.seats ? (
+          <PlanSeats errors={errors} onChange={(seats) => patch({ seats })} plan={plan} seats={form.seats} />
+        ) : null}
       </FormSection>
       <FormSection note="Switch an AI feature off to refuse it on this plan" title="What's included">
         <Included flip={flip} form={form} />
       </FormSection>
-      <FormSection note="Blank means no limit" title="Limits">
-        <LimitGrid cell={cell} errors={errors} form={form} />
-        <div className="owner-form-row">
-          <LabeledField
-            error={Boolean(errors.otherDay)}
-            helperText={errors.otherDay}
-            id="plan-other-day"
-            inputProps={NUMERIC}
-            label="Other AI actions per day"
-            onChange={(event) => patch({ otherDay: event.target.value })}
-            placeholder="No limit"
-            value={form.otherDay}
-          />
-          {paid ? (
-            <LabeledField
-              error={Boolean(errors.ceiling)}
-              helperText={
-                errors.ceiling ||
-                "Marking stops at this many scripts a month, so it's above the monthly limit. Blank means the monthly limit is hard."
-              }
-              id="plan-ceiling"
-              inputProps={NUMERIC}
-              label="Fair-use ceiling"
-              onChange={(event) => patch({ ceiling: event.target.value })}
-              placeholder="No ceiling"
-              value={form.ceiling}
-            />
-          ) : null}
-        </div>
-      </FormSection>
+      {credits.on ? (
+        <PlanCredits amount={credits.amount} plan={plan}>
+          {limits}
+        </PlanCredits>
+      ) : (
+        <FormSection note="Blank means no limit" title="Limits">
+          {limits}
+        </FormSection>
+      )}
     </>
   );
 }

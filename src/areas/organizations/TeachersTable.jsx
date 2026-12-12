@@ -6,12 +6,14 @@ import { useMemo, useState } from 'react';
 import { Card, Menu, MenuItem, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material';
 import { useSnackbar } from '../../hooks/useSnackbar';
 import { changeRole, codeOf, refreshOrganization, removeMember } from '../../services/organizationService';
+import { usePlanMe } from '../settings/queries';
 import OrgConfirm from './OrgConfirm';
 import { makeMemberLine, roleLocked } from './orgRules';
 import { CONFIRM, ORG, TEACHERS, codeWords } from './orgWords';
 import TeacherDialog from './TeacherDialog';
+import { useOrgUsage } from './queries';
 import TeacherRow from './TeacherRow';
-import { isFormer, teacherRows } from './teacherRules';
+import { creditColumn, isFormer, teacherRows } from './teacherRules';
 import '../../components/common/responsive-table.css';
 import './organization.css';
 
@@ -27,6 +29,10 @@ export default function TeachersTable({ organization, members, teachers }) {
   const [open, setOpen] = useState(null); // the teacher whose pop-up is open
   const rows = useMemo(() => teacherRows(teachers, members), [teachers, members]);
   const current = useMemo(() => rows.filter((row) => !isFormer(row)), [rows]);
+  // While credits are on, the last column is each teacher's credits (read here, as the teacher pop-up reads its stat).
+  const { me, launched } = usePlanMe({ spaceId: organization.id });
+  const usage = useOrgUsage(organization.id, launched).data;
+  const credits = useMemo(() => creditColumn(me, usage), [me, usage]);
 
   async function promote(member) {
     setSaving(member.id);
@@ -66,7 +72,7 @@ export default function TeachersTable({ organization, members, teachers }) {
                 {TEACHERS.assessments}
               </TableCell>
               <TableCell className="mst-org-num" sx={{ width: 216, textAlign: 'right' }}>
-                {TEACHERS.ai}
+                {credits ? credits.title : TEACHERS.ai}
               </TableCell>
               <TableCell sx={{ width: 56 }} />
               <TableCell className="mst-org-facts-head" />
@@ -80,6 +86,11 @@ export default function TeachersTable({ organization, members, teachers }) {
                 onMenu={(anchor, member) => setMenu({ anchor, member })}
                 onOpen={setOpen}
                 onRole={onRole}
+                credit={
+                  credits
+                    ? { title: credits.title, cell: credits.cells.get(row.id) ?? { text: '—', low: false } }
+                    : null
+                }
                 row={row}
                 saving={saving === row.id}
               />

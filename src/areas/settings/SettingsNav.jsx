@@ -1,5 +1,5 @@
-// The list of Settings sections (design §3.2): plain rows with an icon and a word, the current one tinted, beside the
-// section on wide screens; on phones the same rows fill the width, each with a chevron, as the page's first screen.
+// The phone's Settings list (design §3.2): one card of rows for each group, under the group's label, each row with its
+// icon, name and a chevron. On wide screens the sidebar is the list, so this draws the phone screen only.
 // Area: settings
 
 import { Link } from 'react-router-dom';
@@ -8,44 +8,45 @@ import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import ContrastOutlined from '@mui/icons-material/ContrastOutlined';
 import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import DataUsageOutlined from '@mui/icons-material/DataUsageOutlined';
+import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import { sectionPath } from './sections';
 import { SET } from './words';
 import './settings.css';
 
-const ICONS = {
+/** Each section's icon, for the phone list and the sidebar. */
+export const SECTION_ICONS = {
   account: PersonOutlineRounded,
   plan: CreditCardOutlined,
   usage: DataUsageOutlined,
+  members: GroupsOutlined,
   organisation: ApartmentOutlined,
   appearance: ContrastOutlined,
 };
 
-/** `sections` are the visible ids; `current` is the open one (or null); `variant` is 'side' or 'list' (phones). */
-export default function SettingsNav({ sections, current, variant }) {
-  const list = variant === 'list';
+/** `groups` are the visible groups (see sections.js), each `{ key, label, ids }`. */
+export default function SettingsNav({ groups }) {
   return (
-    <nav
-      aria-label={SET.navLabel}
-      className={list ? 'mst-set-nav mst-set-list mst-g1 mst-rim' : 'mst-set-nav'}
-      data-mst="settings-nav"
-    >
-      {sections.map((id) => {
-        const Icon = ICONS[id];
-        return (
-          <Link
-            aria-current={current === id ? 'page' : undefined}
-            className="mst-set-item"
-            data-mst={`settings-${id}`}
-            key={id}
-            to={sectionPath(id)}
-          >
-            <Icon aria-hidden="true" className="mst-set-icon" />
-            <span className="mst-set-label">{SET.sections[id]}</span>
-            {list ? <ChevronRightRounded aria-hidden="true" className="mst-set-chevron" /> : null}
-          </Link>
-        );
-      })}
+    <nav aria-label={SET.navLabel} className="mst-set-nav" data-mst="settings-nav">
+      {groups.map((group) => (
+        <section className="mst-set-group" key={group.key}>
+          <h2 className="mst-side-label mst-set-group-label" title={group.label}>
+            {group.label}
+          </h2>
+          <div className="mst-set-list mst-g1 mst-rim">
+            {group.ids.map((id) => {
+              const Icon = SECTION_ICONS[id];
+              return (
+                <Link className="mst-set-item" data-mst={`settings-${id}`} key={id} to={sectionPath(id)}>
+                  <Icon aria-hidden="true" className="mst-set-icon" />
+                  <span className="mst-set-label">{SET.sections[id]}</span>
+                  <ChevronRightRounded aria-hidden="true" className="mst-set-chevron" />
+                </Link>
+              );
+            })}
+          </div>
+        </section>
+      ))}
     </nav>
   );
 }

@@ -46,7 +46,7 @@ export default function PeopleFilters({ filters, set }) {
         Trials ending in 7 days
       </ToggleButton>
       <ToggleButton onChange={() => set({ over: !filters.over })} selected={filters.over} size="small" value="over">
-        Usage over 80%
+        Low on credits
       </ToggleButton>
     </>
   );

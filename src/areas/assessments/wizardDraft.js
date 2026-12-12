@@ -5,8 +5,9 @@
 /** The wizard's address. Sign-in returns only to this exact path; the reading's id comes from the record. */
 export const WIZARD_PATH = '/assessments/new';
 
-// One record per tab: { userId, spaceId, analysisId, resultOf, step, config, uploadMode, assessmentName, outsiders,
-// savedAt }. sessionStorage goes when the tab closes, so a shared school computer doesn't keep it. Never log it.
+// One record per tab: { userId, spaceId, analysisId, step, uploadMode, assessmentName, outsiders, savedAt }: the
+// set-up from before a reading is done; its questions are the server's draft (Phase 1.64, SOT-4). sessionStorage goes
+// when the tab closes, so a shared school computer doesn't keep it. Never log it.
 const KEY = 'mst.wizard.draft';
 const MAX_AGE_MS = 24 * 60 * 60 * 1000; // a set-up is offered for a day (design.md, 18:10)
 
@@ -47,8 +48,11 @@ export function save(draft) {
   if (kept && kept.userId === draft.userId && kept.analysisId === draft.analysisId && kept.spaceId !== draft.spaceId) {
     return;
   }
+  const setUp = { ...draft }; // never a reading's questions
+  delete setUp.config;
+  delete setUp.resultOf;
   try {
-    storage()?.setItem(KEY, JSON.stringify({ ...draft, savedAt: Date.now() }));
+    storage()?.setItem(KEY, JSON.stringify({ ...setUp, savedAt: Date.now() }));
   } catch {
     clear();
   }
@@ -73,8 +77,32 @@ export function forget(analysisId) {
   if (analysisId && load()?.analysisId === analysisId) clear();
 }
 
-/** The wizard's address with the kept reading for this teacher in this space, or '' when none is kept. */
+/**
+ * The wizard's address with the kept reading for this teacher in this space, or '' when none is kept. A record from
+ * before Phase 1.64 that holds a reading's questions isn't offered: that reading is a draft card now (Q2-30).
+ */
 export function returnPath(userId, spaceId) {
   const record = read(userId, spaceId);
-  return record?.analysisId ? `${WIZARD_PATH}?analysisId=${encodeURIComponent(record.analysisId)}` : '';
+  if (!record?.analysisId || record.resultOf || record.config) return '';
+  return `${WIZARD_PATH}?analysisId=${encodeURIComponent(record.analysisId)}`;
+}
+
+/**
+ * Keeps the set-up from before any reading (design §3.5, D44): the name and the students, so Create new assessment
+ * brings them back with Start again. An empty set-up keeps nothing: it removes only this space's earlier one, never
+ * a reading's record or another space's.
+ */
+export function keepSetUp(userId, spaceId, { assessmentName, audience }) {
+  if (String(assessmentName || '').trim() || audience?.class_ids?.length || audience?.tag_ids?.length) {
+    save({ userId, spaceId, analysisId: null, step: 0, assessmentName, audience });
+    return;
+  }
+  const kept = load();
+  if (kept && !kept.analysisId && kept.userId === userId && kept.spaceId === spaceId) clear();
+}
+
+/** The set-up kept from before any reading, for this teacher in this space, or null. */
+export function setUpBefore(userId, spaceId) {
+  const record = read(userId, spaceId);
+  return record && !record.analysisId ? record : null;
 }

@@ -1,5 +1,5 @@
-// The fields of an action's dialog, drawn from its field list (actionRules.fieldsOf): numbers, dates, choices from a
-// list, a choice of two, a price and plain text. A field's problem shows once the owner has touched it.
+// The fields of an action's dialog, drawn from its field list (actionRules.fieldsOf): numbers, dates, choices, a price and
+// text. A problem shows once the field is touched. A select with one choice isn't a dropdown (R4: the Unit row goes).
 // Area: owner
 
 import { useState } from 'react';
@@ -13,8 +13,20 @@ import {
   RadioGroup,
   TextField,
 } from '@mui/material';
+import { drawnFields } from './actionRules';
+import './actionBox.css';
 
 const INPUT_MODES = { number: 'numeric', money: 'decimal' };
+
+// A one-choice select as plain text: "Member: Leah Reed · 7,950 of 8,000 used".
+function Fixed({ field }) {
+  return (
+    <div className="owner-fixed" data-mst="owner-fixed-field">
+      <span className="owner-fixed-label">{field.label}</span>
+      <span className="owner-fixed-text">{field.text}</span>
+    </div>
+  );
+}
 
 function Choice({ field, value, onChange }) {
   return (
@@ -35,6 +47,7 @@ function Choice({ field, value, onChange }) {
 }
 
 function Field({ field, value, problem, onChange, onTouch }) {
+  if (field.type === 'fixed') return <Fixed field={field} />;
   if (field.type === 'radio') return <Choice field={field} onChange={onChange} value={value} />;
   const select = field.type === 'select';
   return (
@@ -71,7 +84,7 @@ function Field({ field, value, problem, onChange, onTouch }) {
 
 export default function ActionFields({ fields, values, errors, onChange }) {
   const [touched, setTouched] = useState({});
-  return fields.map((field) => (
+  return drawnFields(fields).map((field) => (
     <Field
       field={field}
       key={field.key}

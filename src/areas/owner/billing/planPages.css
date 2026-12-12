@@ -1,0 +1,17 @@
+/* The plan pages' own parts (Phase 1.62, lane C1): Edit plan's seat row and notes, and Plans' cells. */
+/* Area: owner */
+
+/* the seat fields take the first two of the price row's three columns */
+.owner-form-row.owner-seats-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+
+/* a sentence under a row of fields, and the sentences in the save dialog: body text, not helper text */
+.owner-plan-note { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
+
+/* Edit plan's Credits card: the plan's amount, read-only, with the link to its field on Plan settings after it */
+.owner-plan-credits { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0; font-size: 14px; line-height: 20px; }
+.owner-plan-credits strong { color: var(--mst-ink); font-size: 17px; line-height: 24px; font-weight: 600; }
+
+/* Plans: a plan's name with its "Not on sale" chip after it, the accounts on two lines, and figures that line up */
+.owner-plan-title { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.owner-accounts { display: grid; }
+.owner-figures.MuiTableCell-root { font-variant-numeric: tabular-nums; }

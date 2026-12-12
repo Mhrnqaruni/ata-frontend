@@ -1,38 +1,23 @@
-// The assistant's waiting indicator: its star, animated dots and a status phrase that changes every 3 seconds.
+// The assistant's one working sign (Phase 1.64, R6; design §3.7): its star, animated dots and one line of words, the
+// server's own stage words when it has sent them and "Thinking…" until then. It shows only while something is working.
 // Area: chat
 
-import React, { useEffect, useState } from 'react';
 import AutoAwesome from '@mui/icons-material/AutoAwesome';
 
-const PHRASES = [
-  'Reading your data…',
-  'Looking for trends…',
-  'Finding the key points…',
-  'Checking performance patterns…',
-  'Writing the answer…',
-];
-
-const ThinkingIndicator = () => {
-  const [index, setIndex] = useState(0);
-  useEffect(() => {
-    const timer = setInterval(() => setIndex((prev) => (prev + 1) % PHRASES.length), 3000);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <div className="mst-msg" data-role="bot" role="status">
-      <span aria-hidden="true" className="mst-msg-avatar">
-        <AutoAwesome />
+const ThinkingIndicator = ({ words }) => (
+  <div className="mst-msg" data-role="bot" role="status">
+    <span aria-hidden="true" className="mst-msg-avatar">
+      <AutoAwesome />
+    </span>
+    <div className="mst-thinking">
+      <span aria-hidden="true" className="mst-thinking-dots">
+        <span />
+        <span />
+        <span />
       </span>
-      <div className="mst-thinking">
-        <span aria-hidden="true" className="mst-thinking-dots">
-          <span />
-          <span />
-          <span />
-        </span>
-        <span>{PHRASES[index]}</span>
-      </div>
+      <span>{words || 'Thinking…'}</span>
     </div>
-  );
-};
+  </div>
+);
 
 export default ThinkingIndicator;

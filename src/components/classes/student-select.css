@@ -1,0 +1,20 @@
+/* The tick column of the class roster and the Students list (Phase 1.63 R2, design.md §2, §3.3–3.4): on a phone */
+/* each card has its checkbox at the top left, and the sort chips have no empty chip for the tick column. */
+/* Area: academics */
+
+@media (max-width: 640px) {
+  .mst-table.mst-responsive-table.mst-select-table tbody > tr:has(> .mst-select-cell) {
+    position: relative;
+    padding-left: 52px;
+  }
+  .mst-table.mst-responsive-table.mst-select-table tbody > tr > .mst-select-cell {
+    position: absolute;
+    top: 6px;
+    left: 6px;
+    padding: 0 !important;
+    border: 0 !important;
+  }
+  .mst-table.mst-responsive-table.mst-select-table thead th.mst-select-cell {
+    display: none;
+  }
+}

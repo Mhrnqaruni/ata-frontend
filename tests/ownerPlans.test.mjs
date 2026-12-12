@@ -1,9 +1,17 @@
 // The owner's plan pages' rules (Phase 1.53, S6.1; design §3.12; SOT-3, SOT-9): UK dates and the field that types
-// them, the reason every change needs, prices, a plan as a form and back, and who a save reaches.
+// them, the reason every change needs, prices, a plan as a form and back, who a save reaches, and every change in words
+// (Phase 1.62, SOT-4: the words table, one test per kind, the singulars and the record's stored shapes).
 // Area: owner
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { changeSentences } from '../src/areas/owner/billing/changeWords.js';
+import { labelOf } from '../src/areas/owner/billing/changeLabels.js';
+import {
+  changeItems,
+  changeLines,
+  changeSentences,
+  countWords,
+  valueWords,
+} from '../src/areas/owner/billing/changeWords.js';
 import {
   REASON_MAX,
   cleanReason,
@@ -16,6 +24,7 @@ import {
   editBase,
   formToBody,
   money,
+  monthPlaceholder,
   planChanged,
   planToForm,
   poundsToPence,
@@ -171,6 +180,13 @@ test('the plans table words each plan: price shown, period and whether it is sol
   assert.equal(sellingPeriod({}), '—');
 });
 
+test('a yearly-only plan\'s empty "Price a month" reads "Yearly only" (design §3.19, A14)', () => {
+  assert.equal(monthPlaceholder({ month: '', year: '1495' }), 'Yearly only');
+  assert.equal(monthPlaceholder({ month: '  ', year: '1495' }), 'Yearly only', 'spaces are blank');
+  assert.equal(monthPlaceholder({ month: '8.99', year: '79' }), undefined, 'a monthly price shows itself');
+  assert.equal(monthPlaceholder({ month: '', year: '' }), undefined, 'no price at all is not yearly only');
+});
+
 test('a save says who it reaches: new customers, payers at renewal, trials, and Free at the reset', () => {
   const preview = readPreview({
     affected_now: 40,
@@ -181,14 +197,14 @@ test('a save says who it reaches: new customers, payers at renewal, trials, and 
   });
   assert.deepEqual(affectedLines(PRO, preview, NOW), [
     'New customers get this now.',
-    "214 paying teachers get it at their first renewal after 30 days' notice.",
+    "Paying teachers get it at their first renewal after 30 days' notice.",
     '40 on a trial or early access get it now.',
     '1,830 on Teacher Free get it on 1 Dec.',
   ]);
   const one = readPreview({ affected_at_renewal: 1, effective_from: '2026-11-24T10:00:00Z' });
   assert.deepEqual(affectedLines(PRO, one, NOW), [
     'New customers get this now.',
-    "1 paying teacher gets it at their first renewal after 30 days' notice.",
+    "Paying teachers get it at their first renewal after 30 days' notice.",
   ]);
   const free = readPreview({ affected_at_reset: 3, effective_from: '2026-11-24T10:00:00Z' });
   assert.deepEqual(affectedLines({ code: 'teacher_free', kind: 'personal' }, free, NOW), [
@@ -198,7 +214,7 @@ test('a save says who it reaches: new customers, payers at renewal, trials, and 
   const later = readPreview({ effective_from: '2026-12-10T00:00:00Z' });
   assert.equal(affectedLines(PRO, later, NOW)[0], 'New customers get this from 10 Dec.');
   assert.equal(
-    affectedLines({ code: 'school', kind: 'organization' }, one, NOW)[1].startsWith('1 paying organization gets'),
+    affectedLines({ code: 'school', kind: 'organization' }, one, NOW)[1].startsWith('Paying organizations get it'),
     true
   );
 });
@@ -229,20 +245,216 @@ test('an edit builds on the newest version, the waiting one, so a second edit do
   assert.equal(formToBody(edited).limits.quiz_ai.month, 3);
 });
 
-test('the save dialog lists what changes: up to 3 lines, then how many more (#342b)', () => {
+// The words table (SOT-4, R3; SOT-13.5 B): one line per kind, as the confirmations and the record read them.
+const line = (key, was, now) => changeSentences({ [key]: was }, { [key]: now });
+
+test('a save dialog lists every change in words, and with { max } the first lines then how many more (#342b)', () => {
   const form = planToForm(PRO);
   const was = formToBody(form);
   const scripts = (month) => ({ ...form.grid, script: { ...form.grid.script, month } });
-  const lines = (changes) => changeSentences(was, formToBody({ ...form, ...changes }));
-  assert.deepEqual(lines({ grid: scripts('250') }), ['Limits · Script · Month: 300 → 250']);
+  const lines = (changes, options) => changeSentences(was, formToBody({ ...form, ...changes }), options);
+  assert.deepEqual(lines({ grid: scripts('250') }), ['Marked scripts a month: 300 → 250']);
   assert.deepEqual(lines({}), [], 'nothing changed, nothing listed');
-  // three changes are all listed, with no "and 0 more"
-  const three = lines({ name: 'Teacher Plus', month: '8.99', grid: scripts('250') });
-  assert.equal(three.length, 3);
-  assert.ok(three.every((line) => line.includes(': ') && line.includes(' → ')));
-  // five changes: the first three, then how many are left
-  const five = lines({ name: 'Teacher Plus', month: '8.99', year: '89', seat: '40', grid: scripts('250') });
-  assert.equal(five.length, 4);
-  assert.ok(five.slice(0, 3).every((line) => line.includes(' → ')));
-  assert.equal(five[3], 'and 2 more');
+  const changes = { name: 'Teacher Plus', month: '8.99', year: '89', seat: '40', grid: scripts('250') };
+  assert.deepEqual(lines(changes), [
+    'Name: Teacher Pro → Teacher Plus',
+    'Price a month: £7.99 → £8.99',
+    'Price a year: £79 → £89',
+    'Price for each extra seat a year: not set → £40',
+    'Marked scripts a month: 300 → 250',
+  ]);
+  const three = lines(changes, { max: 3 });
+  assert.deepEqual(three.slice(0, 3), lines(changes).slice(0, 3));
+  assert.equal(three[3], 'and 2 more');
+  assert.equal(lines(changes, 3)[3], 'and 2 more', 'a bare number is still the most lines');
+  assert.equal(lines({ month: '8.99' }, { max: 3 }).length, 1, 'no "and 0 more"');
+});
+
+test('each kind reads in its own words: money, limits, credits with their period, days, seats and counts', () => {
+  assert.deepEqual(line('price_month_pence', 799, 899), ['Price a month: £7.99 → £8.99']);
+  assert.deepEqual(line('extra_seat_year_pence', 5000, 4500), ['Price for each extra seat a year: £50 → £45']);
+  assert.deepEqual(changeSentences({ limits: { script: { month: null } } }, { limits: { script: { month: 5 } } }), [
+    'Marked scripts a month: No limit → 5',
+  ]);
+  assert.deepEqual(
+    changeSentences(
+      { limits: { script: { soft: false, ceiling: null } } },
+      { limits: { script: { soft: true, ceiling: 400 } } }
+    ),
+    ['Fair-use ceiling: No limit → 400 scripts']
+  );
+  const ceilings = (day) => ({ trial_ceilings: { script: { day }, quiz_ai: { day: 20 } } });
+  assert.deepEqual(changeSentences(ceilings(20), ceilings(null)), [
+    'Trial daily limit · Marked scripts: 20 → No limit',
+  ]);
+  const amounts = (values) => ({
+    credit_amounts: { teacher_pro: 8000, school: 8000, first_class_set: 300, ...values },
+  });
+  assert.deepEqual(changeSentences(amounts({}), amounts({ teacher_pro: 5000, school: 9000, first_class_set: 200 })), [
+    'Teacher Pro: 8,000 → 5,000 credits a month',
+    'School: 8,000 → 9,000 credits a month for each teacher',
+    'First class set: 300 → 200 credits, once',
+  ]);
+  assert.deepEqual(changeSentences({ credit_amounts: { trial: 2000 } }, { credit_amounts: { trial: 1500 } }), [
+    'Teacher trial: 2,000 → 1,500 credits for the trial',
+  ]);
+  assert.deepEqual(changeSentences({ credit_amounts: { org_trial: 2000 } }, { credit_amounts: { org_trial: 2500 } }), [
+    'Organization trial: 2,000 → 2,500 credits for the trial, for each teacher',
+  ]);
+  assert.deepEqual(changeSentences({ credits_per_unit: { script: '10.00' } }, { credits_per_unit: { script: 12 } }), [
+    'Credits per action · Marked script: 10 → 12 credits',
+  ]);
+  assert.deepEqual(line('trial_days_personal', 30, 21), ['Teacher trial: 30 days → 21 days']);
+  assert.deepEqual(line('trial_days_org', 30, 45), ['Organization trial: 30 days → 45 days']);
+  assert.deepEqual(line('org_trial_seats', 5, 12), ['Organization trial seats: 5 → 12 seats']);
+  assert.deepEqual(line('seats_included', 5, 12), ['Seats included: 5 → 12 seats']);
+  assert.deepEqual(line('seats_max', 5, 12), ['Most seats: 5 → 12 seats']);
+  assert.deepEqual(line('pages_per_script', 4, 5), ['Pages per script: 4 → 5 pages']);
+  assert.deepEqual(line('first_class_set_scripts', 30, 40), ['First class set (scripts): 30 → 40 scripts']);
+});
+
+test('times, days, lists and text read in words too, and a blank reads "not set"', () => {
+  const launch = '2026-12-09T11:00:00Z';
+  assert.deepEqual(line('plans_launch_at', null, launch), [`Plans launch: not set → ${ukTime(launch)}`]);
+  const end = '2027-08-31T22:59:59+00:00';
+  const later = '2027-09-30T22:59:59+00:00';
+  assert.equal(ukDay(end), '31 Aug 2027', 'an end instant reads as its UK day');
+  assert.deepEqual(line('early_access_end', end, later), [`Early access ends: ${ukDay(end)} → ${ukDay(later)}`]);
+  assert.deepEqual(line('blocked_domains', ['a.test'], ['a.test', 'mailinator.com']), [
+    'No trial for these email domains: added mailinator.com',
+  ]);
+  assert.deepEqual(line('blocked_domains', ['a.test', 'b.test'], ['b.test', 'c.test']), [
+    'No trial for these email domains: added c.test; removed a.test',
+  ]);
+  assert.deepEqual(line('features_off', [], ['quiz_ai']), ['Features off: added Quizzes made with AI']);
+  assert.deepEqual(line('support_contact', null, 'mailto:info@mst.test'), [
+    'Support contact: not set → mailto:info@mst.test',
+  ]);
+  assert.deepEqual(line('name', 'Teacher Pro', 'Pro'), ['Name: Teacher Pro → Pro']);
+  assert.deepEqual(line('terms_version', '2026-11', '2027-01'), ['Terms version: 2026-11 → 2027-01']);
+  // credits switched on from an empty map: each amount was not set
+  assert.deepEqual(changeSentences({ credit_amounts: {} }, { credit_amounts: { teacher_free: 500 } }), [
+    'Teacher Free: not set → 500 credits a month',
+  ]);
+});
+
+test('singulars: 1 credit, 1 day, 1 seat, 1 page, 1 script, 1 teacher', () => {
+  assert.equal(countWords(1, 'credit'), '1 credit');
+  assert.equal(countWords(8000, 'credit'), '8,000 credits');
+  assert.equal(countWords(1, 'teacher'), '1 teacher');
+  assert.equal(countWords(0, 'teacher'), '0 teachers');
+  assert.equal(valueWords('credit_amounts.teacher_pro', 1), '1 credit a month');
+  assert.equal(valueWords('credit_amounts.school', 8000), '8,000 credits a month for each teacher');
+  assert.equal(valueWords('credits_per_unit.other', 1), '1 credit');
+  assert.equal(valueWords('trial_days_personal', 1), '1 day');
+  assert.equal(valueWords('org_trial_seats', 1), '1 seat');
+  assert.equal(valueWords('pages_per_script', 1), '1 page');
+  assert.equal(valueWords('first_class_set_scripts', 1), '1 script');
+  assert.deepEqual(line('trial_days_personal', 2, 1), ['Teacher trial: 2 days → 1 day']);
+  assert.deepEqual(line('seats', 2, 1), ['Seats: 2 → 1 seat']);
+  assert.equal(valueWords('price_month_pence', 899), '£8.99');
+  assert.equal(valueWords('limits.script.month', null), 'No limit');
+});
+
+// The stored shapes of the record's actions (plan_block.snapshot, action_limits, reset), ids and reasons made up.
+const SNAPSHOT = {
+  status: 'trial',
+  plan_code: 'department',
+  ends_on: '2026-12-12',
+  seats: 5,
+  payment_source: null,
+  price_pence: null,
+};
+
+test('every stored action reads in words: the plan actions, Change limits, Grant extra and a reset link (QA Q22)', () => {
+  const after = (changes) => changeSentences(SNAPSHOT, { ...SNAPSHOT, ...changes });
+  assert.deepEqual(after({ ends_on: '2026-12-26' }), [`Ends: ${ukDay('2026-12-12')} → ${ukDay('2026-12-26')}`]);
+  assert.deepEqual(after({ status: 'ended' }), ['Status: trial → ended']);
+  assert.deepEqual(after({ seats: 12 }), ['Seats: 5 → 12 seats']);
+  assert.deepEqual(
+    after({
+      status: 'owner_given',
+      plan_code: 'school',
+      ends_on: null,
+      seats: 30,
+      payment_source: 'invoice',
+      price_pence: 149500,
+    }),
+    [
+      'Status: trial → owner-given',
+      'Plan: Department → School',
+      `Ends: ${ukDay('2026-12-12')} → no end`,
+      'Seats: 5 → 30 seats',
+      'Paid by: not paid → invoice',
+      'Price: not set → £1,495',
+    ]
+  );
+  const limit = { unit: 'credits', period: 'month', value: 10000, ends_on: '2026-12-31', user_id: 'member-1' };
+  assert.deepEqual(changeSentences({ value: 8000, ends_on: null }, limit), [
+    `Credits a month: 8,000 → 10,000, until ${ukDay('2026-12-31')} · for one member`,
+  ]);
+  const everyone = { ...limit, ends_on: null, user_id: null };
+  assert.deepEqual(changeSentences(null, everyone), [
+    "Credits a month: the plan's amount → 10,000, no end · for every member",
+  ]);
+  assert.deepEqual(changeSentences({ value: null, ends_on: null }, everyone), [
+    'Credits a month: No limit → 10,000, no end · for every member',
+  ]);
+  assert.deepEqual(changeSentences(null, { ...everyone, unit: 'script', value: null }), [
+    "Marked scripts a month: the plan's limit → No limit, no end · for every member",
+  ]);
+  assert.deepEqual(changeSentences({ value: 2000, ends_on: null }, { ...everyone, period: 'total', value: 2500 }), [
+    'Credits for the trial: 2,000 → 2,500, no end · for every member',
+  ]);
+  const grant = { unit: 'credits', quantity: 2000, ends_on: '2026-12-31', user_id: 'member-1' };
+  assert.deepEqual(changeSentences(null, grant), [
+    `Extra credits: +2,000, until ${ukDay('2026-12-31')} · for one member`,
+  ]);
+  assert.deepEqual(changeSentences(null, { ...grant, ends_on: null, user_id: null }), [
+    'Extra credits: +2,000, no end · for every member',
+  ]);
+  const expires = '2026-12-09T18:00:00Z';
+  assert.deepEqual(changeSentences(null, { expires_at: expires }), [`Link expires: ${ukTime(expires)}`]);
+});
+
+test("an edit's record reads its fields and version, not the server's kind of change", () => {
+  const was = { ...formToBody(planToForm(PRO)), seats_included: null, seats_max: null, version: 2 };
+  const now = { ...was, price_month_pence: 899, version: 3, change: 'price_rise' };
+  assert.deepEqual(changeSentences(was, now), ['Price a month: £7.99 → £8.99', 'Version: 2 → 3']);
+});
+
+test("the record keeps 3 lines then how many more, as { key, from, to }, and an unknown key reads in today's words", () => {
+  const amounts = { teacher_free: 500, teacher_pro: 8000, school: 8000, custom: 8000 };
+  const lowered = { teacher_free: 400, teacher_pro: 5000, school: 7000, custom: 7000 };
+  const { shown, more } = changeLines({ credit_amounts: amounts }, { credit_amounts: lowered });
+  assert.equal(shown.length, 3);
+  assert.equal(more, 1);
+  assert.deepEqual(
+    { key: shown[1].key, from: shown[1].from, to: shown[1].to },
+    { key: 'Teacher Pro', from: '8,000', to: '5,000 credits a month' }
+  );
+  assert.equal(changeLines(null, { unit: 'credits', quantity: 5, ends_on: null, user_id: null }).shown[0].from, '—');
+  assert.deepEqual(line('mystery_field', 3, 4), ['Mystery field: 3 → 4']);
+  assert.deepEqual(changeSentences({ some_group: { inner_key: 'a' } }, { some_group: { inner_key: 'b' } }), [
+    'Some group · Inner key: a → b',
+  ]);
+  assert.equal(valueWords('mystery_field', null), '—');
+  assert.equal(labelOf('credit_amounts.new_plan').label, 'New plan', 'a new amount key still has a name');
+});
+
+test('every line of the record starts with its label, which the change log draws in bold (design §3.18)', () => {
+  const stored = [
+    [SNAPSHOT, { ...SNAPSHOT, seats: 12, status: 'ended' }],
+    [
+      { value: 8000, ends_on: null },
+      { unit: 'credits', period: 'month', value: 10000, ends_on: null, user_id: null },
+    ],
+    [null, { unit: 'credits', quantity: 2000, ends_on: null, user_id: null }],
+    [null, { expires_at: '2026-12-09T18:00:00Z' }],
+  ];
+  for (const [before, after] of stored) {
+    const lines = changeItems(before, after);
+    assert.ok(lines.length > 0);
+    for (const line of lines) assert.ok(line.text.startsWith(`${line.key}: `), line.text);
+  }
 });

@@ -12,9 +12,8 @@ import { AppBar, Box, IconButton, Toolbar } from '@mui/material';
 import MenuRounded from '@mui/icons-material/MenuRounded';
 import Sidebar from './Sidebar';
 import AccountMenu from './AccountMenu';
-import SpaceSwitcher from '../../areas/organizations/SpaceSwitcher';
-import { useSpace } from '../../areas/organizations/SpaceProvider';
 import NoticeBar from '../../areas/settings/NoticeBar';
+import { useRememberPage } from '../../areas/settings/useBackToApp';
 import '../home/home.css';
 import logo from '../../assets/mst_logo_no_bg.png';
 
@@ -37,7 +36,7 @@ const Layout = ({ children }) => {
   const mainRef = useRef(null);
   const collapseFrom = useRef(null);
   const location = useLocation();
-  const inOrganization = Boolean(useSpace()?.organization); // the phone's top bar shows the space instead of the logo
+  useRememberPage(); // the page "Back to app" in Settings returns to (Phase 1.61)
 
   const handleToggleCollapse = () => {
     collapseFrom.current = mainRef.current?.getBoundingClientRect().left ?? null;
@@ -113,11 +112,7 @@ const Layout = ({ children }) => {
           <IconButton aria-label="Open navigation" data-mst="open-nav" edge="start" onClick={() => setMobileOpen(true)}>
             <MenuRounded />
           </IconButton>
-          {inOrganization ? (
-            <SpaceSwitcher variant="top" />
-          ) : (
-            <img alt="MySmartTeach" className="mst-mobilebar-logo" src={logo} />
-          )}
+          <img alt="MySmartTeach" className="mst-mobilebar-logo" src={logo} />
           {/* The account button on the right: the account menu opens from here on phones (design §3.1). */}
           <Box sx={{ ml: 'auto' }}>
             <AccountMenu compact />

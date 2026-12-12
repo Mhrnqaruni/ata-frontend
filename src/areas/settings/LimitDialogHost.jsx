@@ -1,14 +1,16 @@
 // Shows the limit dialog wherever a plan refusal happens in the teacher's shell (Phase 1.53, SOT-20.2): api.js, the assistant
-// and a Quick preparation open it through planLimit's store, and this mounts it once. It closes on Wait, Close or Escape.
+// and a Quick preparation open it through planLimit's store, and this mounts it once. It closes on Close, Wait or Escape.
 // Area: settings
 
 import { useSyncExternalStore } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useSpace } from '../organizations/SpaceProvider';
 import { contactHref } from './contact';
-import { setFewer } from './fewerHint';
+import { currentPapers, hasPrepareFewer, runPrepareFewer, setFewer } from './fewerHint';
 import LimitDialog from './LimitDialog';
 import { limitView } from './limitCopy';
+import { creditsRow } from './meters';
 import { closeLimit, currentLimit, subscribeLimit } from './planLimit';
 import { usePlanMe } from './queries';
 
@@ -16,6 +18,7 @@ export default function LimitDialogHost() {
   const limit = useSyncExternalStore(subscribeLimit, currentLimit);
   const { user } = useAuth();
   const shell = useSpace();
+  const navigate = useNavigate();
   const { me } = usePlanMe();
   if (!limit) return null;
   const contact = contactHref(me?.contact);
@@ -23,10 +26,21 @@ export default function LimitDialogHost() {
     orgName: shell?.space?.id ? (shell.organization?.name ?? '') : '',
     contact,
     you: user?.fullName || user?.full_name || '',
+    papers: currentPapers(),
+    credits: me ? creditsRow(me) : null,
+    payments: me?.payments ?? 'off',
+    canPrepare: hasPrepareFewer(),
   });
+  // "Grade up to N papers now" keeps the scripts that fit (`fits`, not `left`: 18 credits fit 1 script, not 18), and the upload
+  // step counts down how many to remove. On the review page, "Prepare for N students now" prepares the first N waiting ones.
   const fewer = () => {
-    setFewer(limit.left); // the wizard's upload step then says how many to remove
     closeLimit();
+    if (limit.flow === 'prepare_all') runPrepareFewer(limit.fits ?? limit.left);
+    else setFewer(limit.fits ?? limit.left);
   };
-  return <LimitDialog contact={contact} onClose={closeLimit} onFewer={fewer} view={view} />;
+  const upgrade = () => {
+    closeLimit();
+    navigate('/settings/plan');
+  };
+  return <LimitDialog contact={contact} onClose={closeLimit} onFewer={fewer} onUpgrade={upgrade} view={view} />;
 }

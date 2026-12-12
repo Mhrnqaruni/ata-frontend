@@ -15,3 +15,6 @@
 .mst-mode-hint { font-size: 13px; line-height: 18px; color: var(--f-ink-2, var(--mst-ink-2)); }
 .mst-account-sub.MuiListSubheader-root { line-height: 28px; padding-top: 4px; font-size: 13px; font-weight: 600; letter-spacing: 0; text-transform: none; background: transparent; color: var(--f-ink-2, var(--mst-ink-2)); }
 .mst-account-menu .mst-account-check.MuiSvgIcon-root { margin-left: auto; padding-left: 8px; font-size: 22px; box-sizing: content-box; color: var(--f-accent-ink, var(--mst-accent-ink)); }
+
+/* The collapsed rail shows the account avatar alone (with the school's badge in an organisation), centred under the menu (Phase 1.61, design §3.5). */
+.mst-side[data-collapsed="true"] .mst-side-bottom { justify-items: center; }

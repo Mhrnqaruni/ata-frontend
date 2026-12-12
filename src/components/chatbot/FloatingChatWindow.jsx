@@ -10,7 +10,6 @@ import {
   Tooltip,
   Alert,
   LinearProgress,
-  Chip,
   CircularProgress,
   Button,
 } from '@mui/material';
@@ -26,6 +25,7 @@ import {
 } from '@mui/icons-material';
 import { v4 as uuidv4 } from 'uuid';
 
+import { markNotSent, markSending, notSentReason, userBubble, withBubble } from '../../areas/chat/firstMessage';
 import MessageList from './MessageList';
 import ChatInput from './ChatInput';
 import ChatWelcome from './ChatWelcome';
@@ -62,7 +62,7 @@ const FloatingChatWindow = ({
   // Chat state
   const [sessionId, setSessionId] = useState(null);
   const [messages, setMessages] = useState([]);
-  const [stage, setStage] = useState(null);
+  const [stageWords, setStageWords] = useState(null); // the server's words for what it is doing, while it works
   const [isCreatingSession, setIsCreatingSession] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
 
@@ -84,7 +84,7 @@ const FloatingChatWindow = ({
     if (!sessionId || !window.currentChatWebSocket) return;
 
     const handleStageUpdate = (event) => {
-      setStage(event.detail.stage);
+      setStageWords(event.detail.message);
     };
 
     window.currentChatWebSocket.addEventListener('stage_update', handleStageUpdate);
@@ -96,10 +96,10 @@ const FloatingChatWindow = ({
     };
   }, [sessionId]);
 
-  // Clear stage chip when chatbot finishes responding
+  // The server's words belong to the question being worked on: none are left over for the next one.
   useEffect(() => {
     if (!isResponding && !isThinking) {
-      setStage(null);
+      setStageWords(null);
     }
   }, [isResponding, isThinking]);
 
@@ -140,72 +140,49 @@ const FloatingChatWindow = ({
     }
   }, [messages, isResponding, isThinking]);
 
-  // Handle sending first message (creates session)
-  const handleSendFirstMessage = useCallback(
-    async (messageText, fileId = null) => {
-      // CRITICAL FIX: Add user message IMMEDIATELY (before session creation)
-      const userMessage = {
-        id: `msg_user_${uuidv4()}`,
-        role: 'user',
-        content: messageText,
-        file_id: fileId,
-      };
-      setMessages((prev) => [...prev, userMessage]);
-
-      // Now start session creation and show thinking
+  // Makes the chat for a first message that is already on screen as `bubble`. If it can't be made, the bubble stays and
+  // says so, with Try again (Phase 1.64, R6). The working sign ends with isCreatingSession: sendMessage turns the
+  // hook's own on in the same render, and it stays on until the reply starts.
+  const startChat = useCallback(
+    async (bubble) => {
       setIsCreatingSession(true);
-
       try {
-        // Create context object
-        const context = {
-          pageContext,
-          entityType,
-          entityId,
-          entityName,
-        };
-
-        // Create new session
-        const { sessionId: newSessionId } = await chatService.createNewChatSession(messageText, fileId, context);
-
-        setSessionId(newSessionId);
-
-        // Connect WebSocket and send
-        connect(newSessionId);
-        sendMessage(messageText, fileId);
-
-        // CRITICAL FIX: Keep isCreatingSession true until WebSocket starts responding
-        // The WebSocket hook will set isThinking=true when stream_start arrives
-        // We delay clearing isCreatingSession to bridge the gap
-        setTimeout(() => {
-          setIsCreatingSession(false);
-        }, 1000); // 1 second should be enough for WebSocket to connect and start responding
+        const context = { pageContext, entityType, entityId, entityName };
+        const { sessionId: id } = await chatService.createNewChatSession(bubble.content, bubble.file_id, context);
+        setSessionId(id);
+        connect(id);
+        sendMessage(bubble.content, bubble.file_id);
       } catch (error) {
-        showSnackbar(error.message, 'error');
-        setIsCreatingSession(false); // Clear immediately on error
+        setMessages((prev) => markNotSent(prev, bubble.id, notSentReason(error)));
+      } finally {
+        setIsCreatingSession(false);
       }
     },
-    [pageContext, entityType, entityId, entityName, connect, sendMessage, showSnackbar]
+    [pageContext, entityType, entityId, entityName, connect, sendMessage]
   );
 
-  // Handle sending subsequent messages
+  // The first message shows at once, before its chat exists; later ones go straight out.
   const handleSendMessage = useCallback(
-    async (messageText, fileId = null) => {
-      if (!sessionId) {
-        // First message
-        await handleSendFirstMessage(messageText, fileId);
-      } else {
-        // Subsequent messages
-        const userMessage = {
-          id: `msg_user_${uuidv4()}`,
-          role: 'user',
-          content: messageText,
-          file_id: fileId,
-        };
-        setMessages((prev) => [...prev, userMessage]);
+    (messageText, fileId = null) => {
+      const bubble = userBubble(messageText, fileId);
+      if (sessionId) {
+        setMessages((prev) => [...prev, bubble]);
         sendMessage(messageText, fileId);
+      } else {
+        setMessages((prev) => withBubble(prev, bubble));
+        startChat(bubble);
       }
     },
-    [sessionId, handleSendFirstMessage, sendMessage]
+    [sessionId, sendMessage, startChat]
+  );
+
+  // Try again: the same bubble goes again, with no second copy.
+  const handleRetry = useCallback(
+    (bubble) => {
+      setMessages((prev) => markSending(prev, bubble.id));
+      startChat(bubble);
+    },
+    [startChat]
   );
 
   // Open history menu
@@ -263,7 +240,7 @@ const FloatingChatWindow = ({
   const handleNewChat = useCallback(() => {
     handleCloseHistory();
     setSessionId(null);
-    setStage(null);
+    setStageWords(null);
     const welcomeMessage = {
       id: `msg_welcome_${uuidv4()}`,
       role: 'bot',
@@ -295,7 +272,7 @@ const FloatingChatWindow = ({
     }
   }, [open, autoSendMessage, handleSendMessage, onMessageSent]);
 
-  // Download report
+  // Download report: the server names the file; the name given here is only the fallback.
   const handleDownloadReport = useCallback(async () => {
     if (!sessionId) {
       showSnackbar('No chat session to export', 'warning');
@@ -304,7 +281,7 @@ const FloatingChatWindow = ({
 
     setIsDownloading(true);
     try {
-      await chatService.downloadChatReport(sessionId, `${entityName || 'chat'}_analytics_report.docx`);
+      await chatService.downloadChatReport(sessionId, `${entityName || 'Chat'} - Report.docx`);
       showSnackbar('Report downloaded successfully', 'success');
     } catch (error) {
       showSnackbar(error.message, 'error');
@@ -396,7 +373,6 @@ const FloatingChatWindow = ({
           <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
             {title}
           </Typography>
-          {stage && windowState !== 'minimized' && <Chip size="small" label={stage} color="info" variant="outlined" />}
         </Box>
 
         {/* RIGHT SIDE: Download + Window controls */}
@@ -493,17 +469,12 @@ const FloatingChatWindow = ({
             {messages.length === 0 ? (
               <ChatWelcome onSend={handleSendMessage} entityName={entityName} />
             ) : (
-              <MessageList messages={messages} isThinking={showThinking} />
+              <MessageList messages={messages} isThinking={showThinking} words={stageWords} onRetry={handleRetry} />
             )}
           </Box>
 
           {/* Input */}
-          <ChatInput
-            onSendMessage={handleSendMessage}
-            disabled={isInputDisabled}
-            isResponding={isResponding}
-            onStopGeneration={() => {}}
-          />
+          <ChatInput onSendMessage={handleSendMessage} disabled={isInputDisabled} isResponding={isResponding} />
         </>
       )}
 

@@ -1,5 +1,5 @@
-// Business (/owner/business): the business at a glance for one month (R40): paying plans, monthly recurring revenue,
-// trials started and converted, payments failing and cancellations, then AI cost against revenue for each plan.
+// Business (/owner/business): the business at a glance for one month (R40): paying accounts, monthly recurring revenue,
+// trials started and converted, payments failing and cancellations, then every AI cost against revenue (R7).
 // Area: owner
 
 import { useSearchParams } from 'react-router-dom';
@@ -12,7 +12,8 @@ import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlin
 import PageHeader from '../../../components/common/PageHeader';
 import LaunchBanner from '../billing/LaunchBanner';
 import MonthStepper from '../billing/MonthStepper';
-import { conversionWords, economicsRow, payingWords } from '../billing/businessRules';
+import PaymentsChip from '../billing/PaymentsChip';
+import { COST_CAPTION, conversionWords, costRows, payingWords } from '../billing/businessRules';
 import { withChanges } from '../billing/listState';
 import { readMonth } from '../billing/months';
 import { money } from '../billing/planRules';
@@ -22,13 +23,23 @@ import StatTile from '../components/StatTile';
 import { count } from '../format';
 import { useBusiness } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
+import '../billing/businessRows.css';
+
+// A row's name, with its second line where it has one ("Not paying" says who it counts), in the width the tables' names
+// keep (`owner-name`, as on Plans). `data-row` is the row's kind, so the stylesheet can tint the subtotal and bold the total.
+const PlanName = ({ row }) => (
+  <span className="owner-name" data-row={row.kind}>
+    <span>{row.name}</span>
+    {row.note ? <span className="owner-sub owner-sub-wrap">{row.note}</span> : null}
+  </span>
+);
 
 const COLUMNS = [
-  { key: 'plan', label: 'Plan', className: 'owner-pin', render: (row) => row.name },
-  { key: 'paying', label: 'Paying', numeric: true, render: (row) => count(row.paying) },
-  { key: 'revenue', label: 'Revenue a month', numeric: true, render: (row) => economicsRow(row).revenue },
-  { key: 'cost', label: 'AI cost', numeric: true, render: (row) => economicsRow(row).cost },
-  { key: 'per', label: 'Cost per paying teacher', numeric: true, render: (row) => economicsRow(row).perPayer },
+  { key: 'plan', label: 'Plan', className: 'owner-pin owner-name-cell', render: (row) => <PlanName row={row} /> },
+  { key: 'paying', label: 'Paying', numeric: true, render: (row) => row.paying },
+  { key: 'revenue', label: 'Revenue a month', numeric: true, render: (row) => row.revenue },
+  { key: 'cost', label: 'AI cost', numeric: true, render: (row) => row.cost },
+  { key: 'per', label: 'Cost per paying teacher', numeric: true, render: (row) => row.perPayer },
 ];
 
 export default function BusinessPage() {
@@ -38,7 +49,12 @@ export default function BusinessPage() {
   const { data, error, isLoading, isPlaceholderData, refetch } = useBusiness(month);
   const header = (
     <PageHeader
-      actions={<MonthStepper month={month} onChange={(next) => setParams(withChanges(params, { month: next }))} />}
+      actions={
+        <>
+          <PaymentsChip mode={data?.payments} />
+          <MonthStepper month={month} onChange={(next) => setParams(withChanges(params, { month: next }))} />
+        </>
+      }
       subtitle="Paying plans, revenue, trials and AI cost for one month, in UK time."
       title="Business"
     />
@@ -60,7 +76,7 @@ export default function BusinessPage() {
           <StatTile
             context={payingWords(data.paying)}
             icon={WorkspacePremiumOutlined}
-            label="Paying plans"
+            label="Paying accounts"
             value={count(data.paying_total)}
           />
           <StatTile
@@ -93,12 +109,12 @@ export default function BusinessPage() {
         </div>
         <h2 className="owner-section-title">AI cost against revenue by plan</h2>
         <OwnerTable
-          caption="Revenue is in pounds. AI cost is an estimate in US dollars, from the month's AI calls."
+          caption={COST_CAPTION}
           columns={COLUMNS}
-          empty="No plans yet."
+          empty="No paying plans yet."
           label="AI cost against revenue by plan"
-          rowKey={(row) => row.code}
-          rows={data.by_plan}
+          rowKey={(row) => row.key}
+          rows={costRows(data)}
         />
       </div>
     </>

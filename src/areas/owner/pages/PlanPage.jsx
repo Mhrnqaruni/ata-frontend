@@ -1,5 +1,5 @@
 // One plan (/owner/plans/:code): Edit plan, and the versions it has had. A save makes a new version, so the form is
-// mounted afresh for each version (design §3.12, SOT-3).
+// mounted afresh for each version (design §3.3 to §3.5, SOT-3). It reads Plan settings for the plan's credits.
 // Area: owner
 
 import { useParams } from 'react-router-dom';
@@ -8,12 +8,12 @@ import PageHeader from '../../../components/common/PageHeader';
 import LaunchBanner from '../billing/LaunchBanner';
 import PlanEditor from '../billing/PlanEditor';
 import { editBase, priceShown } from '../billing/planRules';
+import { accountsWords, creditsLine, creditsOn } from '../billing/plansTable';
 import { ukDay, ukTime } from '../billing/ukTime';
 import { Tag } from '../components/Chips';
 import OwnerTable from '../components/OwnerTable';
 import { LoadError, Loading } from '../components/PageState';
-import { count } from '../format';
-import { usePlan } from '../ownerQueries';
+import { usePlan, usePlanSettings } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 
 const VERSIONS = [
@@ -31,7 +31,10 @@ const VERSIONS = [
 export default function PlanPage() {
   const { code } = useParams();
   const { data, error, isLoading, refetch } = usePlan(code);
+  // The plan's credits come from Plan settings. A read that fails leaves today's Limits card, with every limit showing.
+  const settings = usePlanSettings();
   const plan = data?.plan;
+  const accounts = plan ? accountsWords(plan) : null;
   usePageTitle(plan ? `Edit ${plan.name}` : 'Plan');
   const header = (
     <PageHeader
@@ -43,7 +46,7 @@ export default function PlanPage() {
       titleAdornment={plan ? <Tag>Version {plan.version} in force</Tag> : null}
     />
   );
-  if (isLoading || error) {
+  if (isLoading || error || settings.isLoading) {
     return (
       <>
         {header}
@@ -65,15 +68,18 @@ export default function PlanPage() {
         </Alert>
       ) : null}
       <p className="owner-facts">
-        <span>
-          {count(plan.customers)} {plan.customers === 1 ? 'customer' : 'customers'}
-        </span>
+        <span>{accounts.total}</span>
+        {accounts.groups ? <span>{accounts.groups}</span> : null}
         <span>
           Version {plan.version} in force since {ukDay(plan.effective_from)}
         </span>
       </p>
       {/* a new version is a new form: its text starts from the newest version, the waiting one if there is one */}
-      <PlanEditor key={`${plan.code}:${editBase(plan).version}`} plan={plan} />
+      <PlanEditor
+        credits={{ on: creditsOn(settings.data), amount: creditsLine(plan, settings.data) }}
+        key={`${plan.code}:${editBase(plan).version}`}
+        plan={plan}
+      />
       <OwnerTable
         caption="Every version this plan has had. A save makes a new one; earlier ones stay for the people on them."
         columns={VERSIONS}

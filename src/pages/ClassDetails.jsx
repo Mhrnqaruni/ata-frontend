@@ -1,10 +1,14 @@
 // One class's page: its stats and student roster, with Add students (from files or one by one), edit, export and
-// remove (only the class goes; its students stay), and an AI chat.
+// remove (only the class goes; its students stay), ticks to remove students or delete them for good, and an AI chat.
 // Area: academics
 
 import AddStudentsDialog from '../components/classes/AddStudentsDialog';
 import { useTeacherData } from '../hooks/useTeacherData';
+import { useSelection } from '../hooks/useSelection';
+import { useSpace } from '../areas/organizations/SpaceProvider';
 import QueryNotice from '../components/common/QueryNotice';
+import RemoveStudentsDialog from '../components/classes/RemoveStudentsDialog';
+import { REMOVAL, classRemovalWords, failureWords } from '../components/classes/removalWords.js';
 
 // --- Core React & Router Imports ---
 import React, { useState, useEffect, useCallback } from 'react';
@@ -41,6 +45,7 @@ import StudentModal from '../components/classes/StudentModal';
 import ConfirmationModal from '../components/common/ConfirmationModal';
 import ClassEditModal from '../components/classes/ClassEditModal';
 import FloatingChatWindow from '../components/chatbot/FloatingChatWindow';
+import { chatSubject, trackerMessage } from '../components/classes/trackerChat';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import PageHeader from '../components/common/PageHeader';
 
@@ -53,6 +58,7 @@ const removeClassWords = (count) =>
   count
     ? `Only the class goes. Its ${count} ${count === 1 ? 'student stays' : 'students stay'} in your Students list with all their results, and quizzes keep their results. You can't bring the class back.`
     : "Only the class goes. Quizzes keep their results. You can't bring the class back.";
+const NO_STUDENTS = [];
 
 /**
  * The "Class Details" page, with full advanced management capabilities.
@@ -69,6 +75,8 @@ const ClassDetails = () => {
   const classData = classQuery.data;
   const isLoading = classQuery.isPending;
   const error = classData === undefined && classQuery.error;
+  const selection = useSelection(classData?.students || NO_STUDENTS, class_id); // another class starts with none
+  const inOrganization = Boolean(useSpace()?.space?.id); // the class-removal words differ there (design §3.5a)
 
   // State organized by feature for clarity
   const [addOpen, setAddOpen] = useState(false);
@@ -82,11 +90,13 @@ const ClassDetails = () => {
   });
   const [classEditModal, setClassEditModal] = useState({ open: false, state: { isLoading: false, error: null } });
   const [deleteConfirmation, setDeleteConfirmation] = useState({ open: false, type: null, data: null });
+  const [deleting, setDeleting] = useState({ open: false, students: [], key: 0 }); // Delete for good (design §3.5b)
   const [menuAnchorEl, setMenuAnchorEl] = useState(null);
 
-  // Chat state
+  // Chat state: the window holds the class's chat, or a student's from their tracker (D13)
   const [chatOpen, setChatOpen] = useState(false);
   const [autoSendMessage, setAutoSendMessage] = useState(null);
+  const [chatStudent, setChatStudent] = useState(null);
 
   // The notice shows once: a refresh or a return to this page doesn't bring it back.
   useEffect(() => {
@@ -115,17 +125,32 @@ const ClassDetails = () => {
 
   // Closing keeps the dialog's words, so they don't change while it fades out.
   const handleCloseConfirmDelete = () => setDeleteConfirmation((prev) => ({ ...prev, open: false }));
-  const handleOpenConfirmStudentDelete = (student) =>
-    setDeleteConfirmation({ open: true, type: 'student', data: student });
-  const handleDeleteStudent = async () => {
+  // One student (the row's icon) or the ticked ones leave the class and stay in the account (design §3.5a). The
+  // dialog stays open while it works, so a double click sends one request, and shows a failure itself.
+  const openRemoveStudents = (students) =>
+    setDeleteConfirmation({ open: true, type: 'students', data: students, busy: false, error: '' });
+  const handleRemoveStudents = async () => {
+    const students = deleteConfirmation.data;
+    setDeleteConfirmation((prev) => ({ ...prev, busy: true, error: '' }));
     try {
-      await classService.removeStudent(class_id, deleteConfirmation.data.id);
-      showSnackbar('Student removed successfully.', 'success');
+      if (students.length === 1) await classService.removeStudent(class_id, students[0].id);
+      else
+        await classService.removeStudents(
+          class_id,
+          students.map((student) => student.id)
+        );
+      showSnackbar(REMOVAL.removed(students.length, classData.name), 'success');
+      selection.clear();
       handleCloseConfirmDelete();
     } catch (err) {
-      showSnackbar(err.message, 'error');
-      handleCloseConfirmDelete();
+      setDeleteConfirmation((prev) => ({ ...prev, busy: false, error: failureWords(err, REMOVAL.removeFailed) }));
     }
+  };
+  const closeDelete = () => setDeleting((prev) => ({ ...prev, open: false }));
+  // After a delete for good the kept students stay ticked, so Remove from class is one press away (design §3.5b).
+  const handleDeleted = (keptIds) => {
+    closeDelete();
+    selection.keepOnly(keptIds);
   };
 
   const handleMenuOpen = (event) => setMenuAnchorEl(event.currentTarget);
@@ -174,16 +199,10 @@ const ClassDetails = () => {
     }
   };
 
-  // Handler for student progress tracker button
+  // Track progress with AI opens a chat about that student, so its answers and report are about them (D13, D32).
   const handleStudentProgressTracker = (student) => {
-    // Create a clear, simple message with student name, ID, and class context
-    const className = classData?.name || 'this class';
-    const message = `Give me Progress Tracker of student ${student.name} ID(${student.studentId}) from ${className} Class please`;
-
-    // Set message to auto-send
-    setAutoSendMessage(message);
-
-    // Open the chat window (or keep it open if already open)
+    setChatStudent(student);
+    setAutoSendMessage(trackerMessage(student));
     setChatOpen(true);
   };
 
@@ -205,10 +224,14 @@ const ClassDetails = () => {
   if (error) return <QueryNotice query={classQuery} label="this class" />;
   if (!classData) return <Alert severity="warning">Could not find class data.</Alert>;
 
-  const removingStudent = deleteConfirmation.type === 'student';
-  const confirmationDescription = removingStudent
-    ? `Are you sure you want to remove ${deleteConfirmation.data?.name}? This action cannot be undone.`
-    : removeClassWords(deleteConfirmation.data?.analytics?.studentCount);
+  const chat = chatSubject(classData, chatStudent);
+  const removingStudents = deleteConfirmation.type === 'students';
+  const confirmation = removingStudents
+    ? classRemovalWords(deleteConfirmation.data, classData.name, inOrganization)
+    : {
+        title: `Remove ${deleteConfirmation.data?.name}?`,
+        text: removeClassWords(deleteConfirmation.data?.analytics?.studentCount),
+      };
 
   const analyticsCards = [
     { id: 'count', title: 'Students', value: classData.analytics.studentCount, icon: <PeopleAltOutlined /> },
@@ -244,7 +267,10 @@ const ClassDetails = () => {
             <Button
               className="mst-ai"
               startIcon={<AutoAwesomeIcon />}
-              onClick={() => setChatOpen(true)}
+              onClick={() => {
+                setChatStudent(null);
+                setChatOpen(true);
+              }}
               variant="contained"
             >
               Analytics with AI
@@ -269,31 +295,31 @@ const ClassDetails = () => {
         ))}
       </div>
 
-      <div className="mst-section-label">Students</div>
       {notice ? (
-        <Alert onClose={() => setNotice(null)} severity="success" sx={{ mb: 2 }}>
+        <Alert onClose={() => setNotice(null)} severity="success" sx={{ mt: 3 }}>
           {notice}
         </Alert>
       ) : null}
       <StudentTable
         onAddStudents={() => setAddOpen(true)}
         students={classData.students}
+        selection={selection}
         onEdit={handleOpenEditStudentModal}
-        onDelete={handleOpenConfirmStudentDelete}
+        onDelete={(student) => openRemoveStudents([student])}
+        onDeleteSelected={() => setDeleting((prev) => ({ open: true, students: selection.chosen, key: prev.key + 1 }))}
         onProgressTracker={handleStudentProgressTracker}
+        onRemoveSelected={() => openRemoveStudents(selection.chosen)}
       />
 
-      {/* Floating Chat Window */}
+      {/* A new subject's key remounts the window, so a fresh chat starts (SOT-4) */}
       <FloatingChatWindow
+        key={chat.key}
+        {...chat.props}
         open={chatOpen}
         onClose={() => {
           setChatOpen(false);
           setAutoSendMessage(null);
         }}
-        pageContext="class"
-        entityId={classData?.id}
-        entityType="class"
-        entityName={classData?.name}
         autoSendMessage={autoSendMessage}
         onMessageSent={() => setAutoSendMessage(null)}
       />
@@ -346,10 +372,22 @@ const ClassDetails = () => {
       <ConfirmationModal
         open={deleteConfirmation.open}
         onClose={handleCloseConfirmDelete}
-        onConfirm={removingStudent ? handleDeleteStudent : handleDeleteClass}
-        title={removingStudent ? 'Delete Student' : `Remove ${deleteConfirmation.data?.name}?`}
-        description={confirmationDescription}
-        confirmLabel={removingStudent ? undefined : 'Remove class'}
+        onConfirm={removingStudents ? handleRemoveStudents : handleDeleteClass}
+        title={confirmation.title}
+        description={confirmation.text}
+        confirmLabel={removingStudents ? REMOVAL.removeFromClass : 'Remove class'}
+        busy={removingStudents && deleteConfirmation.busy}
+        busyLabel={REMOVAL.removing}
+        error={removingStudents ? deleteConfirmation.error : ''}
+        destructive={!removingStudents}
+      />
+      <RemoveStudentsDialog
+        classId={class_id}
+        key={deleting.key}
+        onClose={closeDelete}
+        onDone={handleDeleted}
+        open={deleting.open}
+        students={deleting.students}
       />
     </Box>
   );

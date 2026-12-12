@@ -1,21 +1,54 @@
-// Which Settings sections a teacher sees, and where each lives (Phase 1.53, design §3.2, SOT-20.1, SOT-21.7): Account and
-// Appearance always, Organisation in one, and Plan and billing and Usage only after launch. Pure, so it is tested.
+// Which Settings sections a teacher sees, how the sidebar groups them and where each lives (Phase 1.53, Phase 1.61 SOT-3,
+// SOT-4, design §3.1, §3.3). The groups follow the space this tab works in, not membership. Pure, so it is tested.
 // Area: settings
 
-/** In the order of design §3.2's list. */
-export const SECTION_IDS = ['account', 'plan', 'usage', 'organisation', 'appearance'];
+import { SET } from './words';
+
+/** Every section the page can open, in the order the Personal list shows them. */
+export const SECTION_IDS = ['account', 'plan', 'usage', 'members', 'organisation', 'appearance'];
 
 export const SETTINGS_PATH = '/settings';
 export const sectionPath = (id) => `${SETTINGS_PATH}/${id}`;
 
-/** The section ids this teacher sees: `launched` is whether plans have launched, `inOrganisation` whether they are in one. */
-export function visibleSections({ launched, inOrganisation }) {
-  return SECTION_IDS.filter((id) => {
-    if (id === 'plan' || id === 'usage') return Boolean(launched);
-    if (id === 'organisation') return Boolean(inOrganisation);
-    return true;
-  });
+/** True on /settings and its sections: the sidebar swaps its menu for the Settings sections there. */
+export const inSettings = (pathname) => pathname === SETTINGS_PATH || pathname.startsWith(`${SETTINGS_PATH}/`);
+
+/**
+ * The sidebar's and the phone list's groups, each `{ key, label, ids }`, labelled by the space (design §3.1):
+ * - Personal: one group, "Personal": Account, Plan and billing, Usage, Appearance (the plan and usage after launch);
+ * - an organisation: "Your account" (Account, Usage, Appearance, with no Plan and billing: the plan belongs to the
+ *   school and shows once, in Organisation) and then the school's group.
+ * `inOrganisation` means this tab works in the organisation, not just that the teacher belongs to one.
+ */
+export function settingsGroups({ launched, inOrganisation, admin = false, schoolName = '' }) {
+  const usage = launched ? ['usage'] : [];
+  if (!inOrganisation) {
+    return [
+      {
+        key: 'personal',
+        label: SET.groups.personal,
+        ids: ['account', ...(launched ? ['plan'] : []), ...usage, 'appearance'],
+      },
+    ];
+  }
+  return [
+    { key: 'account', label: SET.groups.account, ids: ['account', ...usage, 'appearance'] },
+    { key: 'school', label: schoolName, ids: [...(admin ? ['members'] : []), 'organisation'] },
+  ];
 }
 
-/** The section a URL's last segment names, or null when it isn't one this teacher has (the page then opens Account). */
-export const sectionFor = (segment, visible) => (visible.includes(segment) ? segment : null);
+/** The section ids this teacher sees, in the groups' order. */
+export const visibleSections = (options) => settingsGroups(options).flatMap((group) => group.ids);
+
+/**
+ * The section a URL's last segment names, or null when it isn't one this teacher has.
+ * In an organisation the plan is the school's, so the notices' links to Plan and billing open Organisation (design §3.3).
+ */
+export function sectionFor(segment, visible) {
+  if (visible.includes(segment)) return segment;
+  if (segment === 'plan' && visible.includes('organisation')) return 'organisation';
+  return null;
+}
+
+/** Where a section the teacher can't see goes: the first one they can on wide screens, the list on phones. */
+export const fallbackPath = (visible, wide) => (wide ? sectionPath(visible[0] ?? 'account') : SETTINGS_PATH);

@@ -9,6 +9,7 @@ export const USAGE = {
     feedback_document: 'Feedback documents',
     quiz_ai: 'Quizzes made with AI',
     other: 'Smart toolkit, Assistant and more',
+    credits: 'Credits',
   },
   inAll: (label) => `${label} in all`,
   thisMonth: 'This month',

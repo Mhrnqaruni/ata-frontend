@@ -1,5 +1,5 @@
-// React Query hooks for the teacher's classes, assessments, quick assessments, quizzes, summary and tags.
-// They poll while jobs run, load each quiz's latest session and prefetch a page when its menu item is hovered.
+// React Query hooks for the teacher's classes, assessments, assessment drafts, quick assessments, quizzes, summary
+// and tags. They poll while jobs run, load each quiz's latest session and prefetch a page when its menu item is hovered.
 // Area: platform
 
 import { useEffect, useRef } from 'react';
@@ -11,11 +11,14 @@ import { queryClient, sessionGeneration, invalidateTeacher, cacheFamilies } from
 const paths = {
   classes: '/api/classes',
   assessments: '/api/assessments',
+  drafts: '/api/assessment-analyses', // the open drafts: completed readings not yet started (Phase 1.64)
   quick: '/api/quick-assessments',
   quizzes: '/api/quizzes',
   summary: '/api/dashboard/summary',
   tags: '/api/tags',
 };
+// The list inside each list family's answer.
+const lists = { assessments: 'assessments', drafts: 'drafts', quick: 'preparations' };
 const activeAssessment = (job) => ['Queued', 'Processing', 'Summarizing'].includes(job.status);
 const activeQuick = (job) => ['queued', 'running'].includes(job.status);
 // Builds the query settings (key, URL, polling) for one kind of teacher data, e.g. classes or assessments.
@@ -27,8 +30,9 @@ export function teacherOptions(userId, family, id) {
     queryFn: async ({ signal, meta }) => {
       // A hover prefetch names the page it's for, so the UI log gives the call to that page's view (QA-15).
       const { data } = await api.get(path, { signal, mstPrefetchFor: meta?.mstPrefetchFor });
-      return family === 'assessments' ? data.assessments : family === 'quick' ? data.preparations : data;
+      return lists[family] ? data[lists[family]] : data;
     },
+    // Drafts refresh every 15 s like an idle list; the wizard and a Delete also refresh them (SOT-3, Q2-18).
     refetchInterval: (query) =>
       family === 'assessments'
         ? query.state.data?.some(activeAssessment)
@@ -38,7 +42,9 @@ export function teacherOptions(userId, family, id) {
           ? query.state.data?.some(activeQuick)
             ? 5000
             : 15000
-          : 60000,
+          : family === 'drafts'
+            ? 15000
+            : 60000,
     refetchIntervalInBackground: false,
     refetchOnWindowFocus: ['assessments', 'quick'].includes(family) ? 'always' : true,
   };
@@ -94,9 +100,12 @@ export function useNavigationPrefetch() {
   return (path) => {
     if (!user?.id || navigator.connection?.saveData) return;
     const families =
-      { '/': ['summary'], '/classes': ['classes'], '/assessments': ['assessments', 'quick'], '/quizzes': ['quizzes'] }[
-        path
-      ] || [];
+      {
+        '/': ['summary'],
+        '/classes': ['classes'],
+        '/assessments': ['assessments', 'drafts', 'quick'],
+        '/quizzes': ['quizzes'],
+      }[path] || [];
     const meta = { mstPrefetchFor: path }; // only this fetch: the page's own refetches pass their own options
     families.forEach((family) => void queryClient.prefetchQuery({ ...teacherOptions(user.id, family), meta }));
   };

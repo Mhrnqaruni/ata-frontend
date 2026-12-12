@@ -88,6 +88,17 @@ export function SpaceProvider({ children }) {
     [stored, organization]
   );
 
+  // The organisation's look (SOT-6): <html data-space="org"> while this tab works in an organisation. A layout effect from
+  // the stored space, so it applies before the first paint. It removes only its own value, never parent mode's "family".
+  const inOrganisation = Boolean(space.id);
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    const clear = () => root.getAttribute('data-space') === 'org' && root.removeAttribute('data-space');
+    if (inOrganisation) root.setAttribute('data-space', 'org');
+    else clear();
+    return clear;
+  }, [inOrganisation]);
+
   // The other-space refusals name the organisation when the tab is in Personal (otherSpace.js).
   useEffect(() => rememberOrganization(data?.organization ?? null), [data]);
 

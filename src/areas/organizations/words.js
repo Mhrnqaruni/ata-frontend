@@ -8,7 +8,7 @@ export const SPACES = {
   orgPage: 'Organisation page', // what the switcher's menu and the page's crumb call it for a member
   manage: 'Manage organisation', // and for an admin
   create: 'Create an organisation',
-  workingIn: (name) => `Working in ${name}. Switch space`,
+  workingIn: 'Working in', // the account menu's subheader above the space rows
   nowWorkingIn: (name) => `Now working in ${name}`,
   nowPersonal: 'Now working in Personal',
   switchFailed: "Couldn't switch. Try again.",

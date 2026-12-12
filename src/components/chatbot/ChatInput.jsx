@@ -1,4 +1,5 @@
-// The message box of the assistant chat: Enter sends, Shift+Enter adds a line, and Stop shows while it answers.
+// The message box of the assistant chat: Enter sends, Shift+Enter adds a line, and Stop shows while it answers if the
+// screen can stop it.
 // Area: chat
 
 import React, { useState } from 'react';
@@ -15,10 +16,13 @@ import StopCircleOutlined from '@mui/icons-material/StopCircleOutlined';
  * @param {function} props.onSendMessage - Callback to send a message.
  * @param {boolean} props.disabled - Whether the input and button should be disabled.
  * @param {boolean} props.isResponding - Whether the bot is currently streaming a response.
- * @param {function} props.onStopGeneration - Callback to stop the bot's streaming response.
+ * @param {function} [props.onStopGeneration] - Callback to stop the bot's streaming response. Without one there is no
+ *   Stop button: a button that does nothing is worse than none.
  * @param {function} props.onFileUpload - Callback to handle file selection.
+ * @param {boolean} [props.autoFocus=false] - Takes focus when it mounts: only the Assistant page's empty chat, on wide
+ *   screens, so a phone's keyboard doesn't jump up (Phase 1.63, SOT-5).
  */
-const ChatInput = ({ onSendMessage, disabled, isResponding, onStopGeneration }) => {
+const ChatInput = ({ onSendMessage, disabled, isResponding, onStopGeneration, autoFocus = false }) => {
   const [text, setText] = useState('');
   const handleSubmit = (event) => {
     event.preventDefault();
@@ -40,8 +44,8 @@ const ChatInput = ({ onSendMessage, disabled, isResponding, onStopGeneration }) 
     <Box className="mst-composer">
       <form onSubmit={handleSubmit} noValidate>
         <Stack spacing={1}>
-          {/* Conditionally render the "Stop Generating" button */}
-          {isResponding && (
+          {/* Stop shows only while an answer streams and the screen can really stop it (D20) */}
+          {isResponding && onStopGeneration && (
             <Button
               variant="outlined"
               size="small"
@@ -52,7 +56,9 @@ const ChatInput = ({ onSendMessage, disabled, isResponding, onStopGeneration }) 
               Stop
             </Button>
           )}
+          {/* The same words while it works: the working sign says so, and a changing hint would too (D36) */}
           <TextField
+            autoFocus={autoFocus}
             fullWidth
             multiline
             maxRows={5}
@@ -60,7 +66,7 @@ const ChatInput = ({ onSendMessage, disabled, isResponding, onStopGeneration }) 
             onChange={(e) => setText(e.target.value)}
             onKeyDown={handleKeyDown}
             disabled={disabled}
-            placeholder={disabled ? 'The assistant is thinking…' : 'Ask about a class, a student or a quiz…'}
+            placeholder="Ask about your data or the app…"
             inputProps={{ 'aria-label': 'Message the assistant' }}
             InputProps={{
               endAdornment: (

@@ -1,0 +1,23 @@
+/* Item 8's fit fixes (design §3.19): the nav fits a short window (D1), the sticky header is solid (B10), charts fill their cards (C15). */
+/* Area: owner */
+
+/* D1: below 860 px of window height the group labels become 9 px dividers and the rows 36 px, so all 11 items fit at
+   1280 x 800. Scoped to the owner's aside: the teacher drawer shares these classes and doesn't change. */
+@media (max-height: 859px) {
+  .owner-aside .mst-side-item { height: 36px; }
+  .owner-aside .mst-side-label { position: relative; height: 9px; padding: 0; overflow: hidden; color: transparent; font-size: 0; line-height: 0; }
+  .owner-aside .mst-side-label::after { content: ""; position: absolute; top: 4px; left: 12px; right: 12px; height: 1px; background: var(--mst-edge-control); opacity: 0.6; }
+}
+
+/* B10: scrolled, the condensed header and the section bar sit on the solid card surface, the bar the page's full width,
+   so no row shows through them or level with the tabs. */
+.owner-main .mst-page-head[data-condensed="true"] { background: var(--mst-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.owner-main .owner-section-bar { margin-bottom: 0; padding-bottom: 8px; background: var(--mst-solid); }
+.owner-main .owner-section-bar .MuiTabs-root { background: var(--mst-solid); -webkit-backdrop-filter: none; backdrop-filter: none; }
+
+/* C15: a chart's wrapper takes its card's whole width and may shrink, so the chart measures the card, not a first size */
+.owner-main .owner-chart, .owner-main .owner-chart-body { min-width: 0; }
+.owner-main .owner-chart-body { width: 100%; }
+
+/* C3 (D-QD-8): the Needs attention list above the tiles keeps the rows' own gap, theme spacing 2 */
+.owner-main .owner-attention-first { margin-bottom: 16px; }

@@ -1,8 +1,8 @@
-// Gives chat screens the assistant WebSocket: connect to a session, send messages, stream replies and charts in.
-// Stage updates and disambiguation requests reach the page as events on window.currentChatWebSocket.
+// Gives chat screens the assistant WebSocket: connect to a session, send messages, stream replies and charts in, and
+// close it when the screen goes. Stage updates and disambiguation reach the page on window.currentChatWebSocket.
 // Area: chat
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 import { v4 as uuidv4 } from 'uuid';
 import { config } from '../config';
 import authService from '../services/authService';
@@ -12,6 +12,19 @@ import { CONNECTION_LOST_WORDS, closeRule, sendRule } from './chatSocketRules';
 
 // An assistant message about the connection, in the thread like any other reply.
 const botNote = (content) => ({ id: `msg_bot_${uuidv4()}`, role: 'bot', content });
+
+/**
+ * Closes the hook's own socket when its screen goes (Phase 1.63, SOT-4 Q2-8), never the shared event bus: an answer
+ * still streaming then stops, unsaved and uncharged, instead of finishing unseen behind the next chat. Exported for
+ * its test.
+ */
+export function closeOwnSocket(socketRef, queueRef, chartsRef) {
+  const ws = socketRef.current;
+  socketRef.current = null; // so the old socket's onclose returns at once: there's no screen left to tell
+  queueRef.current = [];
+  chartsRef.current = [];
+  ws?.close();
+}
 
 /**
  * A custom React hook to manage a real-time WebSocket connection for the chatbot.
@@ -40,6 +53,9 @@ const useChatWebSocket = (setMessages, options = {}) => {
   const currentSessionId = useRef(null); // Tracks the current session to prevent redundant connections.
   // NEW: Chart queue for inline charts mode
   const pendingChartsRef = useRef([]);
+
+  // A remount (a new chat subject) or leaving the page closes this socket.
+  useEffect(() => () => closeOwnSocket(socketRef, messageQueueRef, pendingChartsRef), []);
 
   /**
    * The core function to establish a WebSocket connection.

@@ -1,25 +1,25 @@
-/* The Settings page (Phase 1.53 design §3.2 to §3.6): the section list, the rows of a card, and the Organisation card. */
+/* The Settings page (Phase 1.53 design §3.2 to §3.6; Phase 1.61 §3.1, §3.2): the phone's list, the rows of a card, the Organisation card. */
 /* Area: settings */
 
 .mst-set { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
-.mst-set-cols { display: grid; grid-template-columns: 220px minmax(0, 720px); gap: 24px; align-items: start; }
-.mst-set-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; }
-.mst-set-head { display: grid; gap: 2px; }
+.mst-set-main { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; min-width: 0; max-width: 760px; }
+.mst-set[data-section="usage"] .mst-set-main, .mst-set[data-section="members"] .mst-set-main { max-width: 1100px; } /* Usage lays out two columns (design §3.1); the teachers table needs the room too */
 .mst-set-stack { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 .mst-set-loading { display: grid; gap: 8px; }
 
-/* The section list: 40 px rows as the sidebar's, the current one tinted. On phones it is a card of full-width rows. */
-.mst-set-nav { display: grid; gap: 2px; }
+/* The phone's section list: a card of 52 px rows for each group, under the group's label (design §3.2). */
+.mst-set-nav { display: grid; gap: 20px; }
+.mst-set-group { display: grid; gap: 6px; }
+.mst-set-group-label { margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } /* one line: the full name is the title or tooltip */
 .mst-set-item { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 12px; border-radius: 12px; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; font-weight: 500; text-decoration: none; transition: background-color 200ms var(--mst-ease), color 200ms var(--mst-ease); }
 .mst-set-item:hover { background: var(--mst-hover-fill); color: var(--mst-ink); }
 .mst-set-item:focus-visible { outline: 2px solid var(--mst-accent-ink); outline-offset: -2px; }
-.mst-set-item[aria-current="page"] { background: var(--mst-accent-tint); color: var(--mst-accent-ink); font-weight: 600; }
 .mst-set-icon.MuiSvgIcon-root { flex: none; font-size: 20px; }
-.mst-set-list { gap: 0; overflow: hidden; border-radius: 20px; }
+.mst-set-list { display: grid; gap: 0; overflow: hidden; border-radius: 20px; }
 .mst-set-list .mst-set-item { min-height: 52px; padding: 0 16px; border-radius: 0; font-size: 15px; color: var(--mst-ink); }
 .mst-set-list .mst-set-item + .mst-set-item { border-top: 1px solid var(--mst-edge); }
 .mst-set-chevron.MuiSvgIcon-root { margin-left: auto; color: var(--mst-ink-3); }
-.mst-set-back { display: inline-flex; align-items: center; justify-self: start; gap: 6px; min-height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-accent-ink); cursor: pointer; }
+.mst-set-back { display: inline-flex; align-items: center; text-decoration: none; justify-self: start; gap: 6px; min-height: 40px; padding: 0; border: 0; border-radius: 8px; background: none; font: inherit; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-accent-ink); cursor: pointer; }
 .mst-set-back:focus-visible { outline: 2px solid var(--mst-accent-ink); outline-offset: 2px; }
 
 /* A card of rows (design §3.3): the label, the value with its help line, and the action, with a hairline between rows. */
@@ -37,17 +37,9 @@
 /* The two cards keep their legend for screen readers; the section's own title already says Appearance to everyone else. */
 .mst-set-appearance .mst-choices-legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
-/* Settings → Organisation (design §3.6). */
-.mst-set-org { display: grid; justify-items: start; gap: 4px; padding: 20px 24px; }
-.mst-set-org-name { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; overflow-wrap: anywhere; }
-.mst-set-org-line { margin: 0 0 12px; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
 
-@media (max-width: 899px) {
-  .mst-set-cols { grid-template-columns: minmax(0, 1fr); }
-}
 @media (max-width: 599px) {
   .mst-set-card { padding: 4px 16px; }
-  .mst-set-org { padding: 16px; }
   .mst-set-row { flex-wrap: wrap; gap: 4px 12px; }
   .mst-set-key { width: 100%; font-size: 12px; line-height: 16px; }
   .mst-set-val { flex: 1 1 60%; }

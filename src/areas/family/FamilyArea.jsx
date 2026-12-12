@@ -17,7 +17,10 @@ function useFamilySpace() {
   useEffect(() => {
     const root = document.documentElement;
     root.setAttribute('data-space', 'family');
-    return () => root.removeAttribute('data-space');
+    // only its own value: the teacher shell may have set "org" for the page the teacher is returning to (Phase 1.61)
+    return () => {
+      if (root.getAttribute('data-space') === 'family') root.removeAttribute('data-space');
+    };
   }, []);
 }
 

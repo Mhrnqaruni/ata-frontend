@@ -1,6 +1,6 @@
-// The quiz list's ticked rows (design.md §3.1, L8): kept while the same search, filters and sort show, and started
-// afresh when they change, so the bar's actions only ever reach rows the teacher can see.
-// Area: quizzes
+// A list's ticked rows (the quiz library's, design.md §3.1, L8; shared since Phase 1.63): kept while the same search,
+// filters and sort show, and started afresh when they change, so a bar's actions only ever reach rows the teacher sees.
+// Area: platform
 
 import { useCallback, useMemo, useState } from 'react';
 
@@ -29,6 +29,8 @@ export function useSelection(rows, view) {
     [view, all, rows]
   );
   const clear = useCallback(() => setTicked({ view, ids: NONE }), [view]);
+  // Ticks exactly these ids, such as the students a delete kept (Phase 1.63, design §3.5b).
+  const keepOnly = useCallback((keep) => setTicked({ view, ids: new Set(keep) }), [view]);
 
-  return { chosen, has: (id) => ids.has(id), all, some: chosen.length > 0 && !all, toggle, toggleAll, clear };
+  return { chosen, has: (id) => ids.has(id), all, some: chosen.length > 0 && !all, toggle, toggleAll, clear, keepOnly };
 }

@@ -1,12 +1,14 @@
-// The History card on Settings → Usage (Phase 1.53, design §3.5): a month picker, the month's units, a chart of marked
-// scripts per day (with Show as table for screen readers and phones) and the month's assessments, ten at first.
+// The History card on Settings → Usage (Phase 1.53, design §3.5): a month picker, the month's units, a chart and the assessments.
+// Phase 1.61 adds CreditHistory, "Where your credits went" (design §3.4).
 // Area: settings
 
 import { useState } from 'react';
 import { Button, MenuItem, Select, Tooltip } from '@mui/material';
+import { CREDITS, figure } from './creditWords';
 import { dayName, monthName } from './dates';
-import { assessmentRows, barTip, chartBars, kindRows, monthOptions } from './usageHistory';
+import { assessmentRows, barTip, chartBars, creditMonth, creditMonths, kindRows, monthOptions } from './usageHistory';
 import { HISTORY } from './usageWords';
+import './credits.css';
 import './usage.css';
 
 function Chart({ month, asTable }) {
@@ -139,6 +141,54 @@ export default function UsageHistory({ usage }) {
       </Button>
       <h4 className="mst-usage-sub">{HISTORY.byAssessment}</h4>
       <Assessments key={chosen.month} month={chosen} />
+    </div>
+  );
+}
+
+/**
+ * "Where your credits went" (design §3.4): this month by action, with each count as its hint. `usage` is readUsage's answer.
+ * Credit mode shows only "by action" and the last 12 months; the per-day chart and "By assessment" stay in the unit view.
+ */
+export function CreditHistory({ usage, limit = 0 }) {
+  const month = creditMonth(usage);
+  const months = creditMonths(usage, limit);
+  return (
+    <div className="mst-history" data-mst="credit-history">
+      <h3 className="mst-card-title">{CREDITS.wentTitle}</h3>
+      <h4 className="mst-usage-sub" data-mst="credit-month">
+        {month.name}
+      </h4>
+      {month.rows.length ? (
+        <ul className="mst-went-list" data-mst="credit-actions">
+          {month.rows.map((row) => (
+            <li data-mst={`went-${row.unit}`} key={row.unit}>
+              <span className="mst-cost-name">
+                {row.name}
+                <small>{row.count}</small>
+              </span>
+              <strong className="mst-cost-num">{figure(row.credits)}</strong>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mst-usage-none">{CREDITS.noneYet}</p>
+      )}
+      {months.length ? (
+        <>
+          <h4 className="mst-usage-sub">{CREDITS.last12}</h4>
+          <ul className="mst-months" data-mst="credit-months">
+            {months.map((row) => (
+              <li data-mst={`month-${row.month}`} key={row.month}>
+                <span className="mst-month-name">{row.label}</span>
+                <span aria-hidden="true" className="mst-month-bar">
+                  {row.fill === null ? null : <b style={{ width: `${row.fill}%` }} />}
+                </span>
+                <strong className="mst-cost-num">{figure(row.total)}</strong>
+              </li>
+            ))}
+          </ul>
+        </>
+      ) : null}
     </div>
   );
 }

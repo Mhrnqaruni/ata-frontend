@@ -11,12 +11,6 @@ const fields = {
   maxScore: 'Marks',
   structure: 'Question structure',
 };
-const kinds = {
-  printed: 'Printed',
-  handwritten: 'Handwritten',
-  mixed: 'Mixed print and handwriting',
-  uncertain: 'Uncertain document type',
-};
 
 function ReadingNote({ issue }) {
   const alternatives = [...new Set(issue.alternatives || [])].filter(Boolean);
@@ -46,47 +40,33 @@ function ReadingNote({ issue }) {
   );
 }
 
-// `fromPaper`: the reading itself filled the model answers, with no answer key (Phase 1.59, SOT-6). It may be a
-// student's work on the paper, so a warning says where to check, in place of the no-key line.
+// Only lines with a job (Phase 1.64, design §3.3): one line when a question is flagged (its number has the amber dot),
+// the warning when the reading itself filled the model answers with no answer key (Phase 1.59, SOT-6: they may be a
+// student's work on the paper), and each note that isn't about one question, as a warning of its own.
 export function ExtractionSummary({ review, fromPaper = false }) {
   if (!review) return null;
   const issues = review.issues || [];
   const general = issues.filter((issue) => !issue.questionId);
+  const flagged = issues.length > general.length;
+  if (!flagged && !fromPaper && !general.length) return null;
   return (
     <Box sx={{ mb: 2 }}>
-      {issues.length > 0 && (
+      {flagged && (
         <Alert severity="warning" sx={{ mb: 1 }}>
-          Check the flagged source notes before continuing. Edit unclear questions or answers below.
+          Check the flagged questions below.
         </Alert>
       )}
-      {fromPaper ? (
+      {fromPaper && (
         <Alert severity="warning" sx={{ mb: 1 }}>
-          The model answers were read from this paper. Check them below: if they&apos;re a student&apos;s answers,
-          upload the blank paper instead (open Replace source files above).
+          The model answers were read from this paper. If they&apos;re a student&apos;s answers, replace the paper above
+          with a blank one.
         </Alert>
-      ) : (
-        !review.answerKeyDocumentType && (
-          <Alert severity="info" sx={{ mb: 1 }}>
-            No answer key was uploaded. Review or prepare the shared answers and marking scheme before grading.
-          </Alert>
-        )
       )}
-      <details className="mst-source-notes">
-        <summary>Source notes</summary>
-        <Typography variant="body2" sx={{ mt: 1 }}>
-          {review.readerCount === 3 ? 'Three independent readings compared.' : 'Documents read visually.'}{' '}
-          {kinds[review.questionDocumentType] || 'Uncertain'} question paper
-          {review.answerKeyDocumentType
-            ? ` · ${kinds[review.answerKeyDocumentType] || 'Uncertain'} answer key`
-            : ''}. {review.reconciled ? 'Differences were checked against the originals. ' : ''}Review the extracted
-          content; agreement is not a guarantee of accuracy.
-        </Typography>
-        {general.map((issue, index) => (
-          <Alert key={index} severity="warning" sx={{ mt: 1 }}>
-            <ReadingNote issue={issue} />
-          </Alert>
-        ))}
-      </details>
+      {general.map((issue, index) => (
+        <Alert key={index} severity="warning" sx={{ mb: 1 }}>
+          <ReadingNote issue={issue} />
+        </Alert>
+      ))}
     </Box>
   );
 }

@@ -3,6 +3,7 @@
 // Area: organizations
 
 import { formatDate, formatDay } from '../../utils/dates';
+import { CREDITS } from '../settings/creditWords';
 import { POPUP, TEACHERS } from './orgWords';
 
 /** Whether the teacher is no longer in the organisation (a former member, whether they left or were removed). */
@@ -92,3 +93,33 @@ export const dayText = (value, now = new Date()) => formatDay(value, { now }) ||
 
 /** The pupils tab gets a search field when it has more pupils than this (design §3.7). */
 export const SEARCH_OVER = 10;
+
+// ── The Members table's credits column (Phase 1.61, design §3.3, SOT-7) ───────────────────────────
+
+const RUNNING_LOW = 0.8;
+
+/** One member's cell: { text: "7,320 of 8,000", low }, "—" when it isn't known or the organisation's plan has ended. */
+export function creditCell(credits, ended = false) {
+  if (ended || !credits) return { text: '—', low: false };
+  if (credits.limit === null) return { text: credits.used.toLocaleString('en-GB'), low: false };
+  return {
+    text: CREDITS.memberCell(credits.used, credits.limit),
+    low: credits.limit > 0 && credits.used >= RUNNING_LOW * credits.limit,
+  };
+}
+
+/**
+ * The column while credits are on: { title: "Credits this month" or "Credits in the trial", cells: Map of member id to its cell }.
+ * Null while credits are off, and the table keeps today's "AI requests · 30 days". `me` is the organisation's plan read and
+ * `usage` the organisation's usage read (each member's `credits`).
+ */
+export function creditColumn(me, usage) {
+  if (!me?.creditsOn) return null;
+  const ended = me.plan?.status === 'ended';
+  const trial = me.allowances?.find((row) => row.unit === 'credits')?.period === 'total';
+  const cells = new Map((usage?.members ?? []).map((member) => [member.id, creditCell(member.credits, ended)]));
+  return { title: trial ? CREDITS.memberTrial : CREDITS.memberMonth, cells };
+}
+
+/** A phone card's credits line: "Credits this month: 1,240 of 8,000", with " · running low" from 80%. */
+export const creditLine = (title, cell) => `${title}: ${cell.text}${cell.low ? CREDITS.runningLowTail : ''}`;

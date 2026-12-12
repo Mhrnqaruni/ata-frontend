@@ -312,6 +312,20 @@ test('polling is bounded by activity and historical quiz cards never request ses
   assert.equal(quick.refetchOnWindowFocus, 'always');
 });
 
+// Phase 1.64 (SOT-3, Q2-18): the drafts list refreshes like an idle list, and on focus when stale.
+test('the drafts family polls every 15 s and reads the drafts from its answer', async () => {
+  const drafts = runtime.teacherOptions('A', 'drafts');
+  assert.equal(drafts.refetchInterval({ state: { data: [{ id: 'd1' }] } }), 15000);
+  assert.equal(drafts.refetchOnWindowFocus, true);
+  let url;
+  api.defaults.adapter = (config) => {
+    url = config.url;
+    return Promise.resolve(response(config, { drafts: [{ id: 'd1' }] }));
+  };
+  assert.deepEqual(await drafts.queryFn({}), [{ id: 'd1' }]);
+  assert.match(url, /\/api\/assessment-analyses$/);
+});
+
 test('actual rename submission closes after success without an optional refresh callback', async () => {
   reset();
   storage.clear();

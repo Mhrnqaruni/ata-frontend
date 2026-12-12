@@ -4,7 +4,14 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { initialStateV2 } from '../src/pages/assessments/NewAssessmentV2.state.js';
-import { answersFromPaper, defineReady, stepBlocker, stepReady } from '../src/areas/assessments/wizardRules.js';
+import {
+  answersFromPaper,
+  defineReady,
+  needsScheme,
+  sameDocument,
+  stepBlocker,
+  stepReady,
+} from '../src/areas/assessments/wizardRules.js';
 import { shortList } from '../src/utils/shortList.js';
 
 const file = { name: 'paper.pdf', size: 10 };
@@ -56,7 +63,11 @@ test('the grid: a line shows exactly when Next is grey, apart from the two reaso
             for (const conf of configs)
               for (const upload of uploads)
                 for (const retry of retries)
-                  for (const drafting of [false, true]) {
+                  for (const [drafting, filesDiffer] of [
+                    [false, false],
+                    [true, false],
+                    [false, true],
+                  ]) {
                     const state = wizard({
                       status,
                       assessmentName,
@@ -65,7 +76,7 @@ test('the grid: a line shows exactly when Next is grey, apart from the two reaso
                       config: conf,
                       ...upload,
                     });
-                    const context = { state, retry, drafting };
+                    const context = { state, retry, drafting, filesDiffer };
                     const disabled = !stepReady(step, context) || busy(state);
                     // Shown by the page itself: "No students match" in the audience field, and a retry's warning
                     // on a saved script it can't use.
@@ -76,7 +87,7 @@ test('the grid: a line shows exactly when Next is grey, apart from the two reaso
                     assert.equal(Boolean(stepBlocker(step, context)), disabled && !shownElsewhere);
                     checked += 1;
                   }
-  assert.equal(checked, 3 * 3 * 3 * 3 * 2 * 6 * 5 * 4 * 2);
+  assert.equal(checked, 3 * 3 * 3 * 3 * 2 * 6 * 5 * 4 * 3);
 });
 
 test('Set up names what is missing, and leaves an empty match to the audience field', () => {
@@ -124,6 +135,28 @@ test('Define before a reading: no paper, a paper not read, a reading or a restor
     blocker({ questionFiles: [file], status: 'setup', error: 'Reading failed.' }),
     'Press Structure assessment first. AI reads the paper and lists its questions for you to check.'
   );
+});
+
+// Phase 1.64, D34: while a reading runs, one working line: the upload first, then the reading, never both.
+test('Define while the files upload says so, then that the paper is being read', () => {
+  const state = wizard({ questionFiles: [file], status: 'parsing' });
+  assert.equal(stepBlocker(1, { state, uploading: true }), 'Uploading documents…');
+  assert.equal(stepBlocker(1, { state, uploading: false }), 'Reading your paper… This usually takes a minute or two.');
+  const read = wizard({ questionFiles: [file], config: config([question()]), status: 'reviewing' });
+  assert.equal(stepBlocker(1, { state: read, uploading: true }), '', 'only while it runs');
+});
+
+// Phase 1.64, design §3.4: after a file change the questions are read-only, so only Read again helps.
+test('Define while the files differ from the files that were read: Next waits, with "Press Read again to continue."', () => {
+  const state = wizard({ questionFiles: [file], config: config([question()]), status: 'reviewing' });
+  assert.equal(stepReady(1, { state, filesDiffer: true }), false);
+  assert.equal(stepBlocker(1, { state, filesDiffer: true }), 'Press Read again to continue.');
+  const gaps = wizard({ ...state, config: config([question({ text: '' })]) });
+  assert.equal(stepBlocker(1, { state: gaps, filesDiffer: true }), 'Press Read again to continue.', 'before the gaps');
+  const running = { ...state, status: 'parsing' };
+  assert.equal(stepBlocker(1, { state: running, filesDiffer: true, uploading: true }), 'Uploading documents…');
+  assert.equal(stepReady(1, { state, filesDiffer: false }), true, 'the same files again: Next goes on');
+  assert.equal(stepBlocker(1, { state, filesDiffer: false }), '');
 });
 
 test('Define while "Draft with AI" runs keeps the old questions and says it is drafting', () => {
@@ -216,4 +249,19 @@ test('shortList joins up to three names, then counts the rest', () => {
   assert.equal(shortList(['a', 'b']), 'a and b');
   assert.equal(shortList(['a', 'b', 'c']), 'a, b and c');
   assert.equal(shortList(['a', 'b', 'c', 'd', 'e']), 'a, b, c and 2 more');
+});
+
+test('Start needs a marking scheme: an answer or a rubric for every question, and none from the library', () => {
+  const config = (questions, extra = {}) => ({ sections: [{ id: 's1', questions }], ...extra });
+  assert.equal(needsScheme(config([{ answer: '42' }, { rubric: 'Any gas' }])), false);
+  assert.equal(needsScheme(config([{ answer: '42' }, { answer: '  ', rubric: '' }])), true);
+  assert.equal(needsScheme(config([{ answer: '42' }], { gradingMode: 'library' })), true);
+  assert.equal(needsScheme(null), false, 'nothing read yet: Start is grey anyway');
+});
+
+test('the same file in both groups is found by its content, whatever its name', async () => {
+  const file = (text, name) => new File([text], name, { type: 'application/pdf' });
+  assert.equal(await sameDocument([file('paper', 'q.pdf')], [file('paper', 'key.pdf')]), true);
+  assert.equal(await sameDocument([file('paper', 'q.pdf')], [file('answers', 'q.pdf')]), false);
+  assert.equal(await sameDocument([file('paper', 'q.pdf')], []), false, 'no answer key');
 });

@@ -1,0 +1,64 @@
+/* The Assistant page's layout (/chat; Phase 1.63 R4, design §3.6–3.7): an empty chat is one block, greeting, box */
+/* and examples; in a chat the whole page scrolls, with the head and the box stuck in view. */
+/* Area: chat */
+
+/* Every rule sits under .mst-chat-page, or under main when it holds .mst-chat-page. Parent mode's notebook and the
+   floating chat share the chat's other classes (.mst-chat-scroll, .mst-chat-composer-wrap, .mst-chat-welcome), and
+   no other page has .mst-chat-page, so nothing else changes (MA's condition 1). */
+
+/* The chat route only: the page box fills the height left under the plan notice. Two classes outrank MUI's one sx
+   class, so main's pb: 2 gives way here alone, and the box rests 16 px above the window's bottom (its wrap's padding). */
+.mst-app-main:has(.mst-chat-page) { padding-bottom: 0; }
+.mst-app-main > :has(> .mst-chat-page) { flex: 1 0 auto; display: flex; flex-direction: column; }
+
+/* Moved from app.css without today's fixed height, which ignored the notice. An empty chat is as tall as its content;
+   a chat grows to fill the page box, so a short chat keeps its box at the bottom without scrolling, notice or not. */
+.mst-chat-page { display: flex; flex-direction: column; }
+.mst-chat-page:not([data-empty]) { flex: 1; }
+
+/* The thread has no scroll of its own any more: the document scrolls, with one scrollbar, so the fade masks go. */
+.mst-chat-page .mst-chat-scroll { flex: 1 0 auto; overflow: visible; -webkit-mask-image: none; mask-image: none; }
+
+/* An empty chat: nothing stretches, so the box comes straight after the greeting, 24 + 8 px under it. */
+.mst-chat-page[data-empty] .mst-chat-scroll { flex: none; padding-bottom: 0; }
+.mst-chat-page .mst-chat-welcome { padding: 40px 0 24px; }
+.mst-chat-page .mst-chat-welcome-title { padding: 0 16px; }
+
+/* In a chat the head sticks as page heads do (12 px, or 73 px under the phone bar), and the box's wrap sticks to the
+   bottom on the composer's own glass, so no text shows under or below the box. The empty chat's wrap stays clear. */
+.mst-chat-page:not([data-empty]) .mst-chat-head { position: sticky; top: 12px; z-index: 5; }
+.mst-chat-page:not([data-empty]) .mst-chat-composer-wrap {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  padding: 0 0 16px;
+  border-radius: 20px 20px 0 0;
+  background: var(--mst-g2-sheen), var(--mst-g2-fill);
+  -webkit-backdrop-filter: var(--mst-g2-blur);
+  backdrop-filter: var(--mst-g2-blur);
+}
+@media (max-width: 899px) {
+  .mst-chat-page:not([data-empty]) .mst-chat-head { top: 73px; }
+}
+
+/* The examples under the box (ChatExamples): labelled groups, stacked, then side by side from 600 px. Each group
+   stacks from the top, and the words line up with the box's text. Ink words with accent icons, MUI's own hover. */
+.mst-chat-page .mst-chat-examples { display: grid; align-items: start; gap: 16px 24px; margin-top: 24px; padding: 0 4px; }
+@media (min-width: 600px) {
+  .mst-chat-page .mst-chat-examples { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.mst-chat-page .mst-chat-examples-group { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; }
+/* The label and each example's icon both start 12 px in (the button's 12 px less the start icon's -4 px margin). */
+.mst-chat-page .mst-chat-examples .mst-section-label { margin: 0 0 6px; padding-left: 8px; }
+.mst-chat-page .mst-chat-examples .MuiButton-root {
+  min-height: 36px;
+  padding: 8px 12px;
+  justify-content: flex-start;
+  text-align: left;
+  white-space: normal;
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  color: var(--mst-ink);
+}
+.mst-chat-page .mst-chat-examples .MuiButton-startIcon { color: var(--mst-accent-ink); }

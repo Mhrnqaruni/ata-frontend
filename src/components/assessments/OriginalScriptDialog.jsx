@@ -20,11 +20,12 @@ import { Document, Page, pdfjs } from 'react-pdf';
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.js?url';
 import reviewService from '../../services/reviewService';
 import MathTextDisplay from '../common/MathTextDisplay';
+import { scriptFileName } from './scriptFileName';
 
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 /** Read-only comparison. Closing or paging never saves a mark or a transcription. */
-export default function OriginalScriptDialog({ jobId, studentId, studentName, question, onClose }) {
+export default function OriginalScriptDialog({ jobId, studentId, studentName, assessmentName, question, onClose }) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const textId = useId(); // names the window by its title's words alone, so the × beside them isn't part of the name
@@ -224,11 +225,7 @@ export default function OriginalScriptDialog({ jobId, studentId, studentName, qu
       </DialogContent>
       <DialogActions>
         {url && source && (
-          <Button
-            component="a"
-            href={url}
-            download={source.mime === 'application/pdf' ? 'submitted-script.pdf' : 'submitted-script.png'}
-          >
+          <Button component="a" href={url} download={scriptFileName(source.mime, studentName, assessmentName)}>
             Download script
           </Button>
         )}

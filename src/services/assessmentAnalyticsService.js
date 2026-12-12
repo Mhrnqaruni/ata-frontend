@@ -2,6 +2,7 @@
 // Area: analytics
 
 import api from './api';
+import saveBlob from '../utils/saveBlob';
 export const getAssessmentAnalytics = async (id) =>
   (await api.get(`/api/assessments/${encodeURIComponent(id)}/analytics`)).data;
 export async function downloadAssessmentAnalytics(id, format) {
@@ -10,12 +11,6 @@ export async function downloadAssessmentAnalytics(id, format) {
     responseType: 'blob',
     timeout: 120000,
   });
-  const url = URL.createObjectURL(response.data);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = `assessment-analytics.${format}`;
-  document.body.appendChild(link);
-  link.click();
-  link.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  // The server names the file (Phase 1.63, SOT-4); this name is used only when it sends none.
+  saveBlob(response, `Assessment analytics.${format}`);
 }

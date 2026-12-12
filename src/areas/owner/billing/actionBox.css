@@ -1,0 +1,16 @@
+/* The action dialogs' parts (Phase 1.62): where a teacher stands, a one-choice select as plain text, and the box of what changes. */
+/* Area: owner */
+
+/* where the account stands, under the title (design §3.14): 14/400 in the second ink */
+.owner-dialog-standing { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
+
+/* a select with one choice, as its label and its one value (R4) */
+.owner-fixed { display: grid; gap: 2px; }
+.owner-fixed-label { color: var(--mst-ink-2); font-size: 14px; line-height: 20px; font-weight: 500; }
+.owner-fixed-text { color: var(--mst-ink); font-size: 15px; line-height: 24px; overflow-wrap: anywhere; }
+
+/* the "what changes" box above Reason (design §2, new pattern 2): the before → after line, then the result */
+.owner-box { display: grid; gap: 2px; padding: 12px 16px; border-radius: 12px; background: var(--mst-accent-tint); }
+.owner-box-line { margin: 0; color: var(--mst-ink); font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
+.owner-box-line[data-tone="warn"] { color: var(--mst-warn-ink); }
+.owner-box-result { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; font-weight: 400; overflow-wrap: anywhere; }

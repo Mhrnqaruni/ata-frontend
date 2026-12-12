@@ -6,16 +6,19 @@ export const SET = {
   title: 'Settings',
   menu: 'Settings',
   parentMenu: 'Account settings', // the parent space keeps today's window
-  navLabel: 'Settings sections',
+  navLabel: 'Settings sections', // the phone list's landmark
+  sideLabel: 'Settings', // the sidebar's landmark: it differs from the phone list's, which can show beside the drawer
+  backToApp: 'Back to app',
+  // Group labels: the space's name, and "Your account" above the school's own group (design §3.1).
+  groups: { personal: 'Personal', account: 'Your account' },
   sections: {
     account: 'Account',
     plan: 'Plan and billing',
     usage: 'Usage',
+    members: 'Members',
     organisation: 'Organisation',
     appearance: 'Appearance',
   },
-  forPersonal: 'For your Personal space',
-  forOrg: (org) => `For ${org}`,
   loadFailed: 'settings',
 };
 
@@ -73,9 +76,9 @@ export const PASSWORD = {
 };
 
 export const ORGANISATION = {
+  rename: 'Rename',
   seatLine: (plan) => `${plan} plan · you have a seat`,
   trialSeat: 'Free trial · you have a seat',
-  open: 'Open organisation settings',
 };
 
 export const APPEARANCE = {

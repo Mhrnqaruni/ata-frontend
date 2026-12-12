@@ -10,7 +10,9 @@ export const UNITS = [
   { key: 'other', label: 'Other AI actions' },
 ];
 export const COSTLY_UNITS = UNITS.slice(0, 4);
-export const unitLabel = (key) => UNITS.find((unit) => unit.key === key)?.label || key;
+// With credits on, an owner gives credits, and can limit them (one amount a month) as well as a unit (Phase 1.61, A7).
+export const CREDITS_UNIT = { key: 'credits', label: 'Credits' };
+export const unitLabel = (key) => [...UNITS, CREDITS_UNIT].find((unit) => unit.key === key)?.label || key;
 
 // What one action costs in credits (a unit's name for a single action, SOT-2), plus the pupil's answer, which is free.
 export const CREDIT_ROWS = [
@@ -44,7 +46,7 @@ export const STATUS_WORDS = {
   cancelled: 'Cancelled',
   free: 'Free',
   owner_given: 'Owner-given',
-  lapsed: 'Lapsed',
+  lapsed: 'Ended', // a teacher's ended trial, stored as "lapsed", reads as an organisation's does (D26)
   ended: 'Ended',
 };
 // A word the panel doesn't know yet still reads: "some_status" becomes "Some status".

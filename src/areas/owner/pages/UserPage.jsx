@@ -5,13 +5,13 @@
 import { useEffect } from 'react';
 import { Link, useLocation, useParams } from 'react-router-dom';
 import { Tooltip } from '@mui/material';
-import DataUsageOutlined from '@mui/icons-material/DataUsageOutlined';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import TokenOutlined from '@mui/icons-material/TokenOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import PageHeader from '../../../components/common/PageHeader';
 import StatusChip from '../../../components/assessments/StatusChip';
+import { FirstTile } from '../billing/CreditParts';
 import UserPlan from '../billing/UserPlan';
 import ChartCard from '../components/ChartCard';
 import { KindChip, OutcomeChip, Tag } from '../components/Chips';
@@ -212,7 +212,7 @@ export default function UserPage() {
       <DataNote completeFrom={user.complete_from} start={range.start} />
       <div className="owner-refreshing" data-refreshing={isPlaceholderData ? 'true' : undefined}>
         <div className="owner-tiles" data-count="4">
-          <StatTile icon={DataUsageOutlined} label="AI tasks" value={count(user.ai_tasks)} />
+          <FirstTile user={user} />
           <StatTile icon={PaymentsOutlined} label="Estimated cost" value={cost(user.cost_usd ?? 0)} />
           <StatTile icon={TokenOutlined} label="Tokens" value={tokens(user.tokens, { short: true })} />
           <StatTile

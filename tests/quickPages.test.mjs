@@ -1,6 +1,7 @@
 // The Quick and review screens rendered to HTML from the real components: the upload panel, the one ask and the
-// failed state (Phase 1.33 S2.4), the held questions and the AI-written key (S2.5), the review notes (S3.3), and the
-// wizard's reading summary with its answers-from-the-paper warning (Phase 1.59, SOT-6).
+// failed state (Phase 1.33 S2.4), the held questions and the AI-written key (S2.5), the review notes (S3.3), the
+// wizard's reading summary with its answers-from-the-paper warning (Phase 1.59, SOT-6), and Define's fewer words: the
+// drop areas and the question rows (Phase 1.64, R5).
 // Area: assessments
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,6 +25,8 @@ export { AnswerKeyNote } from './src/areas/assessments/QuickAnswerKey.jsx';
 export { default as HeldReason, reasonFromFeedback } from './src/areas/assessments/HeldReason.jsx';
 export { default as AgreementHint } from './src/areas/assessments/AgreementHint.jsx';
 export { ExtractionSummary } from './src/components/assessments/uploader/ExtractionReviewNotes.jsx';
+export { default as OrderedDocumentUploader } from './src/components/assessments/uploader/OrderedDocumentUploader.jsx';
+export { default as StructureReviewer } from './src/components/assessments/uploader/StructureReviewer.jsx';
 export { MemoryRouter } from 'react-router-dom';`,
     resolveDir: process.cwd(),
   },
@@ -46,6 +49,18 @@ export { MemoryRouter } from 'react-router-dom';`,
         );
       },
     },
+    {
+      // The cost line reads the signed-in plan (costLine.test.mjs tests its words); here a stand-in only shows where it sits.
+      name: 'cost-line-stand-in',
+      setup(build) {
+        build.onResolve({ filter: /\/CostLine$/ }, () => ({ path: 'CostLine', namespace: 'stand-in' }));
+        build.onLoad({ filter: /.*/, namespace: 'stand-in' }, () => ({
+          contents:
+            "import React from 'react'; export default ({ kind }) => React.createElement('i', { 'data-cost': kind });",
+          resolveDir: process.cwd(),
+        }));
+      },
+    },
   ],
   outfile,
   logLevel: 'error',
@@ -62,6 +77,8 @@ const {
   reasonFromFeedback,
   AgreementHint,
   ExtractionSummary,
+  OrderedDocumentUploader,
+  StructureReviewer,
   MemoryRouter,
 } = await import(pathToFileURL(outfile));
 
@@ -100,6 +117,11 @@ test('the upload panel needs only answer sheets, with the paper and key as Optio
   assert.match(page, /Add answer sheets to get started\./);
   assert.doesNotMatch(page, /Sources added|marking scheme|pause if anything/);
   assert.doesNotMatch(markup(QuickUploadPanel, panel(none, false)), /File requirements and how grading works/);
+});
+
+test('Quick shows its cost as "At least …" from the answer sheets, beside Start grading (D25)', () => {
+  const html = markup(QuickUploadPanel, panel(sheets, false)).replace(/<style[^>]*>[\s\S]*?<\/style>/g, '');
+  assert.match(html, /<i data-cost="atLeast"><\/i><button[^>]*>Start grading/);
 });
 
 test('the upload note appears only when the answer key is checked first', () => {
@@ -264,22 +286,61 @@ test('the held alert names the question once, though its reason starts with the 
   assert.doesNotMatch(page, /01\.7: Figure/);
 });
 
+// Phase 1.64 (design §3.3, §5): the summary keeps only lines with a job.
 const fromPaperWords =
-  "The model answers were read from this paper. Check them below: if they're a student's answers, upload the blank " +
-  'paper instead (open Replace source files above).';
-const noKeyWords = 'No answer key was uploaded.';
+  "The model answers were read from this paper. If they're a student's answers, replace the paper above with a blank " +
+  'one.';
 
-test('answers read from the paper with no key show the warning in place of the no-key line', () => {
+test('answers read from the paper with no key show the warning, which points to a place that exists', () => {
   const review = { questionDocumentType: 'mixed', answerKeyDocumentType: null, issues: [] };
   const page = words(ExtractionSummary, { review, fromPaper: true });
   assert.ok(page.includes(fromPaperWords));
-  assert.ok(!page.includes(noKeyWords));
+  assert.doesNotMatch(page, /Replace source files|No answer key was uploaded/);
 });
 
-test('otherwise the summary is as before: the no-key line without a key, nothing with one', () => {
-  const noKey = words(ExtractionSummary, { review: { answerKeyDocumentType: null, issues: [] } });
-  assert.ok(noKey.includes(noKeyWords));
-  assert.ok(!noKey.includes('read from this paper'));
-  const withKey = words(ExtractionSummary, { review: { answerKeyDocumentType: 'printed', issues: [] } });
-  assert.ok(!withKey.includes(noKeyWords) && !withKey.includes('read from this paper'));
+test('otherwise a clean reading shows nothing: no no-key line and no Source notes, with or without a key', () => {
+  for (const answerKeyDocumentType of [null, 'printed']) {
+    const review = { questionDocumentType: 'printed', answerKeyDocumentType, readerCount: 3, issues: [] };
+    assert.equal(markup(ExtractionSummary, { review }), '');
+  }
+});
+
+test('a flagged question gives one line, and a note on no one question shows as its own warning', () => {
+  const flagged = { questionId: 'q1', field: 'answer', document: 'answerKey', note: 'Smudged.' };
+  const general = { field: 'structure', document: 'questions', page: 2, note: 'Page 2 is rotated.' };
+  const page = words(ExtractionSummary, { review: { issues: [flagged, general] } });
+  assert.match(
+    page,
+    /^ ?Check the flagged questions below\. Question structure · Question paper · page 2 Page 2 is rotated\. ?$/
+  );
+  assert.doesNotMatch(page, /Source notes|independent readings/);
+  assert.equal(words(ExtractionSummary, { review: { issues: [general] } }).includes('flagged'), false);
+  assert.match(
+    words(ExtractionSummary, { review: { issues: [flagged] } }),
+    /^ ?Check the flagged questions below\. ?$/
+  );
+});
+
+test('the drop areas name their group and the shared limit, with "Reading order" only over two or more files', () => {
+  const area = (files, title, group) => words(OrderedDocumentUploader, { files, onChange() {}, title, group });
+  const limit = 'PDF, Word, PNG or JPG · up to 20 files · 20 MB for paper and key together';
+  assert.ok(area([], 'Question paper', 'question paper').includes(`Add question paper files ${limit}`));
+  assert.ok(area([], 'Answer key (optional)', 'answer key').includes(`Add answer key files ${limit}`));
+  const paper = [{ name: 'paper.png', size: 2048 }];
+  const one = area(paper, 'Question paper', 'question paper');
+  assert.ok(one.includes('Add more question paper files'));
+  assert.doesNotMatch(one, /Reading order|pages or files|combined with the other group/);
+  const two = area([...paper, { name: 'page2.png', size: 1024 }], 'Answer key (optional)', 'answer key');
+  assert.match(two, /Add more answer key files .* Reading order 1\. paper\.png/);
+  assert.doesNotMatch(two, /use the arrows/);
+});
+
+test('a question row says "1 mark", an empty Marking scheme has its placeholder, and the helper lines are gone', () => {
+  const question = { id: 'q1', text: 'Name a gas.', maxScore: 1, answer: 'Oxygen', rubric: '' };
+  const config = { sections: [{ id: 's1', title: 'A', questions: [question] }] };
+  const html = markup(StructureReviewer, { config, dispatch() {}, disabled: false, reading: null });
+  assert.match(text(html), /Name a gas\. 1 mark /);
+  assert.match(html, /placeholder="What earns the marks \(optional\)"/);
+  assert.doesNotMatch(text(html), /1 marks|Review or enter the expected answer|Check the extracted questions/);
+  assert.doesNotMatch(text(html), /What earns the marks/); // only as the placeholder, never as a line
 });

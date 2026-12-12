@@ -1,5 +1,5 @@
 // Wraps the /api/classes endpoints: list, create, edit and delete classes, read, check and add class lists, export.
-// Also adds, edits and removes a class's students, and refreshes cached roster data after each change.
+// Also adds, edits and removes a class's students (one or many), and refreshes cached roster data after each change.
 // Area: academics
 
 import { invalidateAfter, cacheFamilies } from './queryCache';
@@ -147,13 +147,26 @@ const classService = {
       throw new Error(errorMessage);
     }
   },
+  // One student leaves the class and stays in the account. The error keeps its status, so a 404 can say the list
+  // changed (Phase 1.63, design §3.5a).
   removeStudent: async (classId, studentId) => {
     try {
       await apiClient.delete(`/api/classes/${classId}/students/${studentId}`);
     } catch (error) {
       console.error(`Error removing student ${studentId} from class ${classId}:`, error);
       const errorMessage = error.response?.data?.detail || 'Failed to remove the student.';
-      throw new Error(errorMessage);
+      throw Object.assign(new Error(errorMessage, { cause: error }), { status: error.response?.status });
+    }
+  },
+  // Many students leave the class at once, all or nothing (Phase 1.63, SOT-7): {removed}. They stay in the account
+  // with everything they did. A failure keeps its status (404: one of them or the class isn't yours any more).
+  removeStudents: async (classId, studentIds) => {
+    try {
+      return (await apiClient.post(`/api/classes/${classId}/students/remove`, { student_ids: studentIds })).data;
+    } catch (error) {
+      console.error(`Error removing ${studentIds.length} students from class ${classId}:`, error);
+      const words = "Couldn't remove the students. Try again.";
+      throw Object.assign(new Error(words, { cause: error }), { status: error.response?.status });
     }
   },
 };
@@ -168,6 +181,7 @@ export default invalidateAfter(
     'addStudentToClass',
     'updateStudent',
     'removeStudent',
+    'removeStudents',
   ],
   cacheFamilies.roster
 );

@@ -1,22 +1,23 @@
-// The teacher's Settings page (Phase 1.53 design §3.2): a list of sections beside the section on wide screens, and on
-// phones the list first and then one section with a way back. Plan and billing and Usage show only after launch.
+// The teacher's Settings page (Phase 1.61 design §3.1, §3.2): the open section with its title and one sub line. Wide screens
+// list the sections in the sidebar; phones show that list first, with "Back to app", then one section with "← Settings".
 // Area: settings
 
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
 import { useMediaQuery } from '@mui/material';
-import { Navigate, useNavigate, useParams } from 'react-router-dom';
+import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import PageHeader from '../../components/common/PageHeader';
-import { useSpace } from '../organizations/SpaceProvider';
 import AccountSection from './AccountSection';
 import AppearanceSection from './AppearanceSection';
-import { usageHeader } from './meters';
-import OrganisationSection from './OrganisationSection';
+import MembersSection from '../organizations/MembersSection';
+import OrgSettingsSection from '../organizations/OrgSettingsSection';
 import PlanSection from './PlanSection';
-import { usePlanMe } from './queries';
 import { SectionLoading } from './SectionLoading';
-import { SETTINGS_PATH, sectionFor, sectionPath, visibleSections } from './sections';
+import { sectionLine } from './sectionLine';
+import { SETTINGS_PATH, fallbackPath, sectionFor } from './sections';
 import SettingsNav from './SettingsNav';
 import UsageSection from './UsageSection';
+import { useBackToApp } from './useBackToApp';
+import { useSettingsGroups } from './useSettingsGroups';
 import { SET } from './words';
 import './settings.css';
 
@@ -24,79 +25,58 @@ const VIEWS = {
   account: AccountSection,
   plan: PlanSection,
   usage: UsageSection,
-  organisation: OrganisationSection,
+  members: MembersSection,
+  organisation: OrgSettingsSection,
   appearance: AppearanceSection,
 };
+const OWN_HEADER = ['members']; // Members' title row carries its own button, so the section draws it
 const WIDE = '(min-width:900px)';
-
-// Under the section's title: for a teacher in an organisation, which space Plan and billing and Usage are about; and
-// under Usage, the plan and when its allowances reset.
-function subLines(id, shell, me) {
-  const organization = shell?.organization;
-  const lines = [];
-  if (organization && (id === 'plan' || id === 'usage')) {
-    lines.push(shell.space?.id === organization.id ? SET.forOrg(organization.name) : SET.forPersonal);
-  }
-  if (id === 'usage' && me) lines.push(usageHeader(me, { organisation: Boolean(shell?.space?.id) }));
-  return lines;
-}
 
 export default function SettingsPage() {
   const { section: segment } = useParams();
   const navigate = useNavigate();
   const wide = useMediaQuery(WIDE, { noSsr: true });
-  const shell = useSpace();
-  const { me, launched, query } = usePlanMe();
-  const sections = visibleSections({ launched, inOrganisation: Boolean(shell?.organization) });
-  const current = sectionFor(segment, sections);
+  const back = useBackToApp();
+  const { groups, visible, roleKnown, shell, plan } = useSettingsGroups();
+  const current = sectionFor(segment, visible);
   // A section that depends on something still being read isn't missing yet: its skeleton shows instead of a redirect.
   const waiting =
     !current &&
     Boolean(segment) &&
-    (((segment === 'plan' || segment === 'usage') && query.isPending) || (segment === 'organisation' && !shell?.known));
+    (((segment === 'plan' || segment === 'usage') && plan.query.isPending) ||
+      (segment === 'organisation' && !shell?.known) ||
+      (segment === 'members' && Boolean(shell?.organization) && !roleKnown));
 
-  if (!segment && wide) return <Navigate replace to={sectionPath('account')} />;
-  if (segment && !current && !waiting) return <Navigate replace to={wide ? sectionPath('account') : SETTINGS_PATH} />;
+  if (!segment && wide) return <Navigate replace to={fallbackPath(visible, true)} />;
+  if (segment && !current && !waiting) return <Navigate replace to={fallbackPath(visible, wide)} />;
 
   const View = current ? VIEWS[current] : null;
   const label = SET.sections[current ?? segment] ?? SET.title;
-  const lines = subLines(current, shell, me);
-  const content = waiting ? (
-    <SectionLoading />
-  ) : (
-    <>
-      {wide || lines.length ? (
-        <div className="mst-set-head">
-          {wide ? <h2 className="mst-card-title">{label}</h2> : null}
-          {lines.map((line) => (
-            <p className="mst-card-sub" key={line}>
-              {line}
-            </p>
-          ))}
-        </div>
-      ) : null}
-      {View ? <View /> : null}
-    </>
-  );
+  const line = waiting ? null : sectionLine(current, { shell, me: plan.me });
+  const listScreen = !wide && !segment;
+  const ownHeader = OWN_HEADER.includes(current);
 
   return (
-    <div className="mst-set" data-mst="settings-page">
+    <div className="mst-set" data-mst="settings-page" data-section={current ?? undefined}>
       {!wide && segment ? (
         <button className="mst-set-back" data-mst="settings-back" onClick={() => navigate(SETTINGS_PATH)} type="button">
           <ArrowBackRounded aria-hidden="true" fontSize="small" />
           {SET.title}
         </button>
       ) : null}
-      <PageHeader title={!wide && segment ? label : SET.title} />
-      {wide ? (
-        <div className="mst-set-cols">
-          <SettingsNav current={current} sections={sections} variant="side" />
-          <div className="mst-set-main">{content}</div>
-        </div>
-      ) : segment ? (
-        <div className="mst-set-main">{content}</div>
+      {listScreen ? (
+        <Link className="mst-set-back" data-mst="settings-back-to-app" to={back}>
+          <ArrowBackRounded aria-hidden="true" fontSize="small" />
+          {SET.backToApp}
+        </Link>
+      ) : null}
+      {ownHeader ? null : <PageHeader subtitle={line ?? undefined} title={segment ? label : SET.title} />}
+      {listScreen ? (
+        <SettingsNav groups={groups} />
+      ) : ownHeader ? (
+        <View />
       ) : (
-        <SettingsNav current={null} sections={sections} variant="list" />
+        <div className="mst-set-main">{waiting ? <SectionLoading /> : View ? <View /> : null}</div>
       )}
     </div>
   );

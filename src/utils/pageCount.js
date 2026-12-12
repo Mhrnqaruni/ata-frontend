@@ -2,7 +2,7 @@
 // remembers each count. The wizard shows them, and a marking upload is checked against the plan with them before it is sent.
 // Area: assessments
 
-import { scriptsFor } from '../areas/settings/scripts';
+import { scriptsFor, uploadScripts } from '../areas/settings/scripts';
 
 const keyOf = (file) => `${file.name}:${file.size}:${file.lastModified}`;
 const cache = new Map();
@@ -55,6 +55,13 @@ export async function pagesOfFile(file) {
 /** The scripts these files count as, from the pages counted so far (a file not read yet counts as one page). */
 export const scriptsOf = (files, perScript) =>
   scriptsFor(
+    files.map((file) => pageMemory.get(file) ?? null),
+    perScript
+  );
+
+/** Quick's scripts (D25): all the files' pages counted together, as one upload. */
+export const uploadScriptsOf = (files, perScript) =>
+  uploadScripts(
     files.map((file) => pageMemory.get(file) ?? null),
     perScript
   );

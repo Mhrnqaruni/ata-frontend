@@ -136,6 +136,7 @@ function StudentReview({ jobId, entityId }) {
           question={script}
           studentId={entityId}
           studentName={data.studentName}
+          assessmentName={data.assessmentName}
         />
       ) : null}
       <ReviewHeader

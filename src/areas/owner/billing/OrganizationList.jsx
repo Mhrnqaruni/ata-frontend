@@ -26,7 +26,7 @@ const COLUMNS = [
       </span>
     ),
   },
-  ...planColumns((row) => row),
+  ...planColumns((row) => row, { organization: true }),
   {
     key: 'members',
     label: 'Members',

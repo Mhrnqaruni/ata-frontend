@@ -1,8 +1,10 @@
 // The teacher menu (Phase 1.60, #450 and #451): Home and one Teaching group, with Smart toolkit and the Assistant after
-// Quizzes and no Students item, and Classes lit on the Students list and each student's page.
+// Quizzes and no Students item, and Classes lit on the Students list and each student's page. Phase 1.61 adds the
+// Settings sidebar that takes the menu's place on the desktop panel.
 // Area: platform
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
 import { build } from 'esbuild';
 
 // navGroups.js alone: each icon it imports is a stand-in named after its module, since the test reads only the menu's
@@ -62,4 +64,18 @@ test('Classes is lit on its pages, the Students list and each student, and no ot
     );
   }
   assert.equal(isActivePath('/tools/question-generator', item('Smart toolkit')), true);
+});
+
+test("Settings swaps the desktop panel's menu for the Settings sidebar, and the phone drawer keeps the main menu", async () => {
+  // Phase 1.61, SOT-3: read from the source, since the panel is a component. Two panels exist: the drawer and the desktop one.
+  const source = await readFile(new URL('../src/components/common/Sidebar.jsx', import.meta.url), 'utf8');
+  const panels = source.match(/<SidebarPanel\b[^>]*\/>/g) ?? [];
+  assert.equal(panels.length, 2);
+  assert.deepEqual(
+    panels.map((panel) => /\bsettingsMenu\b/.test(panel)),
+    [false, true],
+    'the drawer panel comes first and is not swapped'
+  );
+  assert.match(source, /settingsOpen \? \(\s*<SettingsSidebar/, "the Settings sidebar takes the main nav's place");
+  assert.match(source, /settingsMenu && inSettings\(location\.pathname\)/);
 });

@@ -17,3 +17,9 @@ export const scriptsForPupils = (groups, perScript) =>
     groups.map((pages) => pages.reduce((total, count) => total + Math.max(1, count ?? 1), 0)),
     perScript
   );
+
+/** The scripts each file makes on its own, in order: papers of 9, 1 and 1 pages make [3, 1, 1] (Phase 1.61, "Grade up to N papers"). */
+export const scriptsPerFile = (pages, perScript) => pages.map((count) => scriptsFor([count], perScript));
+
+/** Quick counts the whole upload's pages together (Phase 1.61, D25): ceil(all pages ÷ size), and none with no files. */
+export const uploadScripts = (pages, perScript) => (pages.length ? scriptsForPupils([pages], perScript) : 0);

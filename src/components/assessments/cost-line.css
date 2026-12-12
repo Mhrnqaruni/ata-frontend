@@ -1,0 +1,9 @@
+/* The cost before the action (Phase 1.61, design §3.7): right-aligned, 14 px ink-2 with the numbers at 600; warn-coloured with its icon when it doesn't fit. */
+/* Area: assessments */
+
+.mst-cost-line { display: flex; align-items: center; justify-content: flex-end; gap: 6px; margin: 10px 0 0; font-size: 14px; line-height: 20px; text-align: right; color: var(--mst-ink-2); }
+.mst-cost-line strong { font-weight: 600; font-variant-numeric: tabular-nums; color: var(--mst-ink); }
+.mst-cost-line svg { flex: none; width: 18px; height: 18px; }
+.mst-cost-line[data-warn="true"], .mst-cost-line[data-warn="true"] strong { color: var(--mst-warn-ink); }
+/* Quick's action bar (D25): beside Start grading, with the files note on the left; on a phone it sits right-aligned above the button. */
+.qa-actionbar .mst-cost-line { margin: 0 0 0 auto; }

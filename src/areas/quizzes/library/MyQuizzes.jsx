@@ -25,7 +25,7 @@ import { sharedChip } from './sharing';
 import { useLibraryActions } from './useLibraryActions';
 import { useLibraryFilters } from './useLibraryFilters';
 import { useQuizOpeners } from './useQuizOpeners';
-import { useSelection } from './useSelection';
+import { useSelection } from '../../../hooks/useSelection';
 import { useWidth } from './useWidth';
 import { LIBRARY } from './words';
 

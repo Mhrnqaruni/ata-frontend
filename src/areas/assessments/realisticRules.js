@@ -21,7 +21,7 @@ export const WORDS = {
   redrawAsk: "This redraws the marked paper's handwriting (about a minute). Continue?",
   redraw: 'Redraw',
   cancel: 'Cancel',
-  grade: 'Marked paper · grade only',
+  grade: 'Marked paper · without comments', // design §5.1 (Phase 1.63): one pair, with and without comments
   checking: 'Checking…',
   noPages: 'No kept pages for this paper',
   notFinal: 'Finish the review first',

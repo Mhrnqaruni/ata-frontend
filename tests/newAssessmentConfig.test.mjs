@@ -59,11 +59,8 @@ test('a retry and an answer-key reference still send their own names', () => {
   );
 });
 
-test('the three question counts go through plural, so one question reads "1 question"', async () => {
-  const files = [
-    'pages/assessments/NewAssessmentV2.jsx',
-    'pages/assessments/AssessmentReviewPage.jsx',
-    'components/assessments/AssessmentAnalytics.jsx',
-  ];
+// The wizard's count went with "Questions ready" (Phase 1.64, R5): the list below it shows the questions.
+test('the question counts go through plural, so one question reads "1 question"', async () => {
+  const files = ['pages/assessments/AssessmentReviewPage.jsx', 'components/assessments/AssessmentAnalytics.jsx'];
   for (const file of files) assert.match(await read(file), /plural\([^\n]*'question'\)/, file);
 });

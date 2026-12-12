@@ -1,5 +1,5 @@
-// The Students tab on the Classes page (Phase 1.48, design §3.2): every student in the workspace, in a class or not,
-// found by name or ID, with View profile and Edit (the name and ID). Students are added in a class, so there's no Add.
+// The Students tab on the Classes page (Phase 1.48, design §3.2): every student in the workspace, found by name or ID,
+// with View profile and Edit, and ticks for Delete for good (Phase 1.63). Students are added in a class: no Add here.
 // Area: academics
 
 import { memo, useCallback, useDeferredValue, useMemo, useState } from 'react';
@@ -10,6 +10,7 @@ import {
   Box,
   Button,
   Card,
+  Checkbox,
   Chip,
   IconButton,
   InputAdornment,
@@ -27,21 +28,27 @@ import {
 } from '@mui/material';
 import AddOutlined from '@mui/icons-material/AddOutlined';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
 import { useAuth } from '../../hooks/useAuth';
+import { useSelection } from '../../hooks/useSelection';
 import { useSnackbar } from '../../hooks/useSnackbar';
 import useTableSort from '../../hooks/useTableSort';
 import { sessionGeneration } from '../../services/queryCache';
 import studentService from '../../services/studentService';
 import EmptyState from '../common/EmptyState';
 import QueryNotice from '../common/QueryNotice';
+import SelectionBar from '../common/SelectionBar';
+import RemoveStudentsDialog from './RemoveStudentsDialog';
+import { MAX_SELECTED, REMOVAL } from './removalWords.js';
 import StudentModal from './StudentModal';
 import { initialsOf } from './StudentTable';
 import '../common/responsive-table.css';
 import './students-panel.css';
+import './student-select.css';
 
 const COLUMNS = { name: { type: 'string' }, studentId: { type: 'string' } };
 
@@ -82,12 +89,19 @@ const stop = (handler) => (event) => {
 };
 
 // One student: a row click or the name opens the profile; on a phone it's two lines (students-panel.css).
-const StudentRow = memo(function StudentRow({ student, onEdit }) {
+const StudentRow = memo(function StudentRow({ student, ticked, onToggle, onEdit }) {
   const navigate = useNavigate();
   const profile = `/students/${student.id}`;
   const { classes } = student;
   return (
-    <TableRow className="mst-row-link" onClick={() => navigate(profile)}>
+    <TableRow className="mst-row-link" onClick={() => navigate(profile)} selected={ticked}>
+      <TableCell className="mst-select-cell" onClick={(event) => event.stopPropagation()} padding="checkbox">
+        <Checkbox
+          checked={ticked}
+          inputProps={{ 'aria-label': REMOVAL.selectOne(student.name) }}
+          onChange={() => onToggle(student)}
+        />
+      </TableCell>
       <TableCell component="th" data-label="Student" scope="row">
         <span className="mst-person">
           <span aria-hidden="true" className="mst-avatar">
@@ -168,6 +182,10 @@ export default function StudentsPanel({ onCreateClass }) {
   const total = students.length;
   const count =
     noClassOn || typed ? `${visible.length} of ${total}` : `${total} ${total === 1 ? 'student' : 'students'}`;
+  // Ticks reach only the students shown; a new search or chip starts with none ticked (SOT-3, Q1-20).
+  const selection = useSelection(visible, `${noClassOn}|${typed}`);
+  const [deleting, setDeleting] = useState({ open: false, students: [], key: 0 });
+  const closeDelete = () => setDeleting((previous) => ({ ...previous, open: false }));
 
   const openEdit = useCallback((student) => {
     setEditError(null);
@@ -252,20 +270,46 @@ export default function StudentsPanel({ onCreateClass }) {
               sx={chipLook(noClassOn)}
             />
           ) : null}
-          <Typography
-            aria-live="polite"
-            sx={{ ml: 'auto', color: 'var(--mst-ink-2)', fontVariantNumeric: 'tabular-nums' }}
-            variant="body2"
-          >
-            {count}
-          </Typography>
         </Box>
+        {sortedData.length ? (
+          <SelectionBar
+            cap={MAX_SELECTED}
+            end={
+              <Typography
+                aria-live="polite"
+                sx={{ ml: 'auto', pr: 1.5, color: 'var(--mst-ink-2)', fontVariantNumeric: 'tabular-nums' }}
+                variant="body2"
+              >
+                {count}
+              </Typography>
+            }
+            selection={selection}
+            sx={{ mt: '-4px', mb: '-8px' }}
+            words={REMOVAL}
+          >
+            <Button
+              color="error"
+              data-mst="delete-for-good"
+              onClick={() =>
+                setDeleting((previous) => ({ open: true, students: selection.chosen, key: previous.key + 1 }))
+              }
+              size="small"
+              startIcon={<DeleteOutline />}
+            >
+              {REMOVAL.deleteForGood}
+            </Button>
+          </SelectionBar>
+        ) : null}
         {sortedData.length ? (
           <Card className="mst-rim">
             <TableContainer>
-              <Table aria-label="Students" className="mst-responsive-table mst-table mst-students-table">
+              <Table
+                aria-label="Students"
+                className="mst-responsive-table mst-table mst-students-table mst-select-table"
+              >
                 <TableHead>
                   <TableRow>
+                    <TableCell className="mst-select-cell" padding="checkbox" />
                     <TableCell sortDirection={sortColumn === 'name' ? sortDirection : false} sx={{ width: '36%' }}>
                       {sortable('name', 'Student')}
                     </TableCell>
@@ -280,7 +324,13 @@ export default function StudentsPanel({ onCreateClass }) {
                 </TableHead>
                 <TableBody>
                   {sortedData.map((student) => (
-                    <StudentRow key={student.id} onEdit={openEdit} student={student} />
+                    <StudentRow
+                      key={student.id}
+                      onEdit={openEdit}
+                      onToggle={selection.toggle}
+                      student={student}
+                      ticked={selection.has(student.id)}
+                    />
                   ))}
                 </TableBody>
               </Table>
@@ -314,6 +364,17 @@ export default function StudentsPanel({ onCreateClass }) {
         onClose={() => (saving ? undefined : setEditing(null))}
         onSubmit={save}
         open={Boolean(editing)}
+      />
+      {/* The Students page has no remove action to point to, so the ticks clear after a delete (design §3.5b). */}
+      <RemoveStudentsDialog
+        key={deleting.key}
+        onClose={closeDelete}
+        onDone={() => {
+          closeDelete();
+          selection.clear();
+        }}
+        open={deleting.open}
+        students={deleting.students}
       />
     </Box>
   );
