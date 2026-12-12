@@ -1,9 +1,9 @@
-// The create-account page: choose teacher or parent, enter name, email and password, and accept the terms. A new account is
-// signed in at once and opens Home (parent mode for a parent). Opened from an invite link, it signs in and joins.
+// The create-account page: teacher or parent, name, email and password, and the terms; while email is on, the 6-digit code
+// step comes before the account (Phase 1.65). A new account is signed in and opens Home; from an invite link, it joins.
 // Area: identity
 
 // --- Core React & Router Imports ---
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { useNavigate, Link as RouterLink } from 'react-router-dom';
 
 // --- MUI Component Imports ---
@@ -18,6 +18,7 @@ import {
   Alert,
   Link,
   FormControlLabel,
+  FormHelperText,
   Checkbox,
   FormControl,
   FormLabel,
@@ -36,7 +37,11 @@ import { useThemeMode } from '../hooks/useThemeMode';
 import lightLogo from '../assets/mst_logo_no_bg.png';
 import darkLogo from '../assets/mst_logo_dark_no_bg.png';
 import AuthFrame from '../components/auth/AuthFrame';
+import CodeStep from '../components/auth/CodeStep';
 import LabeledField from '../components/auth/LabeledField';
+import { FORM } from '../components/auth/authWords';
+import { clearSignupDraft, isAccountExists, readSignupDraft } from '../components/auth/codeRules';
+import useSignupCode from '../components/auth/useSignupCode';
 import JoinBanner from '../areas/organizations/JoinBanner';
 import useJoinActions from '../areas/organizations/joinActions';
 import { JOIN } from '../areas/organizations/orgWords';
@@ -75,30 +80,45 @@ const Register = () => {
   const { join: joinOrganization } = useJoinActions();
 
   // --- Local State Management ---
-  const [formData, setFormData] = useState({
+  // A reload during a sign-up fills the form in again, except the password (SOT-4.2).
+  const [formData, setFormData] = useState(() => ({
     fullName: '',
     email: '',
     password: '',
     accountType: 'teacher',
-  });
+    ...readSignupDraft(),
+  }));
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
   const [serverError, setServerError] = useState('');
-  const [signInInstead, setSignInInstead] = useState(false); // any 400 from an invite link's sign-up offers it
+  const [signInInstead, setSignInInstead] = useState(false); // ACCOUNT_EXISTS from an invite link's sign-up offers it
   const [showPassword, setShowPassword] = useState(false);
+  // A press of the button puts the cursor on the first field, or the box, that needs something, once its words show.
+  const refs = { fullName: useRef(null), email: useRef(null), password: useRef(null), terms: useRef(null) };
+  const [focusOn, setFocusOn] = useState(null); // { ref }
+  useEffect(() => {
+    focusOn?.ref.current?.focus();
+  }, [focusOn]);
+  // The code step, only once the server says it emails (Phase 1.65); while it doesn't, the page is as before.
+  const signupCode = useSignupCode({
+    details: formData,
+    onEmailProblem: (words) => setErrors((prev) => ({ ...prev, email: words })),
+    onProblem: setServerError,
+  });
 
   // --- Real-time Validation Logic ---
-  const validateField = (name, value) => {
+  // While typing, an empty field says nothing yet; a press of the button (`press`) says it too (trial finding 16).
+  const validateField = (name, value, press = false) => {
     let errorMsg = '';
-    if (name === 'fullName' && value.trim().length > 0 && value.trim().length < 3) {
-      errorMsg = 'Full name must be at least 3 characters.';
+    if (name === 'fullName' && (press || value.trim().length > 0) && value.trim().length < 3) {
+      errorMsg = FORM.name;
     }
-    if (name === 'email' && value.trim().length > 0 && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      errorMsg = 'Please enter a valid email address.';
+    if (name === 'email' && (press || value.trim().length > 0) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
+      errorMsg = FORM.email;
     }
-    if (name === 'password' && value.length > 0 && value.length < 8) {
-      errorMsg = 'Password must be at least 8 characters.';
+    if (name === 'password' && (press || value.length > 0) && value.length < 8) {
+      errorMsg = FORM.password;
     }
     return errorMsg;
   };
@@ -143,54 +163,86 @@ const Register = () => {
     navigate(landingAfterSignIn({ user: current }), { replace: true });
   }
 
+  // What the account is made with. From an invite link it's a teacher account, as before, whatever a kept draft says.
+  const accountDetails = () => ({
+    fullName: formData.fullName,
+    email: formData.email,
+    password: formData.password,
+    accountType: join.active ? 'teacher' : formData.accountType,
+    acceptedTermsVersion: SIGNUP_TERMS_VERSION, // the box is ticked: its acceptance is recorded (Phase 1.53)
+  });
+
+  // The right code makes the account, which then signs in and goes on as today (SOT-4.2 step 3). A refusal is thrown
+  // back to the code step, which says why.
+  async function createWithCode(emailCode) {
+    await register({ ...accountDetails(), emailCode });
+    clearSignupDraft();
+    if (join.active) return signInAndJoin();
+    return signInAndGoHome();
+  }
+
   // --- Form Submission Handler ---
+  // A press first says what's missing, under each field and the box, and puts the cursor on the first (trial 16).
   const handleSubmit = async (event) => {
     event.preventDefault();
     setServerError('');
     setSignInInstead(false);
+    const problems = {};
+    ['fullName', 'email', 'password'].forEach((name) => {
+      const words = validateField(name, formData[name], true);
+      if (words) problems[name] = words;
+    });
+    if (!agreedToTerms) problems.terms = FORM.terms;
+    setErrors(problems);
+    const first = Object.keys(refs).find((name) => problems[name]);
+    if (first) return setFocusOn({ ref: refs[first] });
     setIsLoading(true);
 
     try {
-      // Final validation before submitting
-      const finalErrors = {};
-      Object.keys(formData).forEach((key) => {
-        const error = validateField(key, formData[key]);
-        if (error) finalErrors[key] = error;
-      });
-
-      if (Object.keys(finalErrors).length > 0) {
-        setErrors(finalErrors);
-        throw new Error('Please correct the errors before submitting.');
-      }
-
-      await register({
-        fullName: formData.fullName,
-        email: formData.email,
-        password: formData.password,
-        accountType: formData.accountType,
-        acceptedTermsVersion: SIGNUP_TERMS_VERSION, // the box is ticked: its acceptance is recorded (Phase 1.53)
-      });
+      if (signupCode.on) return await signupCode.start();
+      await register(accountDetails());
       if (join.active) return await signInAndJoin();
       await signInAndGoHome();
     } catch (err) {
-      // Errors from the validate function will be caught here,
-      // as well as errors from the backend.
+      if (await signupCode.answers(err)) return; // the server emails: a code and the code step, or words under Email
       setServerError(err.message || 'An unexpected error occurred.');
-      setSignInInstead(join.active && err.status === 400);
+      setSignInInstead(join.active && isAccountExists(err));
     } finally {
       setIsLoading(false);
     }
   };
 
-  // Check if the form is valid and terms are agreed to for enabling the submit button.
-  const canSubmit =
-    !Object.values(errors).some((error) => error !== '') &&
-    formData.fullName.trim().length >= 3 &&
-    /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email) &&
-    formData.password.length >= 8 &&
-    agreedToTerms;
+  // While email is on, the button only sends the code, so it says Continue; the code step's button makes the account
+  // (trial finding 3). It's enabled until it sends: a press says what's missing (trial finding 16).
+  const buttonWords = signupCode.on ? FORM.continue : FORM.create;
 
   const accountType = ACCOUNT_TYPES.find((type) => type.value === formData.accountType) || ACCOUNT_TYPES[0];
+
+  // Sign in keeps the invitation. The code step shows the form's own line too, from an invitation only (QA Q3-13).
+  const signInTo = join.active ? `/login?next=${JOIN_PATH}` : '/login';
+  const signInLine = (
+    <Typography className="mst-auth-signup" variant="body2" color="text.secondary" align="center" sx={{ mt: 2 }}>
+      {'Already have an account? '}
+      <Link component={RouterLink} to={signInTo} variant="body2">
+        Sign in
+      </Link>
+    </Typography>
+  );
+
+  if (signupCode.step) {
+    return (
+      <CodeStep
+        banner={<JoinBanner kind="create" organizationName={join.organizationName} />}
+        email={formData.email}
+        expiresInMinutes={signupCode.step.expiresInMinutes}
+        footer={join.active ? signInLine : null}
+        onBack={signupCode.leave}
+        onCreate={createWithCode}
+        resendAfterSeconds={signupCode.step.resendAfterSeconds}
+        signInTo={signInTo}
+      />
+    );
+  }
 
   return (
     <AuthFrame title="Create your account" description="A clearer workspace for teaching and feedback.">
@@ -207,7 +259,7 @@ const Register = () => {
           severity="error"
           sx={{ width: '100%', mb: 2 }}
         >
-          {signInInstead && /already/i.test(serverError) ? JOIN.haveAccount : serverError}
+          {signInInstead ? JOIN.haveAccount : serverError}
         </Alert>
       )}
 
@@ -244,12 +296,13 @@ const Register = () => {
             label="Full name"
             name="fullName"
             autoComplete="name"
-            autoFocus
+            autoFocus={!signupCode.backToEmail}
             value={formData.fullName}
             onChange={handleChange}
             disabled={isLoading}
             error={!!errors.fullName}
             helperText={errors.fullName}
+            inputRef={refs.fullName}
           />
           <LabeledField
             required
@@ -258,11 +311,13 @@ const Register = () => {
             name="email"
             type="email"
             autoComplete="email"
+            autoFocus={signupCode.backToEmail}
             value={formData.email}
             onChange={handleChange}
             disabled={isLoading}
             error={!!errors.email}
             helperText={errors.email}
+            inputRef={refs.email}
           />
           <LabeledField
             required
@@ -275,7 +330,8 @@ const Register = () => {
             onChange={handleChange}
             disabled={isLoading}
             error={!!errors.password}
-            helperText={errors.password || 'At least 8 characters.'}
+            helperText={errors.password || 'Use at least 8 characters.'}
+            inputRef={refs.password}
             endAdornment={
               <InputAdornment position="end">
                 <IconButton
@@ -291,44 +347,51 @@ const Register = () => {
             }
           />
 
-          <FormControlLabel
-            className="mst-auth-terms"
-            control={
-              <Checkbox
-                checked={agreedToTerms}
-                onChange={(e) => setAgreedToTerms(e.target.checked)}
-                name="terms"
-                color="primary"
-                disabled={isLoading}
-              />
-            }
-            label={
-              <Typography variant="body2">
-                I accept the{' '}
-                <Link href="https://www.mysmartteach.com/terms" target="_blank" rel="noopener noreferrer">
-                  Terms of{'\u00a0'}service
-                </Link>{' '}
-                and{' '}
-                <Link href="https://www.mysmartteach.com/privacy" target="_blank" rel="noopener noreferrer">
-                  Privacy{'\u00a0'}notice
-                </Link>
-                .
-              </Typography>
-            }
-          />
+          <div className="mst-field">
+            <FormControlLabel
+              className="mst-auth-terms"
+              control={
+                <Checkbox
+                  checked={agreedToTerms}
+                  onChange={(e) => {
+                    setAgreedToTerms(e.target.checked);
+                    if (e.target.checked) setErrors((prev) => ({ ...prev, terms: '' }));
+                  }}
+                  name="terms"
+                  color="primary"
+                  disabled={isLoading}
+                  inputProps={{ 'aria-describedby': errors.terms ? 'terms-help' : undefined }}
+                  inputRef={refs.terms}
+                />
+              }
+              label={
+                <Typography variant="body2">
+                  I accept the{' '}
+                  <Link href="https://www.mysmartteach.com/terms" target="_blank" rel="noopener noreferrer">
+                    Terms of{'\u00a0'}service
+                  </Link>{' '}
+                  and{' '}
+                  <Link href="https://www.mysmartteach.com/privacy" target="_blank" rel="noopener noreferrer">
+                    Privacy{'\u00a0'}notice
+                  </Link>
+                  .
+                </Typography>
+              }
+            />
+            {errors.terms ? (
+              <FormHelperText className="mst-field-help" error id="terms-help">
+                {errors.terms}
+              </FormHelperText>
+            ) : null}
+          </div>
 
-          <Button type="submit" fullWidth variant="contained" disabled={isLoading || !canSubmit} sx={{ py: 1.5 }}>
-            {isLoading ? <CircularProgress size={24} color="inherit" /> : 'Create account'}
+          <Button type="submit" fullWidth variant="contained" disabled={isLoading} sx={{ py: 1.5 }}>
+            {isLoading ? <CircularProgress size={24} color="inherit" /> : buttonWords}
           </Button>
         </Stack>
       </Box>
 
-      <Typography className="mst-auth-signup" variant="body2" color="text.secondary" align="center" sx={{ mt: 2 }}>
-        {'Already have an account? '}
-        <Link component={RouterLink} to={join.active ? `/login?next=${JOIN_PATH}` : '/login'} variant="body2">
-          Sign in
-        </Link>
-      </Typography>
+      {signInLine}
     </AuthFrame>
   );
 };

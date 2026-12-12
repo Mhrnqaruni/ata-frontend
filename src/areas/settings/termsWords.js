@@ -35,4 +35,8 @@ export const RESET = {
   tooMany: 'Too many tries. Wait a minute, then try again.',
   failed: "Couldn't change the password. Try again.",
   noLink: 'This page needs the link we sent you. Open the link again, or ask us for a new one.',
+  // While email is on (Phase 1.65, design.md §3.4, §5): a link that doesn't work offers a new one.
+  badEmailed: 'It may have expired or been used already.',
+  noLinkEmailed: 'Open the link from your email again, or send a new one.',
+  newLink: 'Send a new link',
 };

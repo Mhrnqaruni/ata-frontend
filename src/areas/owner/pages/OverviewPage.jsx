@@ -24,7 +24,7 @@ import { cost, count, time, tokens } from '../format';
 import { problemLink, useOverview } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 import useRange from '../useRange';
-import { attentionFirst } from './overviewAttention';
+import { attentionFirst, emailsWaitingRow } from './overviewAttention';
 
 const TOP = 5;
 const KIND_WORDS = {
@@ -75,7 +75,8 @@ function topAndRest(groups, total, label, toOf) {
   return { rows, other: { label, figure: cost(restCost), share: restShare } };
 }
 
-function LatestProblems({ problems, seeAll }) {
+// `emails`: the emails waiting to leave (Phase 1.65, design §3.8), the first row when there are any.
+function LatestProblems({ problems, emails, seeAll }) {
   return (
     <section className="owner-card owner-rank owner-attention-first">
       <header className="mst-panel-head">
@@ -84,8 +85,16 @@ function LatestProblems({ problems, seeAll }) {
           See all <ChevronRightRounded aria-hidden="true" />
         </Link>
       </header>
-      {problems.length ? (
+      {problems.length || emails ? (
         <ul className="owner-problems-mini">
+          {emails ? (
+            <li>
+              <div className="owner-problem-row owner-emails-row" data-mst="emails-waiting">
+                <span className="owner-problem-reason">{emails.words}</span>
+                <span className="owner-problem-when">{emails.when}</span>
+              </div>
+            </li>
+          ) : null}
           {problems.map((problem) => {
             const to = problemLink(problem);
             const body = (
@@ -140,13 +149,14 @@ export default function OverviewPage() {
   const who = topAndRest(data.top_users, current, 'Everyone else', (g) => range.linkTo(`/owner/users/${g.key}`));
   const quiet = !current.calls && !current.people_active && !current.signups.accounts;
   // "Is anything wrong?" first (design §3.19, C3): the list above the tiles, full width; the tile leads the row.
-  const attention = attentionFirst(data.latest_problems, problems, problemsLine(counts));
+  const emails = emailsWaitingRow(data.emails_waiting); // the card shows for these too, even with no problems
+  const attention = attentionFirst(data.latest_problems, problems, problemsLine(counts), Boolean(emails));
   return (
     <>
       {header}
       <DataNote completeFrom={data.complete_from} start={range.start} />
-      {attention.list.length ? (
-        <LatestProblems problems={attention.list} seeAll={range.linkTo('/owner/problems')} />
+      {attention.list.length || emails ? (
+        <LatestProblems emails={emails} problems={attention.list} seeAll={range.linkTo('/owner/problems')} />
       ) : null}
       <div className="owner-tiles" data-refreshing={isPlaceholderData ? 'true' : undefined}>
         <StatTile
