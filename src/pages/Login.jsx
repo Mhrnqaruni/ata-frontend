@@ -18,23 +18,17 @@ import {
   FormControlLabel,
   Checkbox,
   Grid,
-  Dialog,
-  DialogTitle,
-  DialogContent,
-  DialogActions,
   IconButton,
   InputAdornment,
 } from '@mui/material';
 
 // --- MUI Icon Imports ---
-import CloseIcon from '@mui/icons-material/Close';
 import Visibility from '@mui/icons-material/VisibilityOutlined';
 import VisibilityOff from '@mui/icons-material/VisibilityOffOutlined';
 
 // --- Custom Hook & Asset Imports ---
 import { useAuth } from '../hooks/useAuth';
 import { useSnackbar } from '../hooks/useSnackbar';
-import { useThemeMode } from '../hooks/useThemeMode';
 import { WIZARD_PATH, returnPath } from '../areas/assessments/wizardDraft';
 import JoinBanner from '../areas/organizations/JoinBanner';
 import { JOIN_PATH } from '../areas/organizations/paths';
@@ -42,7 +36,10 @@ import useJoinInvite from '../areas/organizations/useJoinInvite';
 import lightLogo from '../assets/mst_logo_no_bg.png';
 import darkLogo from '../assets/mst_logo_dark_no_bg.png';
 import AuthFrame from '../components/auth/AuthFrame';
+import ForgotPasswordDialog from '../components/auth/ForgotPasswordDialog';
 import LabeledField from '../components/auth/LabeledField';
+import { askedByLink, withoutForgot } from '../components/auth/forgotPassword';
+import useAccountEmails from '../components/auth/useAccountEmails';
 import { landingAfterSignIn } from '../services/signInReturn';
 import { currentSpace, enterUser } from '../services/spaces';
 
@@ -67,8 +64,8 @@ const Login = () => {
   const location = useLocation();
   const { login, isAuthenticated, isAuthLoading, user } = useAuth();
   const { showSnackbar } = useSnackbar();
-  const { mode } = useThemeMode();
   const join = useJoinInvite(); // opened from an invite link: the banner says which organisation (Phase 1.51)
+  const emails = useAccountEmails(); // Forgot password emails a link once the server says it emails (Phase 1.65)
 
   // --- Local State Management ---
   const [email, setEmail] = useState('');
@@ -80,8 +77,9 @@ const Login = () => {
   // A+ ENHANCEMENT: State for password visibility
   const [showPassword, setShowPassword] = useState(false);
 
-  const [isForgotModalOpen, setIsForgotModalOpen] = useState(false);
-  const [recoveryEmail, setRecoveryEmail] = useState('');
+  // Forgot password: open or not, and which opening, so each one starts afresh while email is on.
+  const [forgot, setForgot] = useState({ open: false, opening: 0 });
+  const openForgot = () => setForgot((now) => ({ open: true, opening: now.opening + 1 }));
 
   // FIX: Track autofill state to enable button when browser autofills
   const [isEmailAutofilled, setIsEmailAutofilled] = useState(false);
@@ -108,6 +106,20 @@ const Login = () => {
     }
     navigate(landingFor(user, next, from), { replace: true });
   }, [isAuthLoading, isLoading, isAuthenticated, user, navigate, next, from]);
+
+  // `/login?forgot=1` opens Forgot password once the server has said whether it emails (design §3.3).
+  const forgotByLink = askedByLink(location.search);
+  useEffect(() => {
+    if (forgotByLink && emails.loaded) setForgot((now) => ({ open: true, opening: now.opening + 1 }));
+  }, [forgotByLink, emails.loaded]);
+  // Closing it (Cancel, Done or the close button) takes `forgot=1` out of the address in its place, keeping the rest,
+  // so a reload doesn't open it again (design §3.3, QD).
+  const closeForgot = () => {
+    setForgot((now) => ({ ...now, open: false }));
+    if (!forgotByLink) return;
+    const address = { pathname: location.pathname, search: withoutForgot(location.search), hash: location.hash };
+    navigate(address, { replace: true, state: location.state });
+  };
 
   // --- Event Handlers ---
   const handleSubmit = async (event) => {
@@ -163,16 +175,6 @@ const Login = () => {
         // Also update state from DOM value
         setPassword(event.target.value);
       }
-    }
-  };
-
-  const handlePasswordRecovery = () => {
-    if (recoveryEmail.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(recoveryEmail)) {
-      showSnackbar('Password recovery is a future feature. Thank you for your interest!', 'info');
-      setRecoveryEmail('');
-      setIsForgotModalOpen(false);
-    } else {
-      showSnackbar('Please enter a valid email address.', 'warning');
     }
   };
 
@@ -256,7 +258,7 @@ const Login = () => {
                 <Button
                   variant="text"
                   size="small"
-                  onClick={() => setIsForgotModalOpen(true)}
+                  onClick={openForgot}
                   sx={{ textTransform: 'none', fontWeight: 'normal' }}
                 >
                   Forgot password?
@@ -278,49 +280,15 @@ const Login = () => {
         </Typography>
       </AuthFrame>
 
-      {/* "Forgot Password" Modal Dialog */}
-      <Dialog
-        open={isForgotModalOpen}
-        onClose={() => setIsForgotModalOpen(false)}
-        fullWidth
-        maxWidth="xs"
-        PaperProps={{ className: 'mst-glass mst-dialog', 'data-mode': mode }}
-        slotProps={{ backdrop: { className: `mst-dialog-backdrop is-${mode}` } }}
-      >
-        <DialogTitle
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-          }}
-        >
-          Password recovery
-          <IconButton edge="end" onClick={() => setIsForgotModalOpen(false)} aria-label="close">
-            <CloseIcon />
-          </IconButton>
-        </DialogTitle>
-        <DialogContent>
-          <Typography variant="body2" sx={{ mb: 2 }}>
-            Password recovery is not available yet. Your account has not been changed.
-          </Typography>
-          <LabeledField
-            autoFocus
-            id="recovery-email"
-            label="Email address"
-            type="email"
-            value={recoveryEmail}
-            onChange={(e) => setRecoveryEmail(e.target.value)}
-          />
-        </DialogContent>
-        <DialogActions sx={{ p: 2, pt: 0 }}>
-          <Button onClick={() => setIsForgotModalOpen(false)} variant="outlined">
-            Cancel
-          </Button>
-          <Button disabled variant="contained">
-            Not available yet
-          </Button>
-        </DialogActions>
-      </Dialog>
+      {/* Forgot password: today's dialog while email is off; one that emails a link while it's on (Phase 1.65). */}
+      <ForgotPasswordDialog
+        email={email}
+        key={emails.on ? forgot.opening : 'today'}
+        on={emails.on}
+        onClose={closeForgot}
+        onOff={emails.refresh}
+        open={forgot.open}
+      />
     </>
   );
 };

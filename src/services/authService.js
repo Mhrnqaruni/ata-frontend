@@ -1,10 +1,12 @@
-// Wraps the auth endpoints: register, login (/api/auth/token) and the current user (/api/auth/me).
+// Wraps the auth endpoints: register, login (/api/auth/token), the current user (/api/auth/me), and the sign-up code
+// and Forgot password calls with the server's `options` (Phase 1.65).
 // Area: identity
 
 // Import the single, pre-configured axios instance.
 // All requests made through this client will automatically have the correct base URL
 // and will eventually have interceptors for attaching the auth token.
 import apiClient from './api';
+import { authError, readCodeSent, readOptions } from './authErrors';
 
 /**
  * A dedicated service object that encapsulates all API calls related to user
@@ -21,11 +23,12 @@ const authService = {
    * @param {string} payload.email - The user's email address.
    * @param {string} payload.password - The user's plain-text password.
    * @param {string} payload.accountType - The selected public account type.
+   * @param {string} [payload.emailCode] - The 6-digit code from the sign-up email (Phase 1.65); left out when empty.
    * @returns {Promise<object>} A promise that resolves to the new user's public
    *                            data (id, email, fullName) on success.
    * @throws {Error} Throws an error with a user-friendly message on failure.
    */
-  register: async ({ fullName, email, password, accountType = 'teacher', acceptedTermsVersion }) => {
+  register: async ({ fullName, email, password, accountType = 'teacher', acceptedTermsVersion, emailCode }) => {
     try {
       // The payload object uses standard JavaScript camelCase.
       // A future interceptor in `apiClient` can handle conversion to snake_case if needed.
@@ -35,6 +38,7 @@ const authService = {
         password,
         accountType,
         ...(acceptedTermsVersion ? { acceptedTermsVersion } : {}),
+        ...(emailCode ? { emailCode } : {}),
       };
       // Make a POST request to the /api/auth/register endpoint.
       const response = await apiClient.post('/api/auth/register', payload);
@@ -44,12 +48,46 @@ const authService = {
       if (error.code === 'ERR_CANCELED') throw error;
       // Log the technical error for developer debugging.
       console.error('Error during registration:', error);
-      // Extract a user-friendly message from the backend's structured error
-      // response, or provide a generic fallback.
-      const errorMessage = error.response?.data?.detail || 'Registration failed. Please try again.';
-      // Re-throw the error so the calling function can catch it and update the UI. Its status goes with it: sign-up
-      // from an invite link offers 'Sign in instead' after any 400.
-      throw Object.assign(new Error(errorMessage), { status: error.response?.status });
+      // Re-throw the server's words with its status, code and extra fields (Phase 1.65, SOT-4.5): the page sorts a
+      // refusal by its code, so 'Sign in instead' follows ACCOUNT_EXISTS only, never any other 400.
+      throw authError(error, 'Registration failed. Please try again.');
+    }
+  },
+
+  /**
+   * Whether the sign-in pages may email (Phase 1.65, SOT-4.5, D21): { accountEmails }. Never throws: any failure,
+   * a 404 from an older server included, is { accountEmails: false }, so the pages stay exactly as they were.
+   */
+  options: async () => {
+    try {
+      const response = await apiClient.get('/api/auth/options');
+      return readOptions(response.data);
+    } catch {
+      return readOptions(null);
+    }
+  },
+
+  /**
+   * Asks for a sign-up code for `email` (Phase 1.65, SOT-4.2): { expiresInMinutes, resendAfterSeconds }, the same answer
+   * for every address. A refusal carries its status, code and retryAfterSeconds (TOO_MANY_CODES).
+   */
+  sendSignupCode: async (email) => {
+    try {
+      const response = await apiClient.post('/api/auth/signup-code', { email });
+      return readCodeSent(response.data);
+    } catch (error) {
+      if (error.code === 'ERR_CANCELED') throw error;
+      throw authError(error, "Couldn't send the code. Try again.");
+    }
+  },
+
+  /** Asks for a reset link for `email` (Phase 1.65, SOT-5.2): the same 202 for every address. A refusal keeps its status. */
+  forgotPassword: async (email) => {
+    try {
+      await apiClient.post('/api/auth/forgot-password', { email });
+    } catch (error) {
+      if (error.code === 'ERR_CANCELED') throw error;
+      throw authError(error, "Couldn't send the link. Try again.");
     }
   },
 
@@ -136,7 +174,10 @@ const authService = {
     await apiClient.post('/api/auth/terms/later', { version });
   },
 
-  /** Sets a new password from the one-time link we send (Phase 1.53): it works once, within 24 hours, and signs every session out. */
+  /**
+   * Sets a new password from a one-time reset link (Phase 1.53; Phase 1.65, SOT-5.3): it works once, within 1 hour for an
+   * emailed link or 24 hours for one the owner made, and signs every session out.
+   */
   resetPassword: async (token, newPassword) => {
     await apiClient.post('/api/auth/reset-password', { token, new_password: newPassword });
   },

@@ -98,10 +98,7 @@ export default function AccountSettings({ open, onClose }) {
           value={password}
           onChange={(e) => setPassword(e.target.value)}
         />
-        <p>
-          Use at least 8 characters (maximum 72 UTF-8 bytes). Changing your password signs you out. Sign in again with
-          your new password.
-        </p>
+        <p>Use at least 8 characters. Changing your password signs you out.</p>
         <Button
           data-mst="change-password"
           disabled={busy || !current || password.length < 8}

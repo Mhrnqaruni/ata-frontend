@@ -68,7 +68,7 @@ export const PASSWORD = {
   title: 'Change password',
   current: 'Current password',
   next: 'New password',
-  help: 'Use at least 8 characters (maximum 72 UTF-8 bytes). Changing your password signs you out. Sign in again with your new password.',
+  help: 'Use at least 8 characters. Changing your password signs you out.', // one line everywhere (Phase 1.65, D11)
   change: 'Change password',
   changing: 'Changing…',
   interrupted: 'Confirmation was interrupted. Sign in with your intended new password to check the outcome.',

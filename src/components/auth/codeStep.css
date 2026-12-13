@@ -1,0 +1,65 @@
+/* Sign-up's code step (Phase 1.65, design.md §3.2, §6): the code in GeistMono, the address that wraps anywhere, and */
+/* the bottom line's countdown and link buttons. auth.css can't grow, so these live beside it. */
+/* Area: identity */
+
+/* the code field: GeistMono 20/28, spaced 0.24em; the box is every field's, 46 px tall with radius 12 */
+/* 20 px on phones too: this selector beats the theme's 16 px `input` rule for phone fields, and 20 px still keeps */
+/* iPhones from zooming (design §6, QD) */
+.mst-glass .mst-code-input .MuiOutlinedInput-input {
+  padding-block: 9px;
+  font-family: var(--font-mono);
+  font-size: 20px !important;
+  line-height: 28px;
+  letter-spacing: 0.24em;
+  font-variant-numeric: tabular-nums;
+}
+
+/* the code field fits the code (trial finding 4): 6 GeistMono digits at 20 px, spaced 0.24em, are about 101 px, plus */
+/* the box's 28 px padding and some room. It sits on the card's left edge; the words under it keep the card's width. */
+.mst-glass .mst-code-input {
+  width: 160px;
+}
+
+/* "Enter the 6-digit code we sent to {email}.": the address in ink, 600, and a long one wraps anywhere */
+.mst-code-email {
+  color: var(--ink);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+/* the bottom line: Send again's countdown ticks in tabular figures; the links are buttons that read as links, with a */
+/* 44 px tall tap area and the same look and layout (trial finding 5) */
+.mst-code-wait {
+  font-variant-numeric: tabular-nums;
+}
+/* the tap area reaches 4 px up and 20 px down, so it stays 12 px clear of Create account (QD7 N1) */
+.mst-code-links .MuiLink-button {
+  vertical-align: baseline;
+  padding-block: 4px 20px;
+  margin-block: -4px -20px;
+  line-height: 20px;
+  position: relative;
+}
+.mst-code-links .MuiLink-button:disabled {
+  cursor: default;
+  opacity: 0.6;
+}
+/* keyboard focus: the ring goes round the words, not the whole tap area, and clears the "·" (QD7 N1) and the underline (N8) */
+.mst-code-links .MuiLink-button.Mui-focusVisible {
+  outline: none;
+}
+.mst-code-links .MuiLink-button.Mui-focusVisible::after {
+  content: "";
+  position: absolute;
+  inset: 2px -4px 14px;
+  pointer-events: none;
+  border: 2px solid var(--accent-ink);
+  border-radius: 4px;
+}
+.mst-code-links > span[aria-hidden="true"] {
+  margin-inline: 4px;
+}
+/* from an invitation, "Already have an account? Sign in" sits 8 px under the links' tap area (S7.4 check, N7) */
+.mst-code-links + .mst-auth-signup {
+  margin-top: 28px;
+}

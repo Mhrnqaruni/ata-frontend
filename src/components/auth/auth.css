@@ -241,17 +241,16 @@
 .mst-auth-story .gl { width: min(640px, 100%); }
 /* the tall drawing is sized to the screen's height: large on a desktop, never taller than the window */
 .mst-auth-story .gl[data-kind="t"] .gl-svg {
-  width: 100%;
   height: clamp(380px, calc(100vh - 160px), 780px);
   height: clamp(380px, calc(100dvh - 160px), 780px);
 }
-.mst-auth-story .gl-top { margin-bottom: 16px; }
+.mst-auth-story .gl-top { margin-bottom: 16px; justify-content: center; }
 /* the tall drawing's labels are a touch larger: the drawing scales down on short laptop screens */
 .gl[data-kind="t"] .gl-label { font-size: 14px; }
-/* one caption line fits the panel's width, so only one line is reserved (the still frame's two lines size themselves) */
+/* one line is reserved for the moving caption; the still caption sizes itself, and its drawing is 50 px shorter (QD7 N2) */
 .mst-auth-story .gl-caption { height: 1.4em; margin-top: 16px; text-align: center; }
 .mst-auth-story .gl[data-still="true"] .gl-caption { height: auto; }
-.mst-auth-story .gl-top { justify-content: center; }
+.mst-auth-story .gl[data-still="true"][data-kind="t"] .gl-svg { height: clamp(380px, calc(100dvh - 210px), 780px); }
 
 /* ── the liquid-glass card: blur + saturate, a rim of light, a top highlight; no displacement lens ──── */
 .mst-glass {
@@ -617,6 +616,7 @@
   .mst-auth { display: block; height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; }
   .mst-auth-side { padding: 64px 16px 40px; min-height: auto; }
   .mst-auth-story { padding: 40px 16px 48px; }
+  .mst-auth-story .gl { max-width: 440px; margin-inline: auto; } /* the drawing's labels keep their size (trial 6) */
   .mst-auth-theme { top: 16px; right: 16px; }
 }
 @media (max-width: 600px) {

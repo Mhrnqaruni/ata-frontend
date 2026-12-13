@@ -170,6 +170,7 @@ a.owner-problem-row:focus-visible { outline: 2px solid var(--mst-accent-ink); ou
 .owner-problem-reason { display: -webkit-box; overflow: hidden; font-size: 14px; line-height: 20px; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
 .owner-problem-row .owner-chip { grid-row: span 2; }
 .owner-problem-when { color: var(--mst-ink-3); font-size: 12px; line-height: 16px; }
+.owner-emails-row .owner-problem-when { grid-column: 1; } /* no chip: "since" stays under the words (Phase 1.65) */
 .owner-where-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
 .owner-where-table th, .owner-where-table td { height: 44px; padding: 0 12px; border-top: 1px solid var(--mst-edge); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .owner-where-table th:first-child, .owner-where-table td:first-child { padding-left: 24px; text-align: left; }

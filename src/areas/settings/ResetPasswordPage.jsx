@@ -7,6 +7,7 @@ import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Button, Stack } from '@mui/material';
 import AuthFrame from '../../components/auth/AuthFrame';
 import LabeledField from '../../components/auth/LabeledField';
+import useAccountEmails from '../../components/auth/useAccountEmails';
 import authService from '../../services/authService';
 import { MIN_PASSWORD, passwordProblem, resetRefusal, tokenFromHash } from './resetRules';
 import { RESET } from './termsWords';
@@ -16,8 +17,15 @@ const SIGN_IN = (
     {RESET.signIn}
   </Button>
 );
+// While email is on, a link that doesn't work offers a new one: the sign-in page with Forgot password open (SOT-5.2).
+const NEW_LINK = (
+  <Button component={RouterLink} data-mst="send-new-link" fullWidth to="/login?forgot=1" variant="contained">
+    {RESET.newLink}
+  </Button>
+);
 
 export default function ResetPasswordPage() {
+  const emails = useAccountEmails(); // while it loads or fails, today's words (Phase 1.65)
   const [token] = useState(() => tokenFromHash(window.location.hash));
   const [password, setPassword] = useState('');
   const [again, setAgain] = useState('');
@@ -60,9 +68,10 @@ export default function ResetPasswordPage() {
     );
   }
   if (state === 'invalid') {
+    const [bad, noLink] = emails.on ? [RESET.badEmailed, RESET.noLinkEmailed] : [RESET.badDescription, RESET.noLink];
     return (
-      <AuthFrame description={token ? RESET.badDescription : RESET.noLink} title={RESET.badTitle}>
-        {SIGN_IN}
+      <AuthFrame description={token ? bad : noLink} title={RESET.badTitle}>
+        {emails.on ? NEW_LINK : SIGN_IN}
       </AuthFrame>
     );
   }
