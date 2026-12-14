@@ -42,8 +42,7 @@ import LabeledField from '../components/auth/LabeledField';
 import { FORM } from '../components/auth/authWords';
 import { clearSignupDraft, isAccountExists, readSignupDraft } from '../components/auth/codeRules';
 import useSignupCode from '../components/auth/useSignupCode';
-import JoinBanner from '../areas/organizations/JoinBanner';
-import useJoinActions from '../areas/organizations/joinActions';
+import useInviteSignUp from '../areas/organizations/useInviteSignUp';
 import { JOIN } from '../areas/organizations/orgWords';
 import { JOIN_PATH } from '../areas/organizations/paths';
 import { SIGNUP_TERMS_VERSION } from '../areas/settings/terms';
@@ -77,7 +76,6 @@ const Register = () => {
   const { mode } = useThemeMode();
   // Opened from an invite link (Phase 1.51): a teacher account, then in and joined with no second click.
   const join = useJoinInvite();
-  const { join: joinOrganization } = useJoinActions();
 
   // --- Local State Management ---
   // A reload during a sign-up fills the form in again, except the password (SOT-4.2).
@@ -88,6 +86,8 @@ const Register = () => {
     accountType: 'teacher',
     ...readSignupDraft(),
   }));
+  // From the email's link, the invited address is filled in and skips the code (Phase 1.66, design §3.3).
+  const invite = useInviteSignUp({ join, details: formData, setDetails: setFormData, login });
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [errors, setErrors] = useState({});
   const [isLoading, setIsLoading] = useState(false);
@@ -131,23 +131,6 @@ const Register = () => {
     setErrors((prev) => ({ ...prev, [name]: validationError }));
   };
 
-  // From an invite link: sign in with the same details and join at once. If the sign-in fails, the sign-in page says
-  // "Sign in to join ..."; if joining fails, the person stays signed in and the invite page's card says why.
-  async function signInAndJoin() {
-    let current;
-    try {
-      current = await login(formData.email, formData.password);
-    } catch {
-      navigate(`/login?next=${JOIN_PATH}`, { replace: true });
-      return;
-    }
-    try {
-      await joinOrganization(join.token, current);
-    } catch {
-      navigate(JOIN_PATH, { replace: true });
-    }
-  }
-
   // Any other sign-up: sign in with the same details and open Home (parent mode for a parent), replacing this page so Back
   // doesn't return to the form. The sign-in has its own `try`, because the account exists by now: a failure must not
   // reach the form's red alert. If it fails (a network drop between the two calls), the sign-in page says it's ready.
@@ -177,7 +160,7 @@ const Register = () => {
   async function createWithCode(emailCode) {
     await register({ ...accountDetails(), emailCode });
     clearSignupDraft();
-    if (join.active) return signInAndJoin();
+    if (join.active) return invite.signInAndJoin();
     return signInAndGoHome();
   }
 
@@ -199,9 +182,11 @@ const Register = () => {
     setIsLoading(true);
 
     try {
+      // The invited address makes the account and joins in one call; a proof the server refuses goes on as today.
+      if (invite.skips && (await invite.createAndJoin(accountDetails()))) return;
       if (signupCode.on) return await signupCode.start();
       await register(accountDetails());
-      if (join.active) return await signInAndJoin();
+      if (join.active) return await invite.signInAndJoin();
       await signInAndGoHome();
     } catch (err) {
       if (await signupCode.answers(err)) return; // the server emails: a code and the code step, or words under Email
@@ -213,8 +198,9 @@ const Register = () => {
   };
 
   // While email is on, the button only sends the code, so it says Continue; the code step's button makes the account
-  // (trial finding 3). It's enabled until it sends: a press says what's missing (trial finding 16).
-  const buttonWords = signupCode.on ? FORM.continue : FORM.create;
+  // (trial finding 3). It's enabled until it sends: a press says what's missing (trial finding 16). For the invited
+  // address the press makes the account and joins, so it says that, and the words follow the typing (Phase 1.66).
+  const buttonWords = invite.skips ? JOIN.createAndJoin : signupCode.on ? FORM.continue : FORM.create;
 
   const accountType = ACCOUNT_TYPES.find((type) => type.value === formData.accountType) || ACCOUNT_TYPES[0];
 
@@ -232,7 +218,6 @@ const Register = () => {
   if (signupCode.step) {
     return (
       <CodeStep
-        banner={<JoinBanner kind="create" organizationName={join.organizationName} />}
         email={formData.email}
         expiresInMinutes={signupCode.step.expiresInMinutes}
         footer={join.active ? signInLine : null}
@@ -245,8 +230,10 @@ const Register = () => {
   }
 
   return (
-    <AuthFrame title="Create your account" description="A clearer workspace for teaching and feedback.">
-      <JoinBanner kind="create" organizationName={join.organizationName} />
+    <AuthFrame
+      title={join.organizationName ? JOIN.joinTitle(join.organizationName) : 'Create your account'}
+      description={join.organizationName ? JOIN.createLead : 'A clearer workspace for teaching and feedback.'}
+    >
       {serverError && (
         <Alert
           action={

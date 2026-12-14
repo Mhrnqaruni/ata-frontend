@@ -229,6 +229,10 @@ test('an invite is read as the list sends it, and never holds a token', () => {
     usedAt: 'u',
     usedByName: 'Jo Patel',
     usedByLeft: true,
+    // Phase 1.66: an invite with no email (tests/inviteEmails.test.mjs reads one with).
+    email: null,
+    emailedAt: null,
+    emailState: null,
   });
   assert.ok(!('token' in invite));
   assert.equal(r.readInvite({ id: 'i2', label: 'Ben', state: 'waiting' }).usedByName, null);

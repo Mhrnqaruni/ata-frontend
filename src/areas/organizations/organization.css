@@ -25,7 +25,7 @@
 .mst-invite-works { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
 
 /* Phones: a teacher card has the name, the role and the ⋯ menu, then the email and when they joined; an invite card has
-   who it's for, Cancel, and the state. The labels go, because the words say what they are. */
+   who it's for, the state, then its buttons. The labels go, because the words say what they are. */
 @media (max-width: 640px) {
   .mst-org-table.mst-table.mst-responsive-table tbody > tr { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
   .mst-org-table.mst-table.mst-responsive-table tbody [data-label]::before { display: none; }
@@ -43,6 +43,9 @@
   .mst-org-teachers.mst-table.mst-responsive-table thead .mst-org-facts-head { display: none; }
   .mst-org-invites.mst-table.mst-responsive-table tbody > tr > [data-label="For"] { grid-column: 1; grid-row: 1; }
   .mst-org-invites.mst-table.mst-responsive-table tbody > tr > [data-label="State"] { grid-column: 1 / -1; grid-row: 2; }
+  /* An invite's buttons take their own line under its state, their words lined up with the name, so "For" keeps the
+     row's width (Phase 1.66's design gate: Send again and Cancel invite left it 92 px at 390 px). */
+  .mst-org-invites.mst-table.mst-responsive-table tbody > tr > [data-label="Actions"] { grid-column: 1 / -1; grid-row: 3; justify-content: flex-start; margin: -6px 0 -6px -14px; }
   .mst-org-invites.mst-table.mst-responsive-table tbody > tr > [data-label="Actions"]:empty { display: none; }
 }
 
@@ -53,16 +56,33 @@
 .mst-join-head { display: grid; justify-items: start; gap: 4px; }
 .mst-join-head h1 { margin: 12px 0 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; overflow-wrap: anywhere; }
 .mst-join-head p { margin: 0; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
+/* "Sent to {email}" (Phase 1.66 design §3.2): 14/20 ink-3, 4 px under the title's line; a long address wraps, never cut */
+.mst-join-head .mst-join-sent { font-size: 14px; line-height: 20px; color: var(--mst-ink-3); overflow-wrap: anywhere; }
 .mst-join-warn { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 14px; background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), transparent); color: var(--mst-warn-ink); }
 .mst-join-warn svg { font-size: 26px; }
 .mst-join-note { display: grid; gap: 6px; margin: 0; padding: 12px 14px; list-style: none; border-radius: 14px; background: var(--mst-accent-tint); font-size: 14px; line-height: 20px; color: var(--mst-ink); }
 .mst-join-note strong { font-weight: 600; }
 .mst-join-line { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
-.mst-join-account { display: flex; align-items: center; gap: 12px; padding: 12px; border: 1px solid var(--mst-edge); border-radius: 14px; }
-.mst-join-who { display: grid; flex: 1; min-width: 0; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); }
-.mst-join-who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-ink); }
+/* The card's lines wrap evenly, never leaving one word alone (the design gate: 10 such lines at 390–1440 px) */
+.mst-join-head h1 { text-wrap: balance; }
+.mst-join-head p, .mst-join-note li, .mst-join-line { text-wrap: pretty; }
+/* The account row (Phase 1.66 design §3.2 step 4): "Signed in as {name}" wraps before it is ever cut, the email is 13/18 */
+/* ink-3 and ends in "…" only when it can't fit, and Switch account sits under the email, its words lined up with the */
+/* name and on one line, as Google's and Slack's account rows do (the design gate: on the right it left 94 px at 390). */
+.mst-join-account { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0 12px; align-items: center; padding: 12px; border: 1px solid var(--mst-edge); border-radius: 14px; }
+.mst-join-who { display: grid; min-width: 0; font-size: 13px; line-height: 18px; color: var(--mst-ink-3); }
+.mst-join-who strong { overflow-wrap: anywhere; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-ink); }
 .mst-join-who span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mst-join-account .MuiButton-root { grid-column: 2; justify-self: start; margin: 0 0 -6px -14px; white-space: nowrap; }
+/* Signed in with another address: a warning alert 12 px under the account row and 16 px above the disclosure; its icon */
+/* sits in a 32 px slot under the avatar, so its words start where the name does; the address breaks anywhere */
+.mst-join-card > .mst-join-other { margin: -4px 0 0; padding-left: 12px; }
+.mst-join-other .MuiAlert-icon { flex: none; width: 32px; justify-content: center; margin-right: 12px; }
+.mst-join-other strong { font-weight: 600; overflow-wrap: anywhere; }
 .mst-join-actions { display: grid; gap: 10px; }
+/* The auth pages' bottom line under the main button ("Already have an account? Sign in"), centred, 16 px under it */
+.mst-join-switch { margin: 6px 0 0; text-align: center; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--mst-ink-2); }
+.mst-join-switch .MuiLink-root { color: var(--mst-accent-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .mst-join-loading { display: grid; gap: 12px; }
 @media (max-width: 640px) { .mst-join-card { padding: 24px; } }
 
@@ -128,7 +148,8 @@
 .mst-org-name:hover, .mst-org-name:focus-visible { text-decoration: underline; }
 .mst-org-name:focus-visible { outline: 2px solid var(--mst-accent); outline-offset: 2px; }
 .mst-org-you { flex: none; color: var(--mst-ink-2); }
-.mst-org-email { font-size: 12px; line-height: 16px; color: var(--mst-ink-3); overflow-wrap: anywhere; }
+.mst-org-email { font-size: 12px; line-height: 16px; color: var(--mst-ink-3); overflow-wrap: anywhere; text-wrap: pretty; }
+.mst-org-email[data-email-state="failed"] { color: var(--mst-warn-ink); } /* not delivered: the one row that needs the admin */
 .mst-org-former-chip.MuiChip-root { max-width: none; border: 0; background: var(--mst-neutral); color: var(--mst-ink-2); } /* "Former member" is wider than the Role column's content box: never an ellipsis */
 .mst-org-former-chip .MuiChip-label { overflow: visible; }
 @media (min-width: 641px) {

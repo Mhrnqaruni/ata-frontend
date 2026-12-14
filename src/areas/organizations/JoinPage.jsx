@@ -3,7 +3,7 @@
 // Area: organizations
 
 import { useEffect, useRef, useState } from 'react';
-import { Alert, Button, Skeleton } from '@mui/material';
+import { Alert, Button, Link, Skeleton } from '@mui/material';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import logo from '../../assets/mst_logo_no_bg.png';
@@ -21,7 +21,8 @@ import useInvitePreview from './useInvitePreview';
 import { orgPageName } from './words';
 import './organization.css';
 
-// What Join answers that is final for this link, as opposed to a try-again.
+// What Join answers that the page shows as a card, as opposed to a try-again. PLAN_LIMIT is no free seat (Phase 1.66):
+// its card keeps the link, which works again once a seat is free.
 const FINAL_CODES = [
   'INVITE_NOT_FOUND',
   'INVITE_USED',
@@ -29,7 +30,10 @@ const FINAL_CODES = [
   'INVITE_CANCELLED',
   'ALREADY_MEMBER',
   'ALREADY_IN_ORGANIZATION',
+  'PLAN_LIMIT',
 ];
+const SIGN_UP_PATH = `/register?next=${JOIN_PATH}`;
+const SIGN_IN_PATH = `/login?next=${JOIN_PATH}`;
 
 // The teacher's own organisation, read fresh and never from a cache (SOT-5, round 3 Q33): undefined while it's read,
 // null for none. A signed-out visitor and a parent-only account have none to find, so the call is skipped.
@@ -80,12 +84,14 @@ const WarnTile = () => (
   </span>
 );
 
-function Head({ tile, title, line }) {
+// The tile, the title and its line; signed out, from the email's link, "Sent to {email}" under them (Phase 1.66).
+function Head({ tile, title, line, sentTo = '' }) {
   return (
     <div className="mst-join-head">
       {tile}
       <h1>{title}</h1>
       {line ? <p>{line}</p> : null}
+      {sentTo ? <p className="mst-join-sent">{JOIN.sentTo(sentTo)}</p> : null}
     </div>
   );
 }
@@ -107,17 +113,53 @@ const Home = () => (
 );
 
 const SignIn = ({ variant = 'outlined', label = JOIN.signIn }) => (
-  <Button component={RouterLink} fullWidth to={`/login?next=${JOIN_PATH}`} variant={variant}>
+  <Button component={RouterLink} fullWidth to={SIGN_IN_PATH} variant={variant}>
     {label}
   </Button>
 );
 
+// The auth pages' own bottom line, centred under the main button: "Already have an account? Sign in" and the like.
+const OtherWay = ({ ask, label, to }) => (
+  <p className="mst-join-switch">
+    {ask}
+    <Link component={RouterLink} to={to}>
+      {label}
+    </Link>
+  </p>
+);
+
+// Signed out (Phase 1.66 design §3.2 step 8): one main button for their case. From the email's link it follows whether
+// the invited address has an account, with the other way as a bottom line; a link with no address, or a copied one whose
+// account isn't known (F2, D11), offers both, as before.
+function SignedOutActions({ sentTo, hasAccount }) {
+  if (sentTo && hasAccount === true) {
+    return (
+      <div className="mst-join-actions">
+        <SignIn label={JOIN.signInAndJoin} variant="contained" />
+        <OtherWay ask={JOIN.askNoAccount} label={JOIN.signUp} to={SIGN_UP_PATH} />
+      </div>
+    );
+  }
+  return (
+    <div className="mst-join-actions">
+      <Button component={RouterLink} fullWidth to={SIGN_UP_PATH} variant="contained">
+        {JOIN.createAndJoin}
+      </Button>
+      {sentTo && hasAccount === false ? (
+        <OtherWay ask={JOIN.askHaveAccount} label={JOIN.signIn} to={SIGN_IN_PATH} />
+      ) : (
+        <SignIn label={JOIN.signInAndJoin} />
+      )}
+    </div>
+  );
+}
+
 export default function JoinPage() {
   const { user, isAuthenticated, isAuthLoading, logout } = useAuth();
   const navigate = useNavigate();
-  const [token] = useState(arriveWithToken); // the address's token, or the one kept for this tab
+  const [{ token, proof }] = useState(arriveWithToken); // the address's link, or the one kept for this tab
   useEffect(hideFragment, []); // and the address bar is cleaned right after
-  const preview = useInvitePreview(token);
+  const preview = useInvitePreview(token, proof);
   const teacher = isAuthenticated && hasMode(user, 'teacher');
   const own = useOwnOrganization(teacher);
   const { join, open } = useJoinActions();
@@ -126,12 +168,12 @@ export default function JoinPage() {
   const [refusal, setRefusal] = useState(null);
   const unsure = useRef(false); // a try ended with no answer from the server, so it may have gone through
 
-  const state = isAuthLoading
-    ? { kind: 'loading' }
-    : joinState({ preview, account: isAuthenticated ? { teacher } : null, organization: own, refusal });
-  const { kind, organization: current } = state;
+  const account = isAuthenticated ? { teacher, email: user?.email } : null;
+  const state = isAuthLoading ? { kind: 'loading' } : joinState({ preview, account, organization: own, refusal });
+  const { kind, organization: current, sentTo = '' } = state;
   const onlyAdmin = useOnlyAdmin(kind === 'other-org' ? current : null);
   const name = preview?.organizationName ?? '';
+  const inviter = preview?.invitedByName ?? ''; // named on every state (Phase 1.66, D8)
 
   // A final answer for a signed-in person ends the link here: the kept token goes (SOT-5, round 2 Q39).
   useEffect(() => {
@@ -184,7 +226,7 @@ export default function JoinPage() {
   }
   if (kind === 'used') {
     return isAuthenticated ? (
-      <Problem line={JOIN.usedSignedIn} title={JOIN.used}>
+      <Problem line={JOIN.askForNew(inviter)} title={JOIN.used}>
         <Home />
       </Problem>
     ) : (
@@ -195,7 +237,15 @@ export default function JoinPage() {
   }
   if (kind === 'expired' || kind === 'cancelled') {
     return (
-      <Problem line={JOIN.askForNew} title={kind === 'expired' ? JOIN.expired : JOIN.cancelled}>
+      <Problem line={JOIN.askForNew(inviter)} title={kind === 'expired' ? JOIN.expired : JOIN.cancelled}>
+        <Home />
+      </Problem>
+    );
+  }
+  if (kind === 'no-seats') {
+    // The kept link stays (it isn't final), so the same link works once a seat is free (Phase 1.66 design §3.6).
+    return (
+      <Problem line={JOIN.noSeatsLine(inviter)} title={JOIN.noSeats(name)}>
         <Home />
       </Problem>
     );
@@ -224,8 +274,10 @@ export default function JoinPage() {
     );
   }
 
-  // A link that can be used: the organisation, what the admins will see, and the way in.
-  const head = <Head line={JOIN.line} tile={<SpaceTile name={name} size={48} />} title={JOIN.title(name)} />;
+  // A link that can be used: the organisation and who invited them, what the admins will see, and the way in.
+  const tile = <SpaceTile name={name} size={48} />;
+  const signedOut = kind === 'sign-up';
+  const head = <Head line={JOIN.line(inviter)} sentTo={signedOut ? sentTo : ''} tile={tile} title={JOIN.title(name)} />;
   const disclosure = (
     <ul className="mst-join-note">
       {JOIN.disclosure.map(({ subject, rest }) => (
@@ -236,17 +288,12 @@ export default function JoinPage() {
       ))}
     </ul>
   );
-  if (kind === 'sign-up') {
+  if (signedOut) {
     return (
       <Shell>
         {head}
         {disclosure}
-        <div className="mst-join-actions">
-          <Button component={RouterLink} fullWidth to={`/register?next=${JOIN_PATH}`} variant="contained">
-            {JOIN.createAndJoin}
-          </Button>
-          <SignIn label={JOIN.signInAndJoin} />
-        </div>
+        <SignedOutActions hasAccount={state.hasAccount} sentTo={sentTo} />
       </Shell>
     );
   }
@@ -266,6 +313,14 @@ export default function JoinPage() {
           {JOIN.switchAccount}
         </Button>
       </div>
+      {sentTo ? (
+        // Signed in with another address than the invited one: Join still joins with this account (D3), so say so.
+        <Alert className="mst-join-other" data-mst="other-address" severity="warning">
+          {JOIN.otherAddress[0]}
+          <strong>{sentTo}</strong>
+          {JOIN.otherAddress[1]}
+        </Alert>
+      ) : null}
       {teacher ? null : <p className="mst-join-line">{JOIN.parentNote}</p>}
       {disclosure}
       {failed ? <Alert severity="error">{JOIN.failed}</Alert> : null}

@@ -15,8 +15,11 @@ import {
 } from '../../services/organizationService';
 import { getOrgUsage } from '../../services/plansService';
 import { sessionGeneration } from '../../services/queryCache';
+import { anySending } from './inviteRules';
 
 const key = (userId, orgId, kind) => ['teacher', sessionGeneration(), userId, 'organization', orgId, kind];
+// The email outbox sends every 5 s, so while an invitation email is "sending…" the invites are read at that pace.
+const SENDING_READ_MS = 5000;
 
 // A refusal that means the teacher's role or place has changed (a demoted admin's ADMIN_ONLY, an organisation they've
 // left or that was deleted): the spaces are read again, and the page then shows what they can see now.
@@ -39,13 +42,17 @@ export function useMembers(orgId) {
   });
 }
 
-/** The invites, for admins only: a member's call would be refused. */
+/**
+ * The invites, for admins only: a member's call would be refused. While an email is still sending (Phase 1.66) they're read
+ * again every few seconds, so its line turns to "emailed" or "not delivered" by itself.
+ */
 export function useInvites(orgId, enabled) {
   const { user } = useAuth();
   return useQuery({
     queryKey: key(user?.id, orgId, 'invites'),
     queryFn: ({ signal }) => read(() => getInvites(orgId, { signal })),
     enabled: Boolean(user?.id && orgId && enabled),
+    refetchInterval: (query) => (anySending(query.state.data) ? SENDING_READ_MS : false),
   });
 }
 

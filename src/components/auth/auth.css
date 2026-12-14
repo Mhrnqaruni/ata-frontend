@@ -299,7 +299,7 @@
 }
 
 /* ── the card's contents ────────────────────────────────────────────────────────────────────────── */
-.mst-auth-head { margin: 0 0 24px; }
+.mst-auth-head { margin: 0 0 24px; text-wrap: balance; } /* inherited: "Join {organisation}" wraps evenly (Phase 1.66, F8) */
 .mst-auth-head h1 {
   margin: 0 0 8px;
   font: 600 28px/1.14 var(--font-display);

@@ -5,6 +5,7 @@
 // S7.1 (the Designer's trial): the hint under the code says how long it works, from the API, and Create account stays
 // enabled while the code is short: a press says what's missing. S7.2: the form's button says Continue while email is on
 // (Create account while it's off), and a press says what's missing under each field and the box, then focuses the first.
+// Phase 1.66 (SOT-5.4, design §3.3): from the email's link, the invited address skips the code and joins at once.
 // Area: identity
 import test, { mock } from 'node:test';
 import assert from 'node:assert/strict';
@@ -209,7 +210,7 @@ const standIns = {
   useSnackbar: 'export const useSnackbar = () => ({ showSnackbar: () => {} });',
   useThemeMode: "export const useThemeMode = () => ({ mode: 'light', toggleThemeMode: () => {} });",
   useJoinInvite: 'export default () => globalThis.signUpPage.join;',
-  joinActions: 'export default () => ({ join: async () => {} });',
+  joinActions: 'export default () => globalThis.signUpPage.actions;',
   GradingLine: 'export default () => null;',
   api: `export default {
     get: (...args) => globalThis.signUpPage.server('get', ...args),
@@ -265,6 +266,18 @@ const refused = (status, data) =>
     response: { status, data },
   });
 const SENT = { expires_in_minutes: 10, resend_after_seconds: 60 };
+// The invitation from the email's link (Phase 1.66): its proof, matched by the server to the address it was sent to.
+const PROOF = 'Ab3_dE-fG7hIjKlMnOpQrS';
+const INVITED = {
+  active: true,
+  token: 'invite-token',
+  proof: PROOF,
+  organizationName: 'Oak Hill Academy',
+  invitedEmail: 'ada@example.org',
+  hasAccount: false,
+};
+const OAK = { id: 'o1', name: 'Oak Hill Academy', role: 'member' };
+const joined = []; // what the page asked of the join's two moves
 globalThis.signUpPage = {
   async server(method, url, body) {
     calls.push([method, url, body]);
@@ -273,6 +286,10 @@ globalThis.signUpPage = {
     if (answer === undefined) throw refused(404, { detail: 'Not Found' });
     if (answer instanceof Error) throw answer;
     return { data: answer };
+  },
+  actions: {
+    join: async (token, user) => joined.push(['join', token, user.id]),
+    open: (user, organization, message) => joined.push(['open', user.id, organization, message]),
   },
 };
 const tab = new Map();
@@ -285,23 +302,27 @@ mock.method(console, 'error', () => {}); // register logs its failures for the d
 
 const settle = () => act(() => new Promise((resolve) => setImmediate(resolve)));
 
-// Opens the page as a new visit (`reload` keeps the tab's storage), with email on or off and maybe an invitation. The
-// clock and the countdown's timer are the test's own.
-async function openPage(t, { emails = false, join = false, reload = false } = {}) {
+// Opens the page as a new visit (`reload` keeps the tab's storage), with email on or off and maybe an invitation: `join`
+// a copied link's, or `invited` the email's (true, or what differs from INVITED). The clock and the countdown's timer are
+// the test's own.
+async function openPage(t, { emails = false, join = false, invited = null, reload = false } = {}) {
   if (!reload) {
     t.mock.timers.enable({ apis: ['setInterval', 'Date'], now: 0 });
     tab.clear();
   }
   calls.length = 0;
   went.length = 0;
+  joined.length = 0;
   answers = {
     'get /api/auth/options': emails ? { account_emails: true } : undefined,
     'post /api/auth/signup-code': emails ? SENT : undefined,
     'post /api/auth/register': { id: 'new-user' },
+    'post /api/organization-invites/sign-up': { organization: OAK },
   };
   globalThis.signUpPage.join = join
     ? { active: true, token: 'invite-token', organizationName: 'Oak Hill Academy' }
     : { active: false, token: '', organizationName: '' };
+  if (invited) globalThis.signUpPage.join = { ...INVITED, ...invited };
   globalThis.signUpPage.auth = {
     register: (payload) => authService.register(payload),
     login: async (email) => ({ id: 'new-user', email, accountType: 'teacher' }),
@@ -515,9 +536,11 @@ test('locked: the field says so, and it and Create account stay disabled until a
 
 test("in the code step, the network's 429 is said at the top, and the account made meanwhile offers Sign in", async (t) => {
   const view = await openPage(t, { emails: true, join: true });
+  // From an invitation the form's own title names it, with no banner (the design gate's F8); the code step has its own.
+  assert.equal(heading(view), 'Join Oak Hill Academy');
   await fillIn(view);
   await submit(view);
-  assert.ok(byMst(view, 'join-banner')); // the invitation's banner, as on the form
+  assert.equal(byMst(view, 'join-banner'), undefined);
   // And the form's own Sign in line, under the bottom line, keeping the invitation (QA Q3-13).
   assert.deepEqual(signInLines(view), [['Already have an account? Sign in', '/login?next=/join-organisation']]);
   answers['post /api/auth/register'] = [
@@ -656,4 +679,106 @@ test('from an invitation, "Sign in instead" follows ACCOUNT_EXISTS only, never a
     [alert.props.action.props.children, alert.props.action.props.to],
     ['Sign in instead', '/login?next=/join-organisation']
   );
+});
+
+// --- Phase 1.66: sign-up from the email's link (SOT-5.4, design §3.3) ---
+
+const typeEmail = (view, value) =>
+  act(async () => field(view, 'email').props.onChange({ target: { name: 'email', value } }));
+
+test("from the email's link: the address is filled in, and Create account and join makes the account and joins with no code", async (t) => {
+  const view = await openPage(t, { emails: true, invited: true });
+  assert.deepEqual(
+    [field(view, 'email').props.value, textOf(formButton(view))],
+    ['ada@example.org', 'Create account and join']
+  );
+  await fillIn(view);
+  await submit(view);
+  assert.deepEqual(asked(), ['get /api/auth/options', 'post /api/organization-invites/sign-up']);
+  const body = calls.at(-1)[2];
+  assert.deepEqual(
+    [body.email, body.fullName, body.token, body.proof, 'emailCode' in body],
+    ['ada@example.org', 'Ada Lovelace', 'invite-token', PROOF, false]
+  );
+  // Signed in with the same details, then into the organisation, saying so (design §3.5).
+  assert.deepEqual(joined, [['open', 'new-user', OAK, "You've joined Oak Hill Academy."]]);
+  assert.equal(Boolean(field(view, 'signup-code')), false);
+});
+
+test("from the email's link, another address: Continue, then the code step; the words follow the typing", async (t) => {
+  const view = await openPage(t, { emails: true, invited: true });
+  await fillIn(view);
+  await typeEmail(view, 'ada.l@example.org');
+  assert.equal(textOf(formButton(view)), 'Continue');
+  await typeEmail(view, ' ADA@example.org');
+  assert.equal(textOf(formButton(view)), 'Create account and join');
+  await typeEmail(view, 'ada.l@example.org');
+  await submit(view);
+  assert.deepEqual(calls.at(-1), ['post', '/api/auth/signup-code', { email: 'ada.l@example.org' }]);
+  assert.equal(heading(view), 'Check your email');
+});
+
+test("the server doesn't confirm the proof (403): today's code step for that address, and Continue from then on", async (t) => {
+  const view = await openPage(t, { emails: true, invited: true });
+  answers['post /api/organization-invites/sign-up'] = refused(403, {
+    detail: 'Not proven.',
+    code: 'INVITE_NOT_PROVEN',
+  });
+  await fillIn(view);
+  await submit(view);
+  assert.deepEqual(asked().slice(1), ['post /api/organization-invites/sign-up', 'post /api/auth/signup-code']);
+  assert.deepEqual([heading(view), errors(view).length], ['Check your email', 0]);
+  await act(async () => byMst(view, 'use-different-email').props.onClick());
+  assert.equal(textOf(formButton(view)), 'Continue');
+});
+
+test('the invited address already has an account: Sign in instead, as today, and nothing joins', async (t) => {
+  const view = await openPage(t, { emails: true, invited: true });
+  answers['post /api/organization-invites/sign-up'] = refused(400, {
+    detail: 'An account with this email already exists.',
+    code: 'ACCOUNT_EXISTS',
+  });
+  await fillIn(view);
+  await submit(view);
+  const [alert] = errors(view);
+  assert.deepEqual(
+    [textOf(alert), alert.props.action.props.children, alert.props.action.props.to],
+    ['You already have an account.', 'Sign in instead', '/login?next=/join-organisation']
+  );
+  assert.deepEqual(joined, []);
+});
+
+test('refused after the account is made (no free seat), or no answer: it signs in if it can, then the invitation page', async (t) => {
+  const view = await openPage(t, { emails: true, invited: true });
+  answers['post /api/organization-invites/sign-up'] = [
+    refused(402, { detail: 'This organisation has no free seat.', code: 'PLAN_LIMIT' }),
+    new Error('Network Error'),
+  ];
+  const signedIn = [];
+  globalThis.signUpPage.auth.login = async (email) => {
+    signedIn.push(email);
+    return { id: 'new-user', email };
+  };
+  await fillIn(view);
+  await submit(view);
+  assert.deepEqual(
+    [signedIn, went.at(-1), joined],
+    [['ada@example.org'], ['/join-organisation', { replace: true }], []]
+  );
+  // No answer at all, and no account to sign in to: the invitation page all the same, signed out.
+  globalThis.signUpPage.auth.login = async () => {
+    throw new Error('Incorrect email or password');
+  };
+  went.length = 0;
+  await submit(view);
+  assert.deepEqual([went, errors(view).length], [[['/join-organisation', { replace: true }]], 0]);
+});
+
+test("the invitation's address fills only an empty field, and not one that already has an account", async (t) => {
+  const withAccount = await openPage(t, { emails: true, invited: { hasAccount: true } });
+  assert.deepEqual([field(withAccount, 'email').props.value, textOf(formButton(withAccount))], ['', 'Continue']);
+  // A sign-up kept for the tab keeps its own address.
+  tab.set('mst-signup-draft', JSON.stringify({ fullName: 'Ada', email: 'kept@example.org', accountType: 'teacher' }));
+  const kept = await openPage(t, { emails: true, invited: true, reload: true });
+  assert.equal(field(kept, 'email').props.value, 'kept@example.org');
 });

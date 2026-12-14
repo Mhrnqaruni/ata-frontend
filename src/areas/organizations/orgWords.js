@@ -58,6 +58,15 @@ export const INVITES = {
   expired: 'Expired',
   cancelled: 'Cancelled',
   cancel: 'Cancel invite',
+  // Phase 1.66 (1.65 design §3.6, §4 and §5): the line under the name, Send again and Invite again, and the snackbars.
+  sending: (email) => `${email} · sending…`,
+  emailed: (email, when) => `${email} · emailed ${when}`,
+  notDelivered: (email) => `${email} · not delivered. Check the address.`,
+  sendAgain: 'Send again',
+  inviteAgain: 'Invite again',
+  tooSoon: 'Wait a minute before sending again.',
+  notWaiting: "This invite isn't waiting any more.",
+  sendFailed: "Couldn't send the email. Try again.",
 };
 
 export const INVITE = {
@@ -84,6 +93,16 @@ export const INVITE = {
   createFailed: "Couldn't create the link. Try again.",
   enterLabel: 'Enter who the link is for.',
   lost: (label) => `The link didn't load. If an invite for ${label} is waiting, cancel it and make another.`,
+  // Phase 1.66 (1.65 design §3.6, §4 and §5): the optional email, what was sent, and its refusals.
+  email: 'Their email (optional)',
+  emailHelp: "We'll email them the link.",
+  send: 'Send invite',
+  sending: 'Sending…',
+  sentTo: (email) => `Sent to ${email}.`,
+  sentAgain: (email) => `Sent again to ${email}. The earlier link no longer works.`,
+  badEmail: 'Please enter a valid email address.',
+  notSupported: "We can't send email to this address. Use another one, or leave it empty to create a link.",
+  tooMany: (wait) => `Too many invitation emails. Try again in ${wait}.`,
 };
 
 export const RENAME = {
@@ -212,10 +231,18 @@ export function codeWords(code, org = '', fallback = REFUSALS.TRY_AGAIN) {
   return typeof words === 'function' ? words(org) : (words ?? fallback);
 }
 
-// The invite page and the banners on sign-in and sign-up (design §3.6 and §5).
+// The invite page and the banners on sign-in and sign-up (design §3.6 and §5; Phase 1.66 design §3 and §5). {inviter} is
+// the inviter's name, never their email, and every line has its words for no name.
 export const JOIN = {
   title: (org) => `Join ${org}`,
-  line: 'An admin invited you.',
+  line: (inviter) => (inviter ? `${inviter} invited you.` : 'An admin invited you.'),
+  sentTo: (email) => `Sent to ${email}`,
+  // Signed in with another address than the invited one: the words before and after the address, which is bold.
+  otherAddress: ['This invitation was sent to ', '. To join with that address instead, switch account.'],
+  // Signed out, from the email's link: the auth pages' own bottom lines under the one main button.
+  askHaveAccount: 'Already have an account? ',
+  askNoAccount: "Don't have an account? ",
+  signUp: 'Sign up',
   // The three things the member page's Your privacy says, as the invite page tells them before joining.
   disclosure: [
     PRIVACY.admins,
@@ -229,20 +256,24 @@ export const JOIN = {
   parentNote: 'Joining also turns on teacher mode for this account.',
   join: (org) => `Join ${org}`,
   joining: 'Joining…',
-  welcome: (org) => `Welcome to ${org}`,
+  welcome: (org) => `You've joined ${org}.`,
   failed: "Couldn't join. Try again.",
   goHome: 'Go to MySmartTeach',
   signIn: 'Sign in',
-  createBanner: (org) => `Create your account to join ${org}.`,
-  signInBanner: (org) => `Sign in to join ${org}.`,
+  // Sign-up's and sign-in's own title and line when opened from an invitation (Phase 1.66, the design gate's F8)
+  joinTitle: (org) => `Join ${org}`,
+  createLead: 'Create your account to get started.',
+  signInLead: 'Sign in to continue.',
   haveAccount: 'You already have an account.',
   signInInstead: 'Sign in instead',
   used: 'This invite link has already been used',
-  usedSignedIn: 'Ask for a new one.',
   usedSignedOut: 'If it was you, sign in.',
   expired: 'This invite link has expired',
   cancelled: 'This invite link was cancelled',
-  askForNew: 'Ask for a new one.',
+  // Expired, cancelled, and used while signed in.
+  askForNew: (inviter) => (inviter ? `Ask ${inviter} for a new one.` : 'Ask for a new one.'),
+  noSeats: (org) => `${org} has no seats left`,
+  noSeatsLine: (inviter) => `Ask ${inviter || 'an admin'} to free a seat, then open this link again.`,
   notFound: "This invite link doesn't work",
   notFoundLine: 'Check the link, or ask for a new one.',
   alreadyIn: (org) => `You're already in ${org}`,

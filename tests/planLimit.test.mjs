@@ -69,6 +69,15 @@ test("a failed call that is a 402 PLAN_LIMIT is marked, says the server's words 
   assert.equal(r.currentLimit(), null);
 });
 
+test('a quiet call (mstQuietLimit, a join with no free seat) is marked as the refusal, but the dialog stays shut', () => {
+  r.closeLimit();
+  const error = failed(402, body({ reason: 'seats' }), { mstQuietLimit: true });
+  assert.equal(r.markPlanLimit(error), true);
+  assert.equal(r.isPlanLimit(error), true);
+  assert.equal(error.planLimit.reason, 'seats');
+  assert.equal(r.currentLimit(), null);
+});
+
 test('no other failure is marked or opens the dialog', () => {
   r.closeLimit();
   for (const error of [

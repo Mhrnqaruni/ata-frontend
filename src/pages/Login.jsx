@@ -2,7 +2,7 @@
 // Area: identity
 
 // --- Core React & Router Imports ---
-import React, { useState, useEffect } from 'react';
+import React, { useCallback, useState, useEffect, useRef } from 'react';
 import { useNavigate, useLocation, Link as RouterLink } from 'react-router-dom';
 
 // --- MUI Component Imports ---
@@ -30,9 +30,11 @@ import VisibilityOff from '@mui/icons-material/VisibilityOffOutlined';
 import { useAuth } from '../hooks/useAuth';
 import { useSnackbar } from '../hooks/useSnackbar';
 import { WIZARD_PATH, returnPath } from '../areas/assessments/wizardDraft';
-import JoinBanner from '../areas/organizations/JoinBanner';
+import { signInAddress } from '../areas/organizations/joinRules';
+import { JOIN } from '../areas/organizations/orgWords';
 import { JOIN_PATH } from '../areas/organizations/paths';
 import useJoinInvite from '../areas/organizations/useJoinInvite';
+import useInvitedEmail from '../areas/organizations/useInvitedEmail';
 import lightLogo from '../assets/mst_logo_no_bg.png';
 import darkLogo from '../assets/mst_logo_dark_no_bg.png';
 import AuthFrame from '../components/auth/AuthFrame';
@@ -64,7 +66,7 @@ const Login = () => {
   const location = useLocation();
   const { login, isAuthenticated, isAuthLoading, user } = useAuth();
   const { showSnackbar } = useSnackbar();
-  const join = useJoinInvite(); // opened from an invite link: the banner says which organisation (Phase 1.51)
+  const join = useJoinInvite(); // opened from an invite link: the title names the organisation (Phase 1.66, F8)
   const emails = useAccountEmails(); // Forgot password emails a link once the server says it emails (Phase 1.65)
 
   // --- Local State Management ---
@@ -99,6 +101,15 @@ const Login = () => {
       setRememberMe(true);
     }
   }, []);
+
+  // From an invitation, its address is filled in when the field is empty, unless the server said it has no account,
+  // and the cursor waits in Password (Phase 1.66, design §3.4; F2 and D11: a copied link names its address too).
+  const passwordRef = useRef(null);
+  const fillInvited = useCallback((address) => {
+    setEmail(address);
+    passwordRef.current?.focus();
+  }, []);
+  useInvitedEmail(signInAddress(join), email, fillInvited);
 
   useEffect(() => {
     if (isAuthLoading || isLoading || !isAuthenticated) {
@@ -183,8 +194,10 @@ const Login = () => {
 
   return (
     <>
-      <AuthFrame title="Sign in" description="Your classes, assessments and feedback, together.">
-        <JoinBanner kind="sign-in" organizationName={join.organizationName} />
+      <AuthFrame
+        title={join.organizationName ? JOIN.joinTitle(join.organizationName) : 'Sign in'}
+        description={join.organizationName ? JOIN.signInLead : 'Your classes, assessments and feedback, together.'}
+      >
         {expiredOnWizard && (
           <Alert severity="info" sx={{ width: '100%', mb: 2 }}>
             Your sign-in ran out. Sign in again to carry on where you left off.
@@ -221,6 +234,7 @@ const Login = () => {
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               onAnimationStart={handleAutofill('password')}
+              inputRef={passwordRef}
               disabled={isLoading}
               error={Boolean(error) && !password.trim()}
               // A+ ENHANCEMENT: Dynamic type and visibility toggle icon
