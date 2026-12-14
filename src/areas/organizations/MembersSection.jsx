@@ -94,7 +94,12 @@ export default function MembersSection() {
           <h2 className="mst-card-title">{INVITES.title}</h2>
           <QueryNotice label="the invites" query={invites} />
           {invites.data ? (
-            <InvitesTable holdsSeats={Boolean(me)} invites={invites.data} organization={organization} />
+            <InvitesTable
+              holdsSeats={Boolean(me)}
+              invites={invites.data}
+              organization={organization}
+              seats={counts ? { used: counts.used, total: counts.total } : null}
+            />
           ) : invites.isPending ? (
             <OrgLoading />
           ) : null}

@@ -193,9 +193,16 @@ export const removeMember = (orgId, userId) => api.delete(memberPath(orgId, user
 /** The teacher leaves; the last admin can't (LAST_ADMIN). */
 export const leaveOrganization = (orgId) => api.post(`${orgPath(orgId)}/leave`);
 
-// ── Invite links (SOT-5) ─────────────────────────────────────────────────────────────────────────
+// ── Invite links (SOT-5) and their emails (Phase 1.66, SOT-3) ────────────────────────────────────
 
-/** An invite as the list shows it, with a state of waiting, used, expired or cancelled. It never holds the token. */
+// An invitation email's state: 'waiting' (sending…), 'sent' or 'failed' (not delivered). The server gives one only for a
+// waiting invite with an email while account emails are on; any other answer is none.
+const EMAIL_STATES = ['waiting', 'sent', 'failed'];
+
+/**
+ * An invite as the list shows it, with a state of waiting, used, expired or cancelled, and (Phase 1.66) the address it was
+ * emailed to, when it was last emailed and how that email went; null for each when there's none. It never holds the token.
+ */
 export const readInvite = (row) => ({
   id: row.id,
   label: String(row.label ?? ''),
@@ -205,7 +212,13 @@ export const readInvite = (row) => ({
   usedAt: row.used_at ?? null,
   usedByName: row.used_by_name ?? null,
   usedByLeft: Boolean(row.used_by_left),
+  email: row.email ? String(row.email) : null,
+  emailedAt: row.emailed_at ?? null,
+  emailState: EMAIL_STATES.includes(row.email_state) ? row.email_state : null,
 });
+
+// A link just made or sent again: the invite, the bare token (Copy link's) and whether an email was queued.
+const readMade = (data) => ({ invite: readInvite(data), token: data.token, emailed: data.emailed === true });
 
 /** The organisation's invites, waiting ones first and then the newest (admins only). */
 export async function getInvites(orgId, { signal } = {}) {
@@ -213,33 +226,56 @@ export async function getInvites(orgId, { signal } = {}) {
   return (Array.isArray(data) ? data : []).map(readInvite);
 }
 
-/** Makes a link for one person. The token comes back this once, and goes to the dialog only, never to a cache. */
-export async function createInvite(orgId, label) {
-  const { data } = await api.post(`${orgPath(orgId)}/invites`, { label });
-  return { invite: readInvite(data), token: data.token };
+/**
+ * Makes a link for one person, and emails it to `email` when that isn't blank (Phase 1.66; a blank one isn't sent). The
+ * token comes back this once, and goes to the dialog only, never to a cache. `emailed` is false while emails are off.
+ */
+export async function createInvite(orgId, label, email = '') {
+  const address = String(email ?? '').trim();
+  const { data } = await api.post(`${orgPath(orgId)}/invites`, address ? { label, email: address } : { label });
+  return readMade(data);
 }
 
 export const cancelInvite = (orgId, inviteId) =>
   api.post(`${orgPath(orgId)}/invites/${encodeURIComponent(inviteId)}/cancel`);
 
+/**
+ * Emails a waiting invite again (Phase 1.66, SOT-3): a new link for 7 days, and the earlier one stops working at once.
+ * Answers as createInvite does, with the new token.
+ */
+export async function sendInviteAgain(orgId, inviteId) {
+  const { data } = await api.post(`${orgPath(orgId)}/invites/${encodeURIComponent(inviteId)}/send-again`);
+  return readMade(data);
+}
+
 // ── Joining through a link (SOT-5) ───────────────────────────────────────────────────────────────
 
-/** What the public preview says about a link: the organisation, its state, and the expiry while it's waiting. */
+/**
+ * What the public preview says about a link: the organisation, its state, and the expiry while it's waiting. Since
+ * Phase 1.66 (SOT-4.1) also who invited them, on every state ('' for no name), and whether the organisation's seats are
+ * full; from the email's link with its proof, the address it was sent to ('' otherwise) and whether that address has an
+ * account (null when not said).
+ */
 export const readPreview = (data) => ({
   organizationId: data?.organization_id ?? null,
   organizationName: String(data?.organization_name ?? ''),
   state: data?.state ?? '',
   expiresAt: data?.expires_at ?? null,
+  invitedByName: typeof data?.invited_by_name === 'string' ? data.invited_by_name : '',
+  invitedEmail: typeof data?.invited_email === 'string' ? data.invited_email : '',
+  hasAccount: typeof data?.has_account === 'boolean' ? data.has_account : null,
+  seatsFull: data?.seats_full === true,
 });
 
 /**
  * The link's preview, with no sign-in. A link that's unknown or broken is { notFound: true } (the same answer for
  * both), and one that couldn't be asked about is { notFound: true, unreachable: true }, which the page doesn't treat
- * as final. The token goes in the body only.
+ * as final. The token, and the email's inbox proof when there is one, go in the body only.
  */
-export async function previewInvite(token, { signal } = {}) {
+export async function previewInvite(token, proof = '', { signal } = {}) {
   try {
-    const { data } = await api.post('/api/organization-invites/preview', { token }, { signal });
+    const body = proof ? { token, proof } : { token };
+    const { data } = await api.post('/api/organization-invites/preview', body, { signal });
     return readPreview(data);
   } catch (error) {
     if (error?.response?.status === 404) return { notFound: true };
@@ -248,8 +284,23 @@ export async function previewInvite(token, { signal } = {}) {
   }
 }
 
-/** Joins with the link (any signed-in adult): the organisation, as { id, name, role }. */
+/**
+ * Joins with the link (any signed-in adult): the organisation, as { id, name, role }. A 402 here is no free seat, which
+ * the invite page shows as its own card, so the plan dialog stays shut for it (`mstQuietLimit`, Phase 1.66).
+ */
 export async function acceptInvite(token) {
-  const { data } = await api.post('/api/organization-invites/accept', { token });
+  const { data } = await api.post('/api/organization-invites/accept', { token }, { mstQuietLimit: true });
+  return readOrganization(data?.organization);
+}
+
+/**
+ * Sign-up from the invitation's email (Phase 1.66, SOT-5.3), with no sign-in and no code: `details` is register's body
+ * ({ fullName, email, password, acceptedTermsVersion }), with the link's token and the email's proof. The account is made
+ * for the invited address and joins at once; the answer is the organisation, as accept's. A 402 here is no free seat,
+ * which the invite page shows as its card, so it's quiet too.
+ */
+export async function signUpFromInvite(details, token, proof) {
+  const body = { ...details, token, proof };
+  const { data } = await api.post('/api/organization-invites/sign-up', body, { mstQuietLimit: true });
   return readOrganization(data?.organization);
 }

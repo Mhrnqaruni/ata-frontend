@@ -59,8 +59,9 @@ export function closeLimit() {
 
 /**
  * api.js calls this for every failed call: a 402 PLAN_LIMIT is marked (`isPlanLimit`, `planLimit`, status 402), its
- * message becomes the server's words, and the dialog opens. A call can say which flow it is with `mstPlanFlow`. Returns
- * whether it was one.
+ * message becomes the server's words, and the dialog opens. A call can say which flow it is with `mstPlanFlow`, and that
+ * it shows the refusal its own way with `mstQuietLimit` (Phase 1.66: joining an organisation with no free seat, whose
+ * joiner can't ask its admins from the dialog), so the dialog stays shut for it. Returns whether it was one.
  */
 export function markPlanLimit(error) {
   if (error?.response?.status !== 402) return false;
@@ -68,7 +69,7 @@ export function markPlanLimit(error) {
   if (!limit) return false;
   Object.assign(error, { isPlanLimit: true, planLimit: limit, status: 402 });
   if (limit.detail) error.message = limit.detail;
-  openLimit(limit);
+  if (!error.config?.mstQuietLimit) openLimit(limit);
   return true;
 }
 

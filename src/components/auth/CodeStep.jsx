@@ -42,7 +42,7 @@ function SentTo({ email }) {
  * - `email`: where the code went; `resendAfterSeconds`: where the Send again countdown starts;
  * - `expiresInMinutes`: how long the code works, from the API's `expires_in_minutes` (D1's 10 when unsaid), said
  *   under the field until there's an error or a new code (trial finding 1);
- * - `banner`: the invitation's banner, as on the form; `signInTo`: Sign in's address, keeping the invitation;
+ * - `signInTo`: Sign in's address, keeping the invitation;
  * - `footer`: under the bottom line, from an invitation only: the form's "Already have an account? Sign in" (Q3-13);
  * - `onCreate(code)`: makes the account and signs in, throwing the refusal; `onBack()`: Use a different email.
  */
@@ -50,7 +50,6 @@ export default function CodeStep({
   email,
   resendAfterSeconds,
   expiresInMinutes = 10,
-  banner,
   signInTo,
   footer,
   onCreate,
@@ -131,7 +130,6 @@ export default function CodeStep({
 
   return (
     <AuthFrame description={<SentTo email={email} />} title={CODE.title}>
-      {banner}
       {topProblem ? (
         <Alert action={topProblem.signIn ? signIn : undefined} severity="error" sx={{ width: '100%', mb: 2 }}>
           {topProblem.words}
