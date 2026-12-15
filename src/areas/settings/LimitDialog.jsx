@@ -7,9 +7,15 @@ import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import MailOutlineRounded from '@mui/icons-material/MailOutlineRounded';
 import RemoveCircleOutlineRounded from '@mui/icons-material/RemoveCircleOutlineRounded';
 import TrendingUpRounded from '@mui/icons-material/TrendingUpRounded';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import './limit.css';
 
-const ICONS = { fewer: RemoveCircleOutlineRounded, contact: MailOutlineRounded, upgrade: TrendingUpRounded };
+const ICONS = {
+  fewer: RemoveCircleOutlineRounded,
+  contact: MailOutlineRounded,
+  upgrade: TrendingUpRounded,
+  plans: WorkspacePremiumOutlined,
+};
 
 function ActionRow({ row, onClick, href }) {
   const Icon = ICONS[row.id];
@@ -37,9 +43,10 @@ function ActionRow({ row, onClick, href }) {
 
 /**
  * `view` is limitCopy's; `contact` the support link; `onFewer` takes the teacher back to remove papers (or prepares fewer
- * students); `onUpgrade` opens the plan page; `onClose` closes.
+ * students); `onUpgrade` opens the plan page; `onPlans` the plans page (Phase 1.67); `onClose` closes.
  */
-export default function LimitDialog({ view, contact, onFewer, onUpgrade = () => {}, onClose }) {
+export default function LimitDialog({ view, contact, onFewer, onUpgrade = () => {}, onPlans = () => {}, onClose }) {
+  const press = { fewer: onFewer, upgrade: onUpgrade, plans: onPlans };
   return (
     <Dialog
       aria-labelledby="limit-title"
@@ -64,7 +71,7 @@ export default function LimitDialog({ view, contact, onFewer, onUpgrade = () => 
               <ActionRow
                 href={row.id === 'contact' ? contact : undefined}
                 key={row.id}
-                onClick={row.id === 'fewer' ? onFewer : row.id === 'upgrade' ? onUpgrade : onClose}
+                onClick={press[row.id] ?? onClose}
                 row={row}
               />
             ))}

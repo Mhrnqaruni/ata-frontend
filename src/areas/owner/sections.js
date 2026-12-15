@@ -14,6 +14,7 @@ import PersonSearchOutlined from '@mui/icons-material/PersonSearchOutlined';
 import SpeedOutlined from '@mui/icons-material/SpeedOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import ManageHistoryOutlined from '@mui/icons-material/ManageHistoryOutlined';
+import ConfirmationNumberOutlined from '@mui/icons-material/ConfirmationNumberOutlined';
 
 export const OWNER_SECTIONS = [
   {
@@ -42,6 +43,8 @@ export const OWNER_SECTIONS = [
     items: [
       // Plan settings is the button in Plans' header, so the Plans item stays current there.
       { text: 'Plans', icon: WorkspacePremiumOutlined, path: '/owner/plans', also: ['/owner/plan-settings'] },
+      // Phase 1.67 (design.md §3.6): the vouchers, with the ticket icon the teacher's "Use a voucher" has.
+      { text: 'Vouchers', icon: ConfirmationNumberOutlined, path: '/owner/vouchers' },
       { text: 'Business', icon: QueryStatsOutlined, path: '/owner/business' },
       { text: 'Sign-ups to check', icon: PersonSearchOutlined, path: '/owner/signups' },
       { text: 'Low on credits', icon: SpeedOutlined, path: '/owner/over-fair-use' }, // the old address, so links work

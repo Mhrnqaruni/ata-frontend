@@ -126,6 +126,7 @@ export function settingsToForm(settings) {
     trialPersonal: text(s.trial_days_personal),
     trialOrg: text(s.trial_days_org),
     trialSeats: text(s.org_trial_seats),
+    trialAuto: s.trial_auto !== false, // Automatic trials (Phase 1.67): on unless the server says it's off
     ceilings: Object.fromEntries(UNITS.map(({ key }) => [key, text(dayOf(s.trial_ceilings?.[key]))])),
     // each amount at the value in force, never blank for the first class set (D16)
     amounts: Object.fromEntries(Object.entries(amountsInForce(s)).map(([key, value]) => [key, commaText(value)])),
@@ -291,6 +292,7 @@ export function settingsAsked(form, settings) {
   else if (form.launch !== before.launch) body.plans_launch_at = fromLondonField(form.launch);
   if (form.cutoff !== before.cutoff) body.early_access_cutoff = fromLondonField(form.cutoff);
   if (form.end !== before.end) body.early_access_end = form.end;
+  if (form.trialAuto !== before.trialAuto) body.trial_auto = form.trialAuto;
   if (form.support.trim() !== before.support.trim()) body.support_contact = supportValue(form.support).value || null;
   if (form.trialPersonal !== before.trialPersonal) body.trial_days_personal = whole(form.trialPersonal);
   if (form.trialOrg !== before.trialOrg) body.trial_days_org = whole(form.trialOrg);
@@ -319,3 +321,30 @@ export const settingsToBody = (form, settings, reason) => ({ reason, ...settings
 
 // Whether anything would be sent: Save stays off until it would.
 export const settingsChanged = (form, settings) => Object.keys(settingsAsked(form, settings)).length > 0;
+
+// Automatic trials (Phase 1.67, design §3.11, SOT-8): the switch's state as the form has it. "Off since 14 Dec 2026"
+// while the saved switch is off and the server knows since when. A switch flipped but not yet saved says "On when you
+// save" or "Off when you save", since it waits for the page's Save (T5).
+export function trialAutoState(form, settings) {
+  const saved = settings?.trial_auto !== false;
+  if (form.trialAuto !== saved) return form.trialAuto ? 'On when you save' : 'Off when you save';
+  if (form.trialAuto) return 'On';
+  const since = settings?.trial_auto === false ? settings.trial_auto_off_since : null;
+  return since && !Number.isNaN(new Date(since).getTime()) ? `Off since ${sinceFormat.format(new Date(since))}` : 'Off';
+}
+
+// A trial length as the form shows it while the field is a valid number, else the saved one: the hint shows no typo.
+const trialDays = (typed, saved) =>
+  wholeProblem(typed, { max: 365, blank: false }) ? Number(saved) || 0 : whole(typed);
+const aTrial = (days) => (days ? `a ${days}-day` : 'no');
+
+// The switch's hint (design §3.11), with the two trial lengths: what each position does, whichever is set (U10).
+export function trialAutoHint(form, settings) {
+  const teacher = aTrial(trialDays(form.trialPersonal, settings?.trial_days_personal));
+  const org = aTrial(trialDays(form.trialOrg, settings?.trial_days_org));
+  return (
+    `On: new teachers get ${teacher} Teacher Pro trial, and new organisations ${org} trial. Off: new teachers ` +
+    'start on Teacher Free, and a new organisation is paused until its admin uses a voucher. Either way, trials ' +
+    'already running carry on.'
+  );
+}

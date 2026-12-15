@@ -10,6 +10,7 @@ import SpaceBadge from '../../areas/organizations/SpaceBadge';
 import { useSpace } from '../../areas/organizations/SpaceProvider';
 import { SET } from '../../areas/settings/words';
 import { SETTINGS_PATH } from '../../areas/settings/sections';
+import { PLANS } from '../../areas/settings/plans/plansWords';
 import { usePlanLine } from '../../areas/settings/usePlanLine';
 import React, { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
@@ -30,6 +31,7 @@ import LightModeOutlined from '@mui/icons-material/LightModeOutlined';
 import DarkModeOutlined from '@mui/icons-material/DarkModeOutlined';
 import LogoutRounded from '@mui/icons-material/LogoutRounded';
 import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
+import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import { useAuth } from '../../hooks/useAuth';
 import { useThemeMode } from '../../hooks/useThemeMode';
 import ModeSwitch from './ModeSwitch';
@@ -199,6 +201,21 @@ export default function AccountMenu({ compact = false, renderButton }) {
           );
         })}
         <Divider />
+        {/* Plans, just above Settings, in the teacher app (Phase 1.67, design §3.5): the menu already names the plan. */}
+        {!parentSpace && (
+          <MenuItem
+            data-mst="plans"
+            onClick={() => {
+              setAnchor(null);
+              navigate('/plans');
+            }}
+          >
+            <ListItemIcon>
+              <WorkspacePremiumOutlined fontSize="small" />
+            </ListItemIcon>
+            {PLANS.title}
+          </MenuItem>
+        )}
         <MenuItem
           data-mst="settings"
           onClick={() => {

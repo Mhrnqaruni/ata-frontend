@@ -48,6 +48,7 @@ import { JOIN_PATH } from '../areas/organizations/paths';
 import { SIGNUP_TERMS_VERSION } from '../areas/settings/terms';
 import useJoinInvite from '../areas/organizations/useJoinInvite';
 import { landingAfterSignIn } from '../services/signInReturn';
+import { voucherLead } from '../areas/settings/plans/voucherLink';
 
 // Said on the sign-in page when signing in straight after sign-up didn't work (Phase 1.59, #395).
 const ACCOUNT_READY = 'Your account is ready. Sign in to continue.';
@@ -232,7 +233,9 @@ const Register = () => {
   return (
     <AuthFrame
       title={join.organizationName ? JOIN.joinTitle(join.organizationName) : 'Create your account'}
-      description={join.organizationName ? JOIN.createLead : 'A clearer workspace for teaching and feedback.'}
+      description={
+        join.organizationName ? JOIN.createLead : voucherLead() || 'A clearer workspace for teaching and feedback.' // a voucher email's link (Phase 1.67)
+      }
     >
       {serverError && (
         <Alert

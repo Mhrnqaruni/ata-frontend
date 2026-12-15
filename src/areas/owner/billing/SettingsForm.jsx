@@ -2,14 +2,23 @@
 // version, in cards by use (§3.19, A12): Credits first, Launch (LaunchFields) and Terms at the foot.
 // Area: owner
 
-import { Alert, OutlinedInput, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
+import { Alert, OutlinedInput, Switch, Table, TableBody, TableCell, TableHead, TableRow } from '@mui/material';
 import LabeledField from '../../../components/auth/LabeledField';
 import Fold from '../components/Fold';
 import CreditAmountsFields, { CreditRow } from './CreditAmountsFields';
 import FormSection from './FormSection';
 import { UNITS } from './billingWords';
 import { EarlyAccessCard, LaunchCard } from './LaunchFields';
-import { CREDIT_WORDS, creditRows, creditsOn, otherSettings, sinceWords, wholeOf } from './settingsRules';
+import {
+  CREDIT_WORDS,
+  creditRows,
+  creditsOn,
+  otherSettings,
+  sinceWords,
+  trialAutoHint,
+  trialAutoState,
+  wholeOf,
+} from './settingsRules';
 
 const NUMERIC = { inputMode: 'numeric' };
 
@@ -71,8 +80,30 @@ function TermsCard({ settings }) {
   );
 }
 
-// Trials, one row of three (design §3.1): the two lengths and the seats a new organization's trial starts with.
-function TrialsCard({ form, errors, patch }) {
+// Automatic trials (Phase 1.67, design §3.11, SOT-8): while it's off, new sign-ups get no trial and trials already
+// running carry on. Its state is in words as well, and it saves with the page's Save bar.
+function TrialSwitch({ settings, form, patch }) {
+  return (
+    <div className="owner-switches">
+      <label className="owner-switch-row" data-mst="owner-trial-auto">
+        <span>Automatic trials</span>
+        <span className="owner-switch-state">{trialAutoState(form, settings)}</span>
+        <Switch
+          checked={form.trialAuto}
+          inputProps={{ 'aria-label': 'Automatic trials', 'aria-describedby': 'trial-auto-hint' }}
+          onChange={(event) => patch({ trialAuto: event.target.checked })}
+        />
+      </label>
+      <p className="owner-form-hint" id="trial-auto-hint">
+        {trialAutoHint(form, settings)}
+      </p>
+    </div>
+  );
+}
+
+// Trials, one row of three (design §3.1): the two lengths and the seats a new organization's trial starts with. Then
+// the Automatic trials switch, under them (design §3.11).
+function TrialsCard({ settings, form, errors, patch }) {
   return (
     <FormSection id="trials" title="Trials">
       <div className="owner-form-row">
@@ -87,10 +118,10 @@ function TrialsCard({ form, errors, patch }) {
         />
         <LabeledField
           error={Boolean(errors.trialOrg)}
-          helperText={errors.trialOrg || 'Days a new organization has full use. 0 means none.'}
+          helperText={errors.trialOrg || 'Days a new organisation has full use. 0 means none.'}
           id="trial-org"
           inputProps={NUMERIC}
-          label="Organization trial (days)"
+          label="Organisation trial (days)"
           onChange={(event) => patch({ trialOrg: event.target.value })}
           value={form.trialOrg}
         />
@@ -98,15 +129,16 @@ function TrialsCard({ form, errors, patch }) {
           error={Boolean(errors.trialSeats)}
           helperText={
             errors.trialSeats ||
-            "The seats a new organization's trial starts with. Organizations already in a trial keep theirs."
+            "The seats a new organisation's trial starts with. Organisations already in a trial keep theirs."
           }
           id="trial-seats"
           inputProps={NUMERIC}
-          label="Organization trial seats"
+          label="Organisation trial seats"
           onChange={(event) => patch({ trialSeats: event.target.value })}
           value={form.trialSeats}
         />
       </div>
+      <TrialSwitch form={form} patch={patch} settings={settings} />
     </FormSection>
   );
 }
@@ -193,7 +225,7 @@ export default function SettingsForm({ settings, form, errors, onChange }) {
   return (
     <>
       <CreditsCard cell={cell} errors={errors} form={form} patch={patch} settings={settings} />
-      <TrialsCard errors={errors} form={form} patch={patch} />
+      <TrialsCard errors={errors} form={form} patch={patch} settings={settings} />
       <FormSection id="signups" title="Sign-up checks">
         <div className="owner-form-row" data-cols="2">
           <LabeledField

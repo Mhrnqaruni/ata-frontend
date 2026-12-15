@@ -43,10 +43,12 @@ const PERSONAL = { kind: 'personal', plans: PLANS, members: [] };
 const ORG = { kind: 'organization', plans: PLANS, members: MEMBERS };
 
 test('a teacher and an organisation each get the actions that fit them', () => {
+  // A teacher's trial ends with End access, which ends early access too (Phase 1.67, design §3.10).
   assert.deepEqual(keys(actionsFor('personal')), [
     'extend_trial',
     'restart_trial',
-    'end_trial',
+    'end_access',
+    'restore_access',
     'give_plan',
     'set_limit',
     'grant',
@@ -383,8 +385,10 @@ test('the actions go by use: the everyday ones in a row, the rare and risky ones
   };
   assert.deepEqual(rows('personal', { status: 'trial', derived: true, payment_source: 'none' }), {
     main: ['grant', 'set_limit', 'extend_trial', 'give_plan'],
-    more: ['restart_trial', 'end_trial', 'reset_link'],
+    more: ['restart_trial', 'end_access', 'reset_link'],
   });
+  const restorable = { status: 'free', derived: true, payment_source: 'none', restore_early_access: true };
+  assert.deepEqual(rows('personal', restorable).more, ['restart_trial', 'restore_access', 'reset_link']);
   assert.deepEqual(rows('organization'), {
     main: ['grant', 'set_limit', 'extend_trial', 'set_seats', 'give_plan'],
     more: ['restart_trial', 'end_trial', 'end_plan'],
@@ -402,7 +406,8 @@ const fitting = (kind, plan) => keys(actionsFor(kind, plan));
 const PERSONAL_ALL = [
   'extend_trial',
   'restart_trial',
-  'end_trial',
+  'end_access',
+  'restore_access',
   'give_plan',
   'set_limit',
   'grant',
@@ -415,21 +420,32 @@ test("only the actions the server would take are offered, by the plan's state", 
   assert.deepEqual(fitting('personal', trial), [
     'extend_trial',
     'restart_trial',
-    'end_trial',
+    'end_access',
     'give_plan',
     'set_limit',
     'grant',
     'reset_link',
   ]);
-  // a derived early access: nothing to extend, end or cancel
+  // a derived early access: nothing to extend or cancel, but End access ends it (SOT-6.1)
   const early = { status: 'early_access', derived: true, payment_source: 'none' };
-  assert.deepEqual(fitting('personal', early), ['restart_trial', 'give_plan', 'set_limit', 'grant', 'reset_link']);
+  assert.deepEqual(fitting('personal', early), [
+    'restart_trial',
+    'end_access',
+    'give_plan',
+    'set_limit',
+    'grant',
+    'reset_link',
+  ]);
   const free = { status: 'free', derived: true, payment_source: 'none' };
   assert.deepEqual(fitting('personal', free), ['restart_trial', 'give_plan', 'set_limit', 'grant', 'reset_link']);
-  // a plan the owner gave can be ended, and a trial can be restarted over it
+  // Restore early access only while the server says it would help (D19)
+  assert.equal(fitting('personal', { ...free, restore_early_access: true }).includes('restore_access'), true);
+  assert.equal(fitting('personal', { ...free, restore_early_access: false }).includes('restore_access'), false);
+  // a plan the owner gave can be ended, by End plan or End access, and a trial can be restarted over it
   const given = { status: 'owner_given', derived: false, payment_source: 'owner' };
   assert.deepEqual(fitting('personal', given), [
     'restart_trial',
+    'end_access',
     'give_plan',
     'set_limit',
     'grant',
@@ -481,20 +497,20 @@ test('before launch there is no plan state, so only the actions that need none a
 test('an ending is a danger and says what follows, for a teacher and for an organisation', () => {
   assert.equal(actionOf('end_trial').danger, true);
   assert.equal(actionOf('end_plan').danger, true);
+  assert.equal(actionOf('end_access').danger, true);
+  assert.equal(actionOf('restore_access').danger, undefined);
   assert.equal(actionOf('extend_trial').danger, undefined);
   assert.equal(actionOf('restart_trial').danger, undefined);
-  assert.equal(
-    noteFor(actionOf('end_trial'), 'personal'),
-    'The trial ends now, and the teacher moves to Teacher Free.'
-  );
   assert.equal(
     noteFor(actionOf('end_trial'), 'organization'),
     'The trial ends now, and AI work pauses here until an admin chooses a plan.'
   );
+  // A teacher's two endings each say how they differ, in one line (design §3.10, SOT-6.1).
   assert.equal(
     noteFor(actionOf('end_plan'), 'personal'),
-    'The plan ends now, and the teacher goes back to their free plan.'
+    'Ends this given plan. If they had early access, it comes back.'
   );
+  assert.equal(noteFor(actionOf('end_access'), 'personal'), 'Ends all their free access, early access too.');
   // An organisation's End plan note counts its teachers (#342j); with no count it keeps the old words.
   assert.equal(
     noteFor(actionOf('end_plan'), 'organization', 4),

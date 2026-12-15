@@ -55,6 +55,11 @@ export function ukDay(value, now = new Date()) {
   return (thisYear ? dayFormat : yearFormat).format(date);
 }
 
+// The last UK day before an end. A plan's end is the midnight after its last day, so the day is the one a moment
+// before: "2027-01-21T00:00:00Z" is 20 Jan 2027, as the voucher email and the Plan section say (QA Q-S5-1).
+export const lastUkDay = (end, now = new Date()) =>
+  end ? ukDay(new Date(Date.parse(end) - 1).toISOString(), now) : '—';
+
 // A time in UK time: "1 Dec, 09:30", with the year when it isn't this year.
 export const ukTime = (value, now = new Date()) =>
   value ? `${ukDay(value, now)}, ${timeFormat.format(asDate(value))}` : '—';

@@ -1,10 +1,12 @@
 /* Item 8's fit fixes (design §3.19): the nav fits a short window (D1), the sticky header is solid (B10), charts fill their cards (C15). */
 /* Area: owner */
 
-/* D1: below 860 px of window height the group labels become 9 px dividers and the rows 36 px, so all 11 items fit at
-   1280 x 800. Scoped to the owner's aside: the teacher drawer shares these classes and doesn't change. */
-@media (max-height: 859px) {
-  .owner-aside .mst-side-item { height: 36px; }
+/* D1, G13 (Phase 1.67): the owner's 12 items fit from 782 px of window height up (1440 x 900, 1280 x 800, 1440 x 789).
+   The rows are 36 px; below 900 px of window height the group labels become 9 px dividers and the rows 32 px.
+   Scoped to the owner's aside: the teacher drawer shares these classes and doesn't change. */
+.owner-aside .mst-side-item { height: 36px; }
+@media (max-height: 899px) {
+  .owner-aside .mst-side-item { height: 32px; }
   .owner-aside .mst-side-label { position: relative; height: 9px; padding: 0; overflow: hidden; color: transparent; font-size: 0; line-height: 0; }
   .owner-aside .mst-side-label::after { content: ""; position: absolute; top: 4px; left: 12px; right: 12px; height: 1px; background: var(--mst-edge-control); opacity: 0.6; }
 }

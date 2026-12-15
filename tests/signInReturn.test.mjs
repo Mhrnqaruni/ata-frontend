@@ -73,3 +73,25 @@ test('4. otherwise the sending page without its query, or Home; an unsafe next i
   assert.equal(landingAfterSignIn({ next: '/classes', user: teacher }), '/');
   assert.equal(landingAfterSignIn({ next: null, from: undefined, user: undefined }), '/');
 });
+
+test("5. a voucher email's code (Phase 1.67, SOT-7.2): sign-up, or a sign-in with no sending page, lands on /plans", () => {
+  assert.equal(landingAfterSignIn({ user: teacher, voucher: true }), '/plans');
+  // the sending page still wins: ProtectedRoute sent them from /plans, or from wherever they were going
+  assert.equal(landingAfterSignIn({ from: { pathname: '/classes' }, user: teacher, voucher: true }), '/classes');
+  // and the earlier rules still come first
+  assert.equal(landingAfterSignIn({ user: parent, voucher: true }), '/family');
+  assert.equal(landingAfterSignIn({ next: WIZARD_PATH, user: teacher, keptPath: kept, voucher: true }), kept);
+  assert.equal(landingAfterSignIn({ user: teacher, voucher: false }), '/');
+});
+
+test("5. without the flag, the tab's kept code decides (voucherLink.js), and an empty tab goes Home", () => {
+  const store = new Map();
+  globalThis.sessionStorage = { getItem: (key) => store.get(key) ?? null, removeItem: (key) => store.delete(key) };
+  try {
+    assert.equal(landingAfterSignIn({ user: teacher }), '/');
+    store.set('mst-voucher', 'ABCD2345');
+    assert.equal(landingAfterSignIn({ user: teacher }), '/plans');
+  } finally {
+    delete globalThis.sessionStorage;
+  }
+});

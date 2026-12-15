@@ -7,7 +7,7 @@ import { Chip, MenuItem, Select, ToggleButton, ToggleButtonGroup } from '@mui/ma
 import PageHeader from '../../../components/common/PageHeader';
 import { changeColumns } from '../billing/ChangesTable';
 import LaunchBanner from '../billing/LaunchBanner';
-import { changeLabel } from '../billing/billingWords';
+import { CHANGE_FILTER, changeLabel } from '../billing/billingWords';
 import { changeLink } from '../billing/links';
 import { pagerFor, readPaging, withChanges } from '../billing/listState';
 import OwnerTable from '../components/OwnerTable';
@@ -15,16 +15,6 @@ import { LoadError, Loading } from '../components/PageState';
 import { useChanges, usePlanSettings } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 
-const ACTIONS = [
-  'extend_trial',
-  'restart_trial',
-  'end_trial',
-  'give_plan',
-  'set_limit',
-  'grant',
-  'set_seats',
-  'end_plan',
-];
 const KINDS = [
   ['all', 'All'],
   ['space', 'Accounts'],
@@ -87,7 +77,7 @@ export default function ChangesPage() {
               value={action}
             >
               <MenuItem value="">All actions</MenuItem>
-              {ACTIONS.map((key) => (
+              {CHANGE_FILTER.map((key) => (
                 <MenuItem key={key} value={key}>
                   {changeLabel(key)}
                 </MenuItem>

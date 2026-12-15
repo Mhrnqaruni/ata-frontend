@@ -1,10 +1,10 @@
 // The reads the Settings pages and the shell share (Phase 1.53, SOT-21.6): the plan of the space this tab works in, with
-// its allowances and notices, read once per page and kept for 60 seconds, and the usage history.
+// its allowances and notices, read once per page and kept for 60 seconds, the usage history, and the plans page's catalogue.
 // Area: settings
 
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../../hooks/useAuth';
-import { getPlanMe, getUsage, planMeKey, usageKey } from '../../services/plansService';
+import { catalogueKey, getCatalogue, getPlanMe, getUsage, planMeKey, usageKey } from '../../services/plansService';
 import { useSpace } from '../organizations/SpaceProvider';
 
 const MINUTE = 60 * 1000;
@@ -27,6 +27,17 @@ export function usePlanMe({ spaceId } = {}) {
   });
   const launched = Boolean(query.data?.launched);
   return { query, me: launched ? query.data : null, launched, contact: query.data?.contact ?? '' };
+}
+
+/** One kind of plan from the catalogue ('personal' or 'organization'), for the plans page (Phase 1.67, SOT-7.3). */
+export function useCatalogue(kind) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: catalogueKey(user?.id, kind),
+    queryFn: ({ signal }) => getCatalogue(kind, { signal }),
+    enabled: Boolean(user?.id),
+    staleTime: 5 * MINUTE,
+  });
 }
 
 /** The usage history, for the Usage section only (the last `months` months, newest first). */

@@ -43,6 +43,7 @@ import LabeledField from '../components/auth/LabeledField';
 import { askedByLink, withoutForgot } from '../components/auth/forgotPassword';
 import useAccountEmails from '../components/auth/useAccountEmails';
 import { landingAfterSignIn } from '../services/signInReturn';
+import { voucherLead } from '../areas/settings/plans/voucherLink';
 import { currentSpace, enterUser } from '../services/spaces';
 
 // Where signing in lands (SOT-5). On the way back to the wizard after an expiry, that's its kept set-up in the space
@@ -196,7 +197,9 @@ const Login = () => {
     <>
       <AuthFrame
         title={join.organizationName ? JOIN.joinTitle(join.organizationName) : 'Sign in'}
-        description={join.organizationName ? JOIN.signInLead : 'Your classes, assessments and feedback, together.'}
+        description={
+          join.organizationName ? JOIN.signInLead : voucherLead() || 'Your classes, assessments and feedback, together.' // a voucher email's link (Phase 1.67)
+        }
       >
         {expiredOnWizard && (
           <Alert severity="info" sx={{ width: '100%', mb: 2 }}>

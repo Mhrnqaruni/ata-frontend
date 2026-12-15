@@ -36,6 +36,7 @@ export const SETTING_LABELS = {
   plans_launch_at: { label: 'Plans launch', kind: 'time' },
   early_access_cutoff: { label: 'Early access sign-ups close', kind: 'time' },
   early_access_end: { label: 'Early access ends', kind: 'day' },
+  trial_auto: { label: 'Automatic trials', kind: 'flag' }, // Phase 1.67: "On → Off"
   trial_days_personal: { label: 'Teacher trial', kind: 'days' },
   trial_days_org: { label: 'Organization trial', kind: 'days' },
   org_trial_seats: { label: 'Organization trial seats', kind: 'seats' },

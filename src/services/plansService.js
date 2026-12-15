@@ -175,6 +175,36 @@ export async function getPlanMe({ signal, spaceId } = {}) {
 /** Reads the plan, usage and notices again, after something that changes them (a dismissal, coming back from Stripe). */
 export const refreshPlan = () => invalidateTeacher(['plans'], false);
 
+// ── The plans page's catalogue (GET /api/plans/catalogue?kind=…, Phase 1.67, SOT-7.3) ─────────────
+
+// One plan: its credits a month (null while credits are off), its marked-scripts limit a month (shown while they're off),
+// the seats it includes and the features it leaves out. Prices are never read: the page shows none (D2, D10).
+function readCataloguePlan(row) {
+  const scripts = list(row?.allowances).find((limit) => limit?.unit === 'script' && limit?.period === 'month');
+  return {
+    code: text(row?.code) ?? '',
+    name: text(row?.name) ?? '',
+    credits: num(row?.credits),
+    scripts: num(scripts?.limit),
+    seatsIncluded: num(row?.seats_included),
+    featuresOff: list(row?.features_off).map(String),
+  };
+}
+
+/** The plans of one kind: [{ code, name, credits, scripts, seatsIncluded, featuresOff }], in the server's order. */
+export const readCatalogue = (data) =>
+  list(data?.plans)
+    .map(readCataloguePlan)
+    .filter((plan) => plan.code);
+
+export const catalogueKey = (userId, kind) => ['teacher', sessionGeneration(), userId, 'plans', 'catalogue', kind];
+
+/** GET /api/plans/catalogue?kind=personal|organization: that kind's plans, whichever space this tab works in. */
+export async function getCatalogue(kind, { signal } = {}) {
+  const { data } = await api.get('/api/plans/catalogue', { params: { kind }, signal });
+  return readCatalogue(data);
+}
+
 // ── Usage history (GET /api/plans/usage) ─────────────────────────────────────────────────────────
 
 const readUnits = (units) => {
