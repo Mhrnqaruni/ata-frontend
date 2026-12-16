@@ -10,8 +10,9 @@ const number = (value) =>
     .trim()
     .toUpperCase();
 
-// { pupils, walkIns, total }: rows of { id, name, number, state, answered, total, score, max, seconds, studentId }.
-// score and seconds are null until handed in; studentId (the stored id) opens their answers once they've started.
+// { pupils, walkIns, total }: rows of { id, name, number, state, answered, total, score, max, seconds, studentId,
+// attemptId, needsTeacher }. score and seconds are null until handed in; studentId (the stored id) opens their answers
+// once they've started; attemptId is their review page's id; needsTeacher: an answer the AI gave up on (Phase 1.68).
 export function homeworkRows(summary, progress = []) {
   if (!summary) return { pupils: [], walkIns: [], total: 0 };
   const total = summary.questions?.length || 0;
@@ -32,6 +33,8 @@ export function homeworkRows(summary, progress = []) {
       max: summary.max_points,
       seconds: handedIn && attempt ? attempt.time_spent_seconds : null,
       studentId: attempt?.student_id || null,
+      attemptId: pupil.attempt_id ?? null,
+      needsTeacher: handedIn && pupil.needs_teacher === true,
     };
   };
   return {

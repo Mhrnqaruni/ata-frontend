@@ -4,7 +4,7 @@
 
 import { REVIEW } from './words';
 
-const STATES = ['right', 'wrong', 'part', 'none', 'waiting'];
+const STATES = ['right', 'wrong', 'part', 'none', 'waiting', 'needs'];
 
 // items: { id, label, state, changed }; active: the card in view; filter: 'all' or 'needs'; legend: the page's words.
 export default function QuestionMap({ items, active, filter, needsCount, onFilter, onJump, legend }) {

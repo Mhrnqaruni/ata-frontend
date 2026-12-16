@@ -22,11 +22,13 @@ export function chosen(value) {
 }
 
 // A question's state on the map and on its chip, by points: full points are right, none wrong, anything between part
-// marks; also no answer, waiting for a mark, and plain for a poll, which has no right answer.
+// marks; also no answer, waiting for a mark (the AI is on it), needs your mark (the AI gave up, Phase 1.68), and plain
+// for a poll, which has no right answer.
 export function stateOf(question) {
   const answer = answerOf(question);
   if (question.type === 'poll') return 'plain';
   if (answer.state === 'waiting_for_mark') return 'waiting';
+  if (answer.state === 'needs_teacher') return 'needs';
   const points = Number(answer.points) || 0;
   if (answer.state === 'no_answer' && points <= 0) return 'none';
   const max = Number(question.points) || 0;
@@ -37,8 +39,9 @@ export function stateOf(question) {
 
 export const changedByTeacher = (question) => answerOf(question).marked_by === 'teacher';
 
-// "Needs a look" (design.md §3.9): wrong, part marks, no answer or waiting for a mark. Quizzes have no "AI unsure".
-export const needsLook = (question) => ['wrong', 'part', 'none', 'waiting'].includes(stateOf(question));
+// "Needs a look" (design.md §3.9): wrong, part marks, no answer, waiting for a mark or needing the teacher's. Quizzes
+// have no "AI unsure".
+export const needsLook = (question) => ['wrong', 'part', 'none', 'waiting', 'needs'].includes(stateOf(question));
 
 // The chip's key in PUPIL_REVIEW.chips: "Marked by you" once a teacher has marked it, else its state; none for a poll.
 export function chipOf(question) {
@@ -60,10 +63,12 @@ export const markable = (question) => question.type !== 'poll';
 
 export const questionId = (question) => String(question.question_id);
 
-// A card's values: the mark as typed text, '' while it waits for one (never a made-up 0), and the comment.
+// A card's values: the mark as typed text, '' while it waits for one (never a made-up 0), and the comment. An answer
+// that waits for the AI's mark or needs the teacher's starts with an empty box.
 export function valuesOf(question) {
   const answer = answerOf(question);
-  const none = answer.state === 'waiting_for_mark' || answer.points === null || answer.points === undefined;
+  const waits = answer.state === 'waiting_for_mark' || answer.state === 'needs_teacher';
+  const none = waits || answer.points === null || answer.points === undefined;
   return { mark: none ? '' : String(answer.points), comment: answer.comment ?? '' };
 }
 

@@ -98,6 +98,9 @@ function PupilReview({ quizId, runId, pupilId }) {
     rules.markable(question) ? saves.card(question).record : question
   );
   const byId = new Map(questions.map((question) => [rules.questionId(question), question]));
+  // Opens on the first answer the AI gave up on, so "Mark answers" lands on it, not on question 1.
+  const items = questions.map(rules.mapItem);
+  const firstNeeds = items.find((item) => item.state === 'needs');
   const near = rules.neighboursOf(rules.reviewOrder(summary.data), pupilId);
   const linkTo = (row) => (row ? { to: reviewLink(quizId, runId, row.id), name: row.name } : null);
   const score = landed && landed.at > data.requested_at ? landed.score : pupil.score;
@@ -142,7 +145,9 @@ function PupilReview({ quizId, runId, pupilId }) {
       )}
       {rules.allBlank(questions) ? <p className="mst-qr-blank">{PUPIL_REVIEW.noAnswers(pupil.name)}</p> : null}
       <ReviewLayout
-        items={questions.map(rules.mapItem)}
+        initialId={firstNeeds?.id}
+        items={items}
+        legend={PUPIL_REVIEW.legend}
         renderCard={(item) => {
           const question = byId.get(item.id);
           return (

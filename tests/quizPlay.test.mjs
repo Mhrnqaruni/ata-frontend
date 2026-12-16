@@ -99,6 +99,49 @@ test('a short answer waits for its mark; a poll is never marked', () => {
   assert.equal(poll.feedback.pending, false);
 });
 
+test('a short answer the AI gave up on is not pending any more: the teacher will mark it (Phase 1.68 §3.3)', () => {
+  let state = apply(initialPlay(), [question('q1', 0, 'short_answer')]);
+  state = apply(state, [
+    { type: 'cooldown_started', cooldown_seconds: 0, your_answer: { is_correct: null, points_earned: 0 } },
+  ]);
+  assert.equal(closedOutcome(state.question, state.feedback, true).title, 'Checking your answer…');
+  // The room says so when the late mark gives up (ai_grading_complete), and the pupil's own answer is read again.
+  state = apply(state, [{ type: 'ai_grading_complete', question_id: 'q1' }]);
+  const gaveUp = { is_correct: null, points_earned: 0, marking_status: 'teacher' };
+  state = apply(state, [{ type: 'feedback', feedback: gaveUp }]);
+  assert.deepEqual([state.feedback.pending, state.regrade], [false, null], 'no longer counted as pending');
+  assert.deepEqual(closedOutcome(state.question, state.feedback, true), {
+    tone: 'plain',
+    title: 'Your teacher will mark this',
+  });
+  // Straight from the close, when the AI had already given up.
+  const early = apply(apply(initialPlay(), [question('q2', 0, 'short_answer')]), [
+    { type: 'cooldown_started', cooldown_seconds: 0, your_answer: gaveUp },
+  ]);
+  assert.equal(early.feedback.pending, false);
+  assert.equal(closedOutcome(early.question, early.feedback, true).title, PLAY.teacherWillMark);
+});
+
+test('a closed question: the teacher branch comes before the pending one, in the plain tone with no points', () => {
+  const typed = { type: 'short_answer', points: 10, match_level: 'meaning' };
+  const waiting = { is_correct: null, pending: true };
+  assert.equal(closedOutcome(typed, waiting, true).tone, 'waiting');
+  const both = closedOutcome(typed, { ...waiting, marking_status: 'teacher' }, true);
+  assert.deepEqual(
+    both,
+    { tone: 'plain', title: 'Your teacher will mark this' },
+    'before pending, whatever pending says'
+  );
+  assert.equal(
+    closedOutcome(typed, { is_correct: true, points_earned: 10, marking_status: 'graded' }, true).tone,
+    'right'
+  );
+  assert.equal(
+    closedOutcome(typed, { did_not_answer: true, marking_status: 'teacher' }, false).title,
+    PLAY.noAnswerSent
+  );
+});
+
 test('each answer in its words, and when an answer is ready to send', () => {
   const mc = question('q', 0).question;
   assert.equal(answerWords(mc, 1), 'Nucleus');
@@ -115,7 +158,9 @@ test('the words: plain and kind, and no word the screens never say', () => {
   assert.equal(PLAY.withTeacher('Ms Patel'), 'with Ms Patel');
   assert.equal(PLAY.notOnList('S-777'), "We couldn't find S-777 on the class list.");
   assert.equal(PLAY.yourPoints(26, 40), 'You got 26 of 40 points');
-  assert.equal(PLAY.handedIn('Ms Patel', 'Fri 14 Nov, 11:52'), 'Handed in to Ms Patel · Fri 14 Nov, 11:52');
+  assert.equal(PLAY.handedIn('Ms Patel'), 'Handed in to Ms Patel', 'the time has its own line under the heading');
+  assert.equal(PLAY.handedIn(null), 'Handed in');
+  assert.equal(PLAY.handedInBare, undefined, 'it was handedIn(null) all along');
   assert.equal(PLAY.questionOf(3, 12), 'Question 3 of 12');
   const said = Object.values(PLAY).map((word) => (typeof word === 'function' ? word('x', 'y') : word));
   assert.deepEqual(neverShownIn(said.join(' ')), []);
@@ -133,6 +178,31 @@ test('the points line by type and level (C10): never "if right", nothing when th
   assert.equal(pointsLine({ type: 'poll', points: 0 }), 'A poll · no points');
   assert.equal(pointsLine(typed('close'), { scoreShown: false }), null, 'the score off: no points words');
   assert.equal(pointsLine({ type: 'multiple_choice', points: null }), null, 'missing points are never 0');
+});
+
+test('one point says "point" and any other count says "points": the noun follows the number it counts (DES-S F3)', () => {
+  assert.deepEqual(
+    [PLAY.points(1), PLAY.upTo(1), PLAY.pointsEarned(1), PLAY.youPoints(1)],
+    ['1 point', 'Up to 1 point', '+1 point', 'You: 1 point']
+  );
+  assert.deepEqual(
+    [PLAY.rightPoints(1, 1), PLAY.notRightPoints(0, 1), PLAY.pointsOf(0, 1), PLAY.yourPoints(0, 1)],
+    ['Right · 1 of 1 point', 'Not quite · 0 of 1 point', '0 of 1 point', 'You got 0 of 1 point']
+  );
+  // "X of Y" counts Y: 1 of 2 and 1 of 12 stay plural, and so do 0, 2 and halves.
+  assert.deepEqual(
+    [PLAY.pointsOf(1, 2), PLAY.yourPoints(1, 12), PLAY.rightPoints(2, 2), PLAY.points(0), PLAY.pointsEarned(0.5)],
+    ['1 of 2 points', 'You got 1 of 12 points', 'Right · 2 of 2 points', '0 points', '+0.5 points']
+  );
+  assert.equal(PLAY.youPoints(0), 'You: 0 points');
+  // Through the screens' own logic: the points line, and a closed question worth 1 point.
+  const typed = { type: 'short_answer', points: 1, match_level: 'close' };
+  assert.equal(pointsLine({ type: 'multiple_choice', points: 1 }), '1 point');
+  assert.equal(pointsLine(typed), 'Up to 1 point');
+  assert.equal(closedOutcome(typed, { is_correct: true, points_earned: 1 }, true).title, 'Right · 1 of 1 point');
+  const missed = closedOutcome(typed, { is_correct: false, points_earned: 0, correct_answer: ['x'] }, true);
+  assert.equal(missed.title, 'Not quite · 0 of 1 point', 'and no full stop, like its pair');
+  assert.equal(closedOutcome(question('q', 0).question, { is_correct: true, points_earned: 1 }, true).line, '+1 point');
 });
 
 test('the hint follows the question type', () => {
@@ -155,7 +225,7 @@ test('a closed question by level: checking, then points at Close; straight answe
   });
   assert.deepEqual(closedOutcome(close, { is_correct: false, points_earned: 3, correct_answer: ['Iran'] }, true), {
     tone: 'wrong',
-    title: 'Not quite · 3 of 10 points.',
+    title: 'Not quite · 3 of 10 points',
     line: 'Accepted: Iran',
   });
   assert.deepEqual(closedOutcome(exact, { is_correct: false, points_earned: 0, correct_answer: ['Iran'] }, true), {
@@ -183,8 +253,11 @@ test('the end: counts, places above 0 only (1, 1, 3), and blanks as no answer', 
   const kinds = answerKinds(reviews);
   assert.deepEqual(kinds, { right: 2, partly: 1, wrong: 0, blank: 2 });
   assert.equal(PLAY.answerKinds(kinds), '2 right · 1 partly right · 2 no answer');
-  const waiting = [{ question_type: 'short_answer', student_answer: ['x'], marking_status: 'pending' }];
-  assert.deepEqual(answerKinds(waiting), { right: 0, partly: 0, wrong: 0, blank: 0 });
+  const waiting = [
+    { question_type: 'short_answer', student_answer: ['x'], marking_status: 'pending' },
+    { question_type: 'short_answer', student_answer: ['y'], marking_status: 'teacher' },
+  ];
+  assert.deepEqual(answerKinds(waiting), { right: 0, partly: 0, wrong: 0, blank: 0 }, 'neither waiting kind counts');
   const board = [
     { rank: 1, participant_id: 'a', score: 20 },
     { rank: 1, participant_id: 'b', score: 20 },

@@ -53,6 +53,7 @@
 .mst-rv-square[data-state="part"] { border-color: var(--mst-warn); background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), var(--mst-solid)); color: var(--mst-warn-ink); }
 .mst-rv-square[data-state="none"] { border-style: dashed; color: var(--mst-ink-2); }
 .mst-rv-square[data-state="waiting"] { border-style: dashed; border-color: var(--mst-warn); color: var(--mst-warn-ink); }
+.mst-rv-square[data-state="needs"] { border-color: var(--mst-warn); background: var(--mst-warn); color: var(--mst-solid); }
 /* changed by you: a 6 px accent dot at the top right; the question in view: a 2 px accent ring */
 .mst-rv-square[data-changed="true"]::after { content: ""; position: absolute; top: -3px; right: -3px; width: 6px; height: 6px; border-radius: 50%; background: var(--mst-accent); box-shadow: 0 0 0 2px var(--mst-solid); }
 .mst-rv-square[aria-current="true"] { box-shadow: 0 0 0 2px var(--mst-solid), 0 0 0 4px var(--mst-accent); }
@@ -65,6 +66,7 @@
 .mst-rv-legend li[data-state="part"]::before { border-color: var(--mst-warn); background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), var(--mst-solid)); }
 .mst-rv-legend li[data-state="none"]::before { border-style: dashed; }
 .mst-rv-legend li[data-state="waiting"]::before { border-style: dashed; border-color: var(--mst-warn); }
+.mst-rv-legend li[data-state="needs"]::before { border-color: var(--mst-warn); background: var(--mst-warn); }
 .mst-rv-legend li[data-state="changed"]::before { width: 6px; height: 6px; margin: 0 3px; border: 0; border-radius: 50%; background: var(--mst-accent); }
 
 /* the cards: solid, radius 20, padding 24 */
@@ -76,7 +78,7 @@
 .mst-rv-card-kind { font-size: 12px; line-height: 16px; font-weight: 500; color: var(--mst-ink-2); }
 .mst-rv-card-kind::before { content: "·"; margin-right: 8px; }
 .mst-rv-card-chip { margin-left: auto; }
-.mst-rv-card-question { margin: 0; max-width: 75ch; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--mst-ink); white-space: pre-wrap; overflow-wrap: anywhere; }
+.mst-rv-card-question { margin: 0; max-width: 75ch; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--mst-ink); white-space: pre-wrap; overflow-wrap: anywhere; text-wrap: pretty; }
 .mst-rv-card-marking { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 16px; align-items: start; }
 .mst-rv-wide { grid-column: 1 / -1; }
 .mst-rv-mark.MuiFormControl-root { width: 96px; }
@@ -109,6 +111,11 @@
   .mst-rv-card { padding: 16px; }
   .mst-rv-card-marking { grid-template-columns: minmax(0, 1fr); }
   .mst-rv-total { justify-items: start; }
+}
+/* From 1200 px the page header sticks: its bar ends at 112 px, or at 86 px once condensed, which happens just after the */
+/* opening jump and moves the page up 26 px. A 128 px margin leaves the card 16 px clear of the bar either way. */
+@media (min-width: 1200px) {
+  .mst-rv-card { scroll-margin-top: 128px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .mst-rv-square { transition: none; }

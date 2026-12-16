@@ -277,6 +277,7 @@ body { background: transparent; }
   border-radius: 20px;
   transition: background-color 220ms var(--mst-ease), padding 220ms var(--mst-ease), box-shadow 220ms var(--mst-ease);
 }
+.mst-page-head[data-stick="false"] { position: static; }
 .mst-page-head-text { flex: 1 1 280px; min-width: 0; }
 .mst-page-head-crumbs { margin: 0 0 6px; transition: opacity 160ms var(--mst-ease); }
 .mst-page-head-title { transform-origin: left center; transition: transform 220ms var(--mst-ease-move); }
@@ -1453,7 +1454,6 @@ main.MuiBox-root > .mst-footer { margin-top: auto; padding-top: 48px; }
   .mst-review-workspace .mst-review-q { padding: 16px; margin: 0; }
   .mst-review-workspace .mst-review-fields { grid-template-columns: minmax(0,1fr); }
   .mst-review-workspace .mst-review-q-foot button { min-height: 44px; }
-  .mst-review-workspace .mst-page-head { position: static; }
 }
 @media (max-width: 640px) {
   .mst-table.mst-responsive-table tbody > tr > [data-label="Actions"] { margin: 4px 0 0; gap: 8px; flex-wrap: wrap; }

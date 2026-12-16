@@ -1,10 +1,11 @@
 // The title row at the top of a page: back button, breadcrumbs, title, subtitle and action buttons.
-// It sticks to the top and condenses into a glass bar once the page has scrolled.
+// It sticks to the top and condenses into a glass bar once the page has scrolled (unless the page turns that off).
 // Area: platform
 
 // The page's title row: breadcrumbs, the title, an optional line under it and up to two actions.
 // It sticks to the top as the page scrolls and condenses into a glass bar once the page has moved
-// (a 1px sentinel above it is watched, so nothing is measured while scrolling).
+// (a 1px sentinel above it is watched, so nothing is measured while scrolling). stick=false lets it scroll away with
+// the page, uncondensed: the review page does that below 1200 px, where the bar would cover the card a jump lands on.
 
 import React, { useEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
@@ -20,25 +21,36 @@ export default function PageHeader({
   backLabel = 'Back',
   titleAdornment,
   leading,
+  stick = true,
 }) {
   const sentinel = useRef(null);
   const [condensed, setCondensed] = useState(false);
   const navigate = useNavigate();
 
   useEffect(() => {
+    if (!stick) {
+      setCondensed(false);
+      return undefined;
+    }
     const node = sentinel.current;
     if (!node || typeof IntersectionObserver === 'undefined') return undefined;
-    const io = new IntersectionObserver(([entry]) => setCondensed(!entry.isIntersecting), {
+    // A batch can hold several entries (a jump as the page opens): the last one says where the sentinel is now.
+    const io = new IntersectionObserver((entries) => setCondensed(!entries[entries.length - 1].isIntersecting), {
       rootMargin: '-12px 0px 0px 0px',
     });
     io.observe(node);
     return () => io.disconnect();
-  }, []);
+  }, [stick]);
 
   return (
     <>
       <div aria-hidden="true" className="mst-page-sentinel" ref={sentinel} />
-      <header className="mst-page-head" data-condensed={condensed ? 'true' : 'false'} data-enter="">
+      <header
+        className="mst-page-head"
+        data-condensed={condensed ? 'true' : 'false'}
+        data-enter=""
+        data-stick={stick ? 'true' : 'false'}
+      >
         {backTo ? (
           <Tooltip title={backLabel}>
             <IconButton aria-label={backLabel} className="mst-page-back" onClick={() => navigate(backTo)}>

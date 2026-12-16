@@ -1,5 +1,5 @@
 // One pupil's answers (design.md §3.10: "A row opens that pupil's answers"): each question, what they answered in its
-// words, and whether it was right, with its points. The teacher always sees everything.
+// words, and whether it was right, with its points; Mark answers when one needs the teacher. The teacher sees all.
 // Area: quizzes
 
 import {
@@ -15,16 +15,21 @@ import {
 } from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import { Link as RouterLink } from 'react-router-dom';
 import MathTextDisplay from '../../../components/common/MathTextDisplay';
+import { reviewLink } from '../review/links';
 import { answerWords } from './pupils';
 import { usePupilAnswers, useQuizOptions } from './queries';
 import { HOMEWORK } from './words';
 
-// row: the list's row (name, studentId, and its answered line); open while it's set.
+// row: the list's row (name, studentId, attemptId, needsTeacher and its answered line); open while it's set.
 export default function PupilAnswers({ sessionId, quizId, row, onClose }) {
   const answers = usePupilAnswers(sessionId, row?.studentId);
   const options = useQuizOptions(quizId);
   const results = answers.data?.question_results || [];
+  // When an answer needs the teacher, the way to mark it: this pupil's review page (Phase 1.68 §3.5), the link the
+  // results table's Review makes. Without the attempt's id there's nowhere to go.
+  const markAt = row?.needsTeacher && row.attemptId ? reviewLink(quizId, sessionId, row.attemptId) : null;
   return (
     <Dialog open={Boolean(row)} onClose={onClose} maxWidth="sm" fullWidth aria-labelledby="pupil-answers-title">
       <DialogTitle id="pupil-answers-title">{row ? HOMEWORK.answersOf(row.name) : ''}</DialogTitle>
@@ -41,7 +46,10 @@ export default function PupilAnswers({ sessionId, quizId, row, onClose }) {
               <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 600, color: 'var(--mst-ink-2)' }}>
                 {index + 1}
               </Typography>
-              <Typography component="div" sx={{ fontSize: 14, lineHeight: '20px', fontWeight: 500, mb: 1 }}>
+              <Typography
+                component="div"
+                sx={{ fontSize: 14, lineHeight: '20px', fontWeight: 500, mb: 1, textWrap: 'pretty' }}
+              >
                 <MathTextDisplay text={result.question_text} />
               </Typography>
               <Box sx={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '4px 12px' }}>
@@ -56,6 +64,11 @@ export default function PupilAnswers({ sessionId, quizId, row, onClose }) {
       </DialogContent>
       <DialogActions>
         <Button onClick={onClose}>{HOMEWORK.done}</Button>
+        {markAt ? (
+          <Button component={RouterLink} to={markAt} variant="contained">
+            {HOMEWORK.markAnswers}
+          </Button>
+        ) : null}
       </DialogActions>
     </Dialog>
   );

@@ -109,6 +109,8 @@ export const RESULTS = {
   csvHead: ['Name', 'School ID', 'On the class list', 'Status', 'Score', 'Out of', 'Below half the points'],
   waitingForMark: (count) =>
     `${count === 1 ? '1 answer is' : `${count} answers are`} waiting for your mark. Those pupils' scores show once you've marked them.`,
+  // The notice while a live run's last typed answers are still with the AI, which marks them in seconds (Phase 1.68).
+  marking: (count) => `Marking ${count === 1 ? '1 typed answer' : `${count} typed answers`}…`,
   markThem: 'Mark them',
   marksTitle: 'Answers waiting for your mark',
   marksIntro: "AI marking couldn't decide these answers. Give each one a mark; nothing is sent to AI again.",

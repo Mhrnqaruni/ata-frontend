@@ -48,8 +48,8 @@ export const getSummary = (quizId, runId, classId, { signal } = {}) =>
     RESULTS.runFailed
   );
 
-// What only today's per-run read knows: a live run's answers waiting for the teacher's mark, and a post quiz's
-// before-and-after comparison.
+// What only today's per-run read knows: a live run's answers waiting for the teacher's mark (waiting), the typed answers
+// the AI is still marking (marking, Phase 1.68 §8.6), and a post quiz's before-and-after comparison.
 export async function getExtras(kind, runId, { signal } = {}) {
   const data = await answer(
     kind === 'live'
@@ -57,7 +57,11 @@ export async function getExtras(kind, runId, { signal } = {}) {
       : api.get(`/api/quiz-sp-sessions/${id(runId)}/analytics`, { signal }),
     RESULTS.runFailed
   );
-  return { waiting: Number(data.pending_answer_count) || 0, comparison: data.pre_post_comparison ?? null };
+  return {
+    waiting: Number(data.pending_answer_count) || 0,
+    marking: Number(data.marking_answer_count) || 0,
+    comparison: data.pre_post_comparison ?? null,
+  };
 }
 
 // The walk-ins' records, which matching needs, by their attempt: participant (live) or progress (homework).

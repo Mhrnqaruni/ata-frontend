@@ -20,8 +20,11 @@ export const PUPIL_REVIEW = {
     part: 'Part marks',
     none: 'No answer',
     waiting: 'Waiting for a mark',
+    needs: 'Needs your mark', // the AI gave up on it (Phase 1.68 §3.6)
     teacher: 'Marked by you',
   },
+  // The map's legend, where this page's words differ from the shared ones (components/review/words.js).
+  legend: { needs: 'Needs your mark' },
   theirAnswer: 'Their answer',
   rightAnswer: 'The right answer',
   noAnswer: 'No answer',

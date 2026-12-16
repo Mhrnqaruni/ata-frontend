@@ -11,7 +11,7 @@ import { HOMEWORK, formatDuration } from './words';
 const PAGE = 50;
 const WIDE = '@container (min-width: 900px)';
 const TONES = { handedIn: 'var(--mst-ok)', working: 'var(--mst-accent)', notStarted: 'var(--mst-ink-3)' };
-const COLUMNS = 'minmax(0, 2fr) 136px 144px 104px 88px';
+const COLUMNS = 'minmax(0, 2fr) 136px 144px 120px 88px';
 const head = { fontSize: 12, lineHeight: '16px', fontWeight: 600, color: 'var(--mst-ink-3)' };
 
 // rows and walkIns: homeworkRows()'s; onOpen(row) shows a pupil's answers; empty: the line when nobody is listed.
@@ -96,10 +96,17 @@ export default function PupilList({ rows, walkIns, onOpen, empty }) {
   );
 }
 
+// "Needs your mark" is a line in warn ink, not red, as strong as a score (14/600): the AI gave up on a typed answer and
+// nobody did anything wrong (Phase 1.68 §3.5, §6). The row's needsTeacher is false before hand-in. "Being marked" is
+// the quieter one, 14/400 in ink-2, because only the AI is working on it.
+const NEEDS_MARK = { fontSize: 14, lineHeight: '20px', fontWeight: 600, color: 'var(--mst-warn-ink)' };
+const BEING_MARKED = { fontWeight: 400, color: 'var(--mst-ink-2)' };
+
 // One pupil: a button when they've started (it opens their answers), a plain row before that.
 function PupilRow({ row, onOpen }) {
   const handedIn = row.state === 'handedIn';
   const points = !handedIn ? '' : row.score == null ? HOMEWORK.marking : HOMEWORK.score(row.score, row.max);
+  const beingMarked = handedIn && row.score == null && !row.needsTeacher;
   const cells = (
     <>
       <Box sx={{ minWidth: 0, fontSize: 14, lineHeight: '20px', fontWeight: 500, color: 'var(--mst-ink)' }}>
@@ -130,20 +137,25 @@ function PupilRow({ row, onOpen }) {
         {HOMEWORK[row.state]}
       </Box>
       {/* Below 900 px these three share the row's second line; from 900 px each is a column. */}
-      <Box sx={{ gridColumn: '1 / -1', display: 'flex', gap: 2, [WIDE]: { display: 'contents' } }}>
+      <Box
+        sx={{ gridColumn: '1 / -1', display: 'flex', alignItems: 'center', gap: 2, [WIDE]: { display: 'contents' } }}
+      >
         <Box sx={{ fontSize: 14, color: 'var(--mst-ink-2)', fontVariantNumeric: 'tabular-nums' }}>
           {row.state === 'notStarted' ? '' : HOMEWORK.answeredOf(row.answered, row.total)}
         </Box>
         <Box
+          data-mst={row.needsTeacher ? 'homework-needs-mark' : undefined}
           sx={{
             fontSize: 14,
             fontWeight: 600,
             color: 'var(--mst-ink)',
             fontVariantNumeric: 'tabular-nums',
             [WIDE]: { textAlign: 'right' },
+            ...(row.needsTeacher ? NEEDS_MARK : null),
+            ...(beingMarked ? BEING_MARKED : null),
           }}
         >
-          {points}
+          {row.needsTeacher ? HOMEWORK.needsMark : points}
         </Box>
         <Box
           sx={{

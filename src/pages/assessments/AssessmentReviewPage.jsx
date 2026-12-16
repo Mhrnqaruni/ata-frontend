@@ -24,6 +24,9 @@ import { useSnackbar } from '../../hooks/useSnackbar';
 import reviewService from '../../services/reviewService';
 
 const BACK = 'Back to results';
+// Below about 1420 px the condensed bar's actions wrap to two rows, and it would cover the opened card and the
+// map's filter: the header sticks from 1440 (the Designer's final check, Phase 1.68).
+const STICK_FROM = 1440;
 const SCRIPT = 'View submitted script';
 
 // A held answer's reason once went into its feedback (TODO #106): its box starts empty (design §3.5), and an older
@@ -149,6 +152,7 @@ function StudentReview({ jobId, entityId }) {
         ]}
         max={maximum}
         score={total}
+        stickFrom={STICK_FROM}
         subtitle={context.filter(Boolean).join(' · ')}
         title={data.studentName || 'Review'}
       >

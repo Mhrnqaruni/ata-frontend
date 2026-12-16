@@ -25,7 +25,6 @@ import { FINISHED, everyoneAnswered, mainAction, timedChoice } from './roomState
 import TimedChoice from './TimedChoice';
 import { useHostActions } from './useHostActions';
 import { useHostRoom } from './useHostRoom';
-import { useMarkingWait } from './useMarkingWait';
 import { useNow } from './useNow';
 import { LIVE } from './words';
 
@@ -102,11 +101,9 @@ export default function HostRoom({ run }) {
   // A timed run's small control while its question is open, in place of the main button (Phase 1.47 R2).
   const everyone = everyoneAnswered(room, split);
   const choice = timedChoice(room, everyone);
-  // Next question during marking waits for the marks, so the count shows first (design.md §3.4).
-  const [press, waiting] = useMarkingWait((key) => actions.press(key, { last }), {
-    marking: room.marksPending,
-    questionId: room.question?.id,
-  });
+  // Next is ready at once, even while typed answers are marked: the class moves on, and the marks land after
+  // (Phase 1.68 design.md §3.4). Nothing holds the press.
+  const press = (key) => actions.press(key, { last });
 
   // The pace, before the start: the switch moves at once, and comes back if the change is refused.
   const [paceChoice, setPaceChoice] = useState(null);
@@ -209,7 +206,6 @@ export default function HostRoom({ run }) {
           actions={{ ...actions, onPress: press }}
           choice={choice}
           everyone={everyone}
-          waiting={waiting}
           last={last}
         />
       ) : (
@@ -244,7 +240,6 @@ export default function HostRoom({ run }) {
                 action={action}
                 busy={actions.busy}
                 onPress={press}
-                waiting={waiting}
                 seconds={room.closed ? movesOnIn : null}
                 size="medium"
               />

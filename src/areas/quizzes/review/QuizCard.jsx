@@ -5,6 +5,7 @@
 import { Chip } from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
+import EditOutlined from '@mui/icons-material/EditOutlined';
 import HourglassEmptyRounded from '@mui/icons-material/HourglassEmptyRounded';
 import HowToRegOutlined from '@mui/icons-material/HowToRegOutlined';
 import RemoveRounded from '@mui/icons-material/RemoveRounded';
@@ -25,6 +26,7 @@ const CHIPS = {
   part: { color: 'warning', icon: <RemoveRounded /> },
   none: { color: 'default' },
   waiting: { variant: 'outlined', icon: <HourglassEmptyRounded /> },
+  needs: { variant: 'outlined', icon: <EditOutlined /> },
   teacher: { variant: 'outlined', icon: <HowToRegOutlined /> },
 };
 
