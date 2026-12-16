@@ -1,5 +1,5 @@
-// A live run's answers waiting for the teacher's mark, kept from today's results: AI marking couldn't decide them,
-// so their pupils' scores wait. A notice above the summary opens a window to mark each one; nothing asks AI again.
+// A live run's marks still to come, above the summary: a notice while the AI marks the last typed answers, and one for
+// the answers it couldn't decide, which opens a window to mark each one. Nothing asks AI again.
 // Area: quizzes
 
 import { useState } from 'react';
@@ -16,6 +16,7 @@ import {
 } from '@mui/material';
 import MathTextDisplay from '../../../components/common/MathTextDisplay';
 import { cacheFamilies, invalidateTeacher } from '../../../services/queryCache';
+import AiSparkle from '../live/AiSparkle';
 import { marksWaiting, saveMark } from './api';
 import { RESULTS } from './words';
 
@@ -46,8 +47,9 @@ function Answer({ row }) {
   );
 }
 
-// runId: the live run; waiting: how many answers wait. It stays mounted at 0, so marking the last one keeps it open.
-export default function PendingMarks({ runId, waiting }) {
+// runId: the live run; waiting: how many answers wait for the teacher; marking: how many the AI is still marking. It
+// stays mounted at 0, so marking the last one keeps it open.
+export default function PendingMarks({ runId, waiting, marking = 0 }) {
   const [open, setOpen] = useState(false);
   const [rows, setRows] = useState([]);
   const [selected, setSelected] = useState('');
@@ -129,15 +131,28 @@ export default function PendingMarks({ runId, waiting }) {
       {waiting > 0 ? (
         <Alert
           action={
-            <Button color="inherit" disabled={busy} onClick={load} size="small">
+            <Button color="inherit" disabled={busy} onClick={load} size="small" sx={{ whiteSpace: 'nowrap' }}>
               {RESULTS.markThem}
             </Button>
           }
           className="quiz-results-alert"
           data-mst="marks-waiting"
           severity="warning"
+          sx={{ textWrap: 'pretty' }}
         >
           {RESULTS.waitingForMark(waiting)}
+        </Alert>
+      ) : null}
+      {/* The AI marks these in seconds; the page reads again until they land (useMarksLanding). It has no button. */}
+      {marking > 0 ? (
+        <Alert
+          className="quiz-results-alert"
+          data-mst="marks-landing"
+          icon={<AiSparkle pulse size={22} />}
+          role="status"
+          severity="info"
+        >
+          {RESULTS.marking(marking)}
         </Alert>
       ) : null}
       {!open && error ? <Alert severity="error">{error}</Alert> : null}

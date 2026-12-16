@@ -4,6 +4,9 @@
 
 import { formatDateTime } from '../../../utils/dates';
 
+// "point" for exactly 1 and "points" for any other count: the noun follows the number it counts.
+const pts = (n) => (Number(n) === 1 ? 'point' : 'points');
+
 export const HOMEWORK = {
   handedIn: 'Handed in',
   working: 'Working',
@@ -30,6 +33,7 @@ export const HOMEWORK = {
   answeredOf: (count, total) => `${count} of ${total} answered`,
   score: (score, max) => `${formatPoints(score)} / ${formatPoints(max)}`,
   marking: 'Being marked',
+  needsMark: 'Needs your mark', // the AI gave up on a typed answer: only the teacher will mark it (Phase 1.68 §3.5)
   name: 'Name',
   status: 'Status',
   progress: 'Answered',
@@ -44,7 +48,8 @@ export const HOMEWORK = {
   right: 'Right',
   wrong: 'Wrong',
   notMarked: 'Not marked yet',
-  pointsOf: (earned, possible) => `${formatPoints(earned)} of ${formatPoints(possible)} points`,
+  pointsOf: (earned, possible) => `${formatPoints(earned)} of ${formatPoints(possible)} ${pts(possible)}`,
+  markAnswers: 'Mark answers', // in the answers window, to the pupil's review page
   done: 'Done',
 };
 

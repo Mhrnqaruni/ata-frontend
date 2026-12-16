@@ -3,6 +3,7 @@
 // Area: quizzes
 
 import { questionEndsAt } from '../live/liveClock';
+import { waitingVerdict } from './marking';
 import { PLAY } from './words';
 
 export const initialPlay = () => ({
@@ -19,10 +20,15 @@ export const initialPlay = () => ({
 
 const same = (a, b) => Boolean(a && b) && String(a.id) === String(b.id) && a.order_index === b.order_index;
 
-// The cooldown's your_answer as feedback: pending while a short answer waits for its AI mark (a poll is never marked).
+// The cooldown's your_answer as feedback: pending while a short answer waits for its AI mark (a poll is never marked),
+// and no longer pending once the AI gave up and the teacher will mark it (marking_status "teacher", Phase 1.68 §8.3).
 function feedbackFrom(answer, question) {
   if (!answer) return null;
-  const pending = question?.type === 'short_answer' && answer.is_correct === null && !answer.did_not_answer;
+  const pending =
+    question?.type === 'short_answer' &&
+    answer.is_correct === null &&
+    !answer.did_not_answer &&
+    answer.marking_status !== 'teacher';
   return { ...answer, pending };
 }
 
@@ -108,9 +114,11 @@ export const sendHint = (question) => (question?.type === 'short_answer' ? PLAY.
 
 // What a closed live question says (design.md §3.5): { tone, title, line }. tone is right, wrong, waiting or plain.
 // feedback: the cooldown's your_answer (null when the teacher hides right or wrong); answered: this pupil's went in.
+// An answer the AI gave up on says the teacher will mark it, before the waiting branch (Phase 1.68 §3.3).
 export function closedOutcome(question, feedback, answered) {
   if (feedback?.did_not_answer || (!feedback && !answered)) return { tone: 'plain', title: PLAY.noAnswerSent };
   if (!feedback || question?.type === 'poll') return { tone: 'plain', title: PLAY.answerSent };
+  if (feedback.marking_status === 'teacher') return { tone: 'plain', title: PLAY.teacherWillMark };
   if (feedback.pending) return { tone: 'waiting', title: PLAY.checking };
   const right = feedback.is_correct === true;
   const typed = question?.type === 'short_answer';
@@ -139,11 +147,12 @@ export function givenAnswers(answer) {
 }
 
 // The end's "2 right · 1 partly right · 1 no answer", from the pupil's review: partly right is some points but not
-// all, right is the rest marked right, and no answer is a question left blank. Polls and answers waiting don't count.
+// all, right is the rest marked right, and no answer is a question left blank. Polls and answers waiting for a mark,
+// from the AI or from the teacher, don't count.
 export function answerKinds(reviews = []) {
   const kinds = { right: 0, partly: 0, wrong: 0, blank: 0 };
   for (const item of reviews) {
-    if (item.question_type === 'poll' || item.marking_status === 'pending') continue;
+    if (item.question_type === 'poll' || waitingVerdict(item)) continue;
     const points = item.points_earned;
     const max = item.max_points;
     if (!givenAnswers(item.student_answer).length) kinds.blank += 1;

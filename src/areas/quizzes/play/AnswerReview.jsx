@@ -1,10 +1,11 @@
-// A pupil's own answers after the quiz or handing in (design.md §3.5, "See my answers"): each answer or "No
-// answer", right or wrong with points, the right answer, the comment and "Your teacher changed this" (C5).
+// A pupil's own answers after the quiz or handing in (design.md §3.5, "See my answers"): each answer or "No answer",
+// its verdict or the mark still to come (Phase 1.68 §3.2), the right answer, the comment and "Your teacher changed this".
 // Area: quizzes
 
 import { Box, Button, Paper, Typography } from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import MathTextDisplay from '../../../components/common/MathTextDisplay';
+import { waitingVerdict } from './marking';
 import { givenAnswers } from './playState';
 import { PLAY } from './words';
 
@@ -38,13 +39,17 @@ function ReviewItem({ item }) {
   const poll = item.question_type === 'poll';
   const line = { fontSize: 14, lineHeight: '20px', overflowWrap: 'break-word' };
   return (
-    <Paper className="mst-rim" sx={{ p: 2, borderRadius: '16px', display: 'grid', gap: 0.75 }} data-mst="pupil-review">
+    <Paper
+      className="mst-rim"
+      sx={{ p: 2, borderRadius: '16px', display: 'grid', gap: 0.75, textWrap: 'pretty' }}
+      data-mst="pupil-review"
+    >
       <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 600, color: 'var(--mst-ink-2)' }}>
         {PLAY.questionOf(item.question_number)}
       </Typography>
       <Typography
         component="div"
-        sx={{ fontSize: 15, lineHeight: '24px', fontWeight: 500, overflowWrap: 'break-word' }}
+        sx={{ fontSize: 15, lineHeight: '24px', fontWeight: 500, overflowWrap: 'break-word', textWrap: 'pretty' }}
       >
         <MathTextDisplay text={item.question_text} />
       </Typography>
@@ -80,12 +85,12 @@ function ReviewItem({ item }) {
   );
 }
 
-// Right, partly right, not quite or waiting for a mark, with "9 of 10 points" when the run shows points.
+// Right, partly right, not quite or waiting for a mark (from the AI, or from the teacher when the AI gave up), with
+// "9 of 10 points" when the run shows points.
 function Verdict({ item, answered }) {
-  if (item.marking_status === 'pending') {
-    return (
-      <Typography sx={{ fontSize: 14, lineHeight: '20px', color: 'var(--mst-ink-2)' }}>{PLAY.waitingMark}</Typography>
-    );
+  const waiting = waitingVerdict(item);
+  if (waiting) {
+    return <Typography sx={{ fontSize: 14, lineHeight: '20px', color: 'var(--mst-ink-2)' }}>{waiting}</Typography>;
   }
   const points = item.points_earned;
   const max = item.max_points;

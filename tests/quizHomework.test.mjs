@@ -119,6 +119,13 @@ test("the due line, the time taken, and a pupil's answers in words", () => {
   assert.equal(answerWords({ question_type: 'short_answer', student_answer: null }), 'No answer');
 });
 
+test('one point says "point", any other count "points", counting the total (DES-S F3)', () => {
+  assert.equal(HOMEWORK.pointsOf(0, 1), '0 of 1 point');
+  assert.equal(HOMEWORK.pointsOf(1, 2), '1 of 2 points');
+  assert.equal(HOMEWORK.pointsOf(2, 2), '2 of 2 points');
+  assert.equal(HOMEWORK.pointsOf(1.5, 4), '1.5 of 4 points');
+});
+
 test('no word the screens never say', () => {
   const said = Object.values(HOMEWORK).map((word) =>
     typeof word === 'function' ? word({ count: 2, all: true, average: 1, max: 2 }, 3) : word

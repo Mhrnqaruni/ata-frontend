@@ -1,16 +1,19 @@
-// The end of a live quiz (Phase 1.47 design.md §3.5; ST13, ST14): "You got 26 of 40 points", the kinds of answers, a
-// kind word, See my answers, and the top 5 if shown: places only above 0 points (1, 1, 3), else "You: 0 points".
+// The end of a live quiz (Phase 1.47 design.md §3.5; ST13, ST14; Phase 1.68 §3.3): the score, or "All done!" and
+// "Checking your answers…" while marks land, the kinds of answers, See my answers, and the top 5 (places above 0).
 // Area: quizzes
 
 import { useState } from 'react';
 import { Alert, Box, Button, Paper, Skeleton, Typography } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
 import EmojiEventsRounded from '@mui/icons-material/EmojiEventsRounded';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { ordinal } from '../live/words';
 import AnswerReview from './AnswerReview';
+import ScoreLine from './ScoreLine';
 import { getLiveReview } from './api';
+import { liveDone, liveMarks, markingStage, marksWait } from './marking';
 import { answerKinds, placed } from './playState';
+import { useMarkingWatch } from './useMarkingWatch';
 import { PLAY } from './words';
 
 const pop = keyframes`
@@ -21,15 +24,24 @@ const pop = keyframes`
 // place: the pupil's place; end: { showResults, showLeaderboard }; leaderboard: the top 5 the socket sent.
 export default function LiveEnd({ place, end, leaderboard }) {
   const [reviewing, setReviewing] = useState(false);
-  const review = useQuery({
-    queryKey: ['quizPupil', place.session.id, 'review'],
-    queryFn: () => getLiveReview(place.session.id, place.guestToken),
-    enabled: Boolean(end?.showResults),
-    staleTime: Infinity,
-  });
-  if (reviewing && review.data) return <AnswerReview review={review.data} onBack={() => setReviewing(false)} />;
+  const client = useQueryClient();
+  const key = ['quizPupil', place.session.id, 'review'];
+  const ask = () => getLiveReview(place.session.id, place.guestToken);
+  // Each later read goes into the cache beside the first, and a failed one changes nothing: the card stays as it was.
+  const take = (reply) => client.setQueryData(key, reply);
+  const review = useQuery({ queryKey: key, queryFn: ask, enabled: Boolean(end?.showResults), staleTime: Infinity });
   const data = review.data;
-  const scored = data && !data.marking_pending;
+  const marks = liveMarks(data);
+  // Typed answers' marks can still be landing: asks every 5 s, for up to 4 minutes, until the score is here or only the
+  // teacher's marks are left. An answer the AI gave up on doesn't stop it while another is still pending (§3.3, D13).
+  const expired = useMarkingWatch({ active: Boolean(data) && !liveDone(data), ask, onReply: take, isDone: liveDone });
+  if (reviewing && data) return <AnswerReview review={data} onBack={() => setReviewing(false)} />;
+  const stage = markingStage({ ...marks, expired });
+  // Opening the answers asks again while marks wait, quietly (design.md §3.2).
+  const open = () => {
+    setReviewing(true);
+    if (marksWait(data)) ask().then(take, () => {});
+  };
   const places = end?.showLeaderboard ? placed(leaderboard) : [];
   return (
     <Box sx={{ display: 'grid', gap: 2, pt: 3 }}>
@@ -69,17 +81,17 @@ export default function LiveEnd({ place, end, leaderboard }) {
             '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
           }}
         >
-          {scored ? (
+          {stage !== 'marked' ? (
+            <Typography
+              sx={{ fontFamily: 'var(--font-display)', fontSize: 24, lineHeight: '30px', fontWeight: 600, mb: 1 }}
+            >
+              {PLAY.allDone}
+            </Typography>
+          ) : null}
+          <ScoreLine stage={stage}>
             <Score data={data} />
-          ) : (
-            <Typography sx={{ fontSize: 17, lineHeight: '24px' }}>{PLAY.markingPending}</Typography>
-          )}
-          <Button
-            variant="contained"
-            size="large"
-            onClick={() => setReviewing(true)}
-            sx={{ mt: 1, minHeight: 56, fontSize: 17 }}
-          >
+          </ScoreLine>
+          <Button variant="contained" size="large" onClick={open} sx={{ mt: 1, minHeight: 56, fontSize: 17 }}>
             {PLAY.seeAnswers}
           </Button>
         </Paper>

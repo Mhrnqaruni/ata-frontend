@@ -3,18 +3,13 @@
 // Area: quizzes
 
 import { Box, Paper, Typography } from '@mui/material';
-import { keyframes } from '@mui/material/styles';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
 import { secondsLeft } from '../live/liveClock';
 import { useNow } from '../live/useNow';
 import MathTextDisplay from '../../../components/common/MathTextDisplay';
 import { closedOutcome } from './playState';
+import WaitingDot from './WaitingDot';
 import { PLAY } from './words';
-
-const pulse = keyframes`
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.35; }
-`;
 
 // question: the closed question; feedback: the server's right or wrong, or null when the teacher hides it; answered:
 // whether this pupil's answer went in; movesOnAt: moving on by itself.
@@ -37,19 +32,7 @@ export default function LiveClosed({ question, feedback, answered, movesOnAt }) 
           {outcome.tone === 'right' ? (
             <CheckCircleRounded aria-hidden="true" sx={{ fontSize: 48, color: 'var(--mst-ok-ink)' }} />
           ) : null}
-          {outcome.tone === 'waiting' ? (
-            <Box
-              aria-hidden="true"
-              sx={{
-                width: 12,
-                height: 12,
-                borderRadius: '50%',
-                bgcolor: 'var(--mst-accent)',
-                animation: `${pulse} 1.2s ease-in-out infinite`,
-                '@media (prefers-reduced-motion: reduce)': { animation: 'none' },
-              }}
-            />
-          ) : null}
+          {outcome.tone === 'waiting' ? <WaitingDot /> : null}
           <Typography sx={{ fontSize: 22, lineHeight: '28px', fontWeight: 600, overflowWrap: 'break-word' }}>
             {outcome.title}
           </Typography>
@@ -79,7 +62,10 @@ export default function LiveClosed({ question, feedback, answered, movesOnAt }) 
 function Explanation({ text }) {
   if (!text) return null;
   return (
-    <Typography component="div" sx={{ mt: 0.5, fontSize: 15, lineHeight: '24px', color: 'var(--mst-ink-2)' }}>
+    <Typography
+      component="div"
+      sx={{ mt: 0.5, fontSize: 15, lineHeight: '24px', color: 'var(--mst-ink-2)', textWrap: 'balance' }}
+    >
       <MathTextDisplay text={text} />
     </Typography>
   );

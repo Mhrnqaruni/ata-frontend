@@ -339,5 +339,7 @@ test('PresentJoin: dark and full screen, Esc and leaving full screen close it, S
   // Once the quiz runs, the page's own view replaces the joining details.
   const running = await render(React.createElement(PresentJoin, { ...props, open: true }, 'Question 3 of 12'));
   assert.match(textOf(running.toJSON()), /^Question 3 of 12Exit Present$/);
+  const exit = all(running, 'Button').find((node) => textOf(node) === 'Exit Present');
+  assert.equal(exit.props.sx.whiteSpace, 'nowrap', 'the label stays on one line, even on a phone (DES-S F12)');
   await act(async () => running.unmount());
 });

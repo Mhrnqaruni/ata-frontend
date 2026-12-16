@@ -4,6 +4,9 @@
 
 import { formatDate, formatDateTime } from '../../../utils/dates';
 
+// "point" for exactly 1 and "points" for any other count: the noun follows the number it counts.
+const pts = (n) => (Number(n) === 1 ? 'point' : 'points');
+
 export const PLAY = {
   joinTitle: 'Join a quiz',
   joinCodeLine: 'Type the code your teacher shows you.',
@@ -29,8 +32,8 @@ export const PLAY = {
   change: 'Change',
   questionOf: (number, total) => (total ? `Question ${number} of ${total}` : `Question ${number}`),
   // The points line by type (Phase 1.47 R5, C10): never "if right" on a typed answer.
-  points: (points) => `${points} points`,
-  upTo: (points) => `Up to ${points} points`,
+  points: (points) => `${points} ${pts(points)}`,
+  upTo: (points) => `Up to ${points} ${pts(points)}`,
   poll: 'A poll · no points',
   typeAnswer: 'Type your answer',
   send: 'Send',
@@ -48,10 +51,10 @@ export const PLAY = {
   notQuite: 'Not quite.',
   answerWas: (answer) => `The answer was ${answer}.`,
   // A typed answer once marked: its points at Close or Same meaning, and the accepted answer when it wasn't right.
-  rightPoints: (earned, max) => `Right · ${earned} of ${max} points`,
-  notRightPoints: (earned, max) => `Not quite · ${earned} of ${max} points.`,
+  rightPoints: (earned, max) => `Right · ${earned} of ${max} ${pts(max)}`,
+  notRightPoints: (earned, max) => `Not quite · ${earned} of ${max} ${pts(max)}`,
   accepted: (answer) => `Accepted: ${answer}`,
-  pointsEarned: (points) => `+${points} points`,
+  pointsEarned: (points) => `+${points} ${pts(points)}`,
   checking: 'Checking your answer…',
   nextSoon: 'Next question…',
   nextIn: (seconds) => `Next question in ${seconds} s`,
@@ -75,21 +78,28 @@ export const PLAY = {
   wellDone: 'Well done!',
   goodTry: 'Good try. See what you missed.',
   markingPending: 'Your score shows when your teacher finishes marking.',
+  // The score line while the AI still marks typed answers (Phase 1.68 design.md §3.1, §3.3): the first 4 minutes, then
+  // the plain line, with See my answers there or (feedback off, homework only) without it.
+  checkingAnswers: 'Checking your answers…',
+  scoreLaterAnswers: "Your score isn't ready yet. Your marks will show in your answers once marking is done.",
+  scoreLaterHere: "Your score isn't ready yet. It will show here once marking is done.",
   seeAnswers: 'See my answers',
   back: 'Back',
   allDone: 'All done!',
   answersWithTeacher: 'Your answers are with your teacher.',
   top5: 'Top 5',
   you: 'You',
-  youPoints: (score) => `You: ${score} points`,
+  youPoints: (score) => `You: ${score} ${pts(score)}`,
   yourAnswer: 'Your answer',
   rightAnswer: 'Right answer',
   noAnswer: 'No answer',
-  pointsOf: (earned, max) => `${earned} of ${max} points`,
+  pointsOf: (earned, max) => `${earned} of ${max} ${pts(max)}`,
   rightWord: 'Right',
   partlyRight: 'Partly right',
   notQuiteWord: 'Not quite',
   waitingMark: 'Waiting for a mark',
+  // An answer the AI gave up on (Phase 1.68 design.md §3.2, §3.3): the teacher marks it.
+  teacherWillMark: 'Your teacher will mark this',
   teacherChanged: 'Your teacher changed this',
   explanation: 'Why',
   reviewFailed: "Couldn't load your answers. Try again.",
@@ -123,9 +133,9 @@ export const PLAY = {
   handInLine: "You can't change your answers after.",
   keepWorking: 'Keep working',
   handingIn: 'Handing in…',
-  handedIn: (teacher, when) => `Handed in${teacher ? ` to ${teacher}` : ''} · ${when}`,
-  handedInBare: 'Handed in',
-  yourPoints: (score, max) => `You got ${score} of ${max} points`,
+  // The heading: "Handed in to Ms Patel", or just "Handed in"; the time goes on its own line under it.
+  handedIn: (teacher) => `Handed in${teacher ? ` to ${teacher}` : ''}`,
+  yourPoints: (score, max) => `You got ${score} of ${max} ${pts(max)}`,
   done: 'Done',
   closedNow: 'This homework has closed. Your saved answers went to your teacher.',
 };

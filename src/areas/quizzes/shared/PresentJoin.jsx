@@ -155,7 +155,11 @@ export default function PresentJoin({ open, onClose, code, here, children, contr
           }}
         >
           {controls}
-          <Button startIcon={<CloseFullscreenRounded />} onClick={() => latest.current.onClose?.()}>
+          <Button
+            startIcon={<CloseFullscreenRounded />}
+            onClick={() => latest.current.onClose?.()}
+            sx={{ whiteSpace: 'nowrap' }}
+          >
             {WORDS.exitPresent}
           </Button>
         </Box>

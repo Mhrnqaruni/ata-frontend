@@ -21,7 +21,7 @@ export const PHONE = '(max-width: 599px)';
 // room: the room state; keyQuestion: the run's copy of the question; total: the quiz's questions; split: who answered;
 // seconds and movesOnIn: the clocks in whole seconds; counts: the answer counts once shown; showBoard: the top 5, with
 // nameOf(id) for its class-list names. action and actions: the main button; choice: a timed run's small control in its
-// place (timedChoice()); everyone: every pupil has answered; waiting: Next is held for the marks; last: last question.
+// place (timedChoice()); everyone: every pupil has answered; last: last question.
 export default function QuestionPanel({
   room,
   keyQuestion,
@@ -36,7 +36,6 @@ export default function QuestionPanel({
   actions,
   choice,
   everyone,
-  waiting,
   last,
 }) {
   const { question, closed } = room;
@@ -49,7 +48,6 @@ export default function QuestionPanel({
       action={action}
       busy={actions.busy}
       onPress={actions.onPress}
-      waiting={waiting}
       seconds={closed ? movesOnIn : null}
       size={phone ? 'medium' : 'large'}
       fullWidth={!phone}

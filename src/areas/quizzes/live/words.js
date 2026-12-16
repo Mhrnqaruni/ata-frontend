@@ -44,7 +44,6 @@ export const LIVE = {
   nextIn: (seconds) => `Next question in ${seconds} s`,
   // Typed answers waiting for the AI's marks (C2, C9; design.md §3.4).
   marking: 'Marking typed answers…',
-  markingWait: 'Marking… one moment',
   partPoints: (count) => `${count} with part points`,
   toMarkLater: (count) => `${count} answer${count === 1 ? '' : 's'} to mark after the quiz`,
   waitingForYou: 'Pupils wait for you to move on.',

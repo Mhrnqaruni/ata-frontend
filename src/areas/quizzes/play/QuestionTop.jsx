@@ -50,6 +50,7 @@ export default function QuestionTop({ number, total, points, aside = null, text,
           maxHeight: 120,
           overflowY: 'auto',
           overflowWrap: 'break-word',
+          textWrap: 'pretty',
           mb: 2,
         }}
       >

@@ -13,6 +13,7 @@ import PendingMarks from './PendingMarks';
 import PupilTable from './PupilTable';
 import QuestionList from './QuestionList';
 import Summary from './Summary';
+import useMarksLanding from './useMarksLanding';
 import { RESULTS } from './words';
 
 export function ResultsSkeleton() {
@@ -61,6 +62,7 @@ export default function RunResults({ quizId, quiz, run, runs, summary, extras })
   useEffect(() => {
     if (pickedId) showPupils();
   }, [pickedId]);
+  useMarksLanding({ summary, extras }); // reads again while the AI marks the last typed answers
   // The extras' notice sits above the summary, so the page waits for both rather than jump when it arrives.
   if (summary.isPending || (extras.isPending && extras.fetchStatus === 'fetching')) return <ResultsSkeleton />;
   if (!summary.data) {
@@ -96,7 +98,9 @@ export default function RunResults({ quizId, quiz, run, runs, summary, extras })
   return (
     <div className="quiz-results-body" data-refreshing={summary.isPlaceholderData ? 'true' : undefined}>
       <QueryNotice label={RESULTS.theseResults} query={summary} />
-      {run.kind === 'live' ? <PendingMarks runId={run.id} waiting={extras.data?.waiting ?? 0} /> : null}
+      {run.kind === 'live' ? (
+        <PendingMarks marking={extras.data?.marking ?? 0} runId={run.id} waiting={extras.data?.waiting ?? 0} />
+      ) : null}
       <Summary onBelow={() => setFilter(onlyBelow ? null : { kind: 'below' })} onlyBelow={onlyBelow} summary={data} />
       {nobody ? null : (
         <div className="quiz-results-halves">

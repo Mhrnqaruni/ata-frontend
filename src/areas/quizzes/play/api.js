@@ -80,9 +80,15 @@ export const saveHomeworkAnswer = (sessionId, token, questionId, answer) =>
 export const goToQuestion = (sessionId, token, index) =>
   call('post', homework(sessionId, '/navigate'), { question_index: index }, pupil(token), "Couldn't move on.");
 
-// { final_score, total_possible_points, percentage, submitted_at }; the score is null when the teacher hides it.
+// { final_score, total_possible_points, percentage, submitted_at, marking_pending, needs_teacher }; the score is null
+// when the teacher hides it, and while a typed answer's mark is still to come or needs the teacher (Phase 1.68).
 export const handIn = (sessionId, token) =>
   call('post', homework(sessionId, '/submit'), { confirm: true }, pupil(token), "Couldn't hand it in. Try again.");
+
+// The pupil's place and marks: { status, score, marking_pending, needs_teacher, submitted_at, ... }, read again while
+// a mark is still to come (Phase 1.68 design.md §3.1). The score is null while marking_pending or needs_teacher.
+export const getHomeworkProgress = (sessionId, token) =>
+  call('get', homework(sessionId, '/progress'), undefined, pupil(token), "Couldn't check your score.");
 
 // The review after handing in; 403 "Your teacher will share the answers later" when feedback is off.
 export const getHomeworkReview = (sessionId, token) =>

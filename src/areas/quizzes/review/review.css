@@ -25,9 +25,10 @@
 .mst-qr-none { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-ink-2); }
 .mst-qr-picture { display: block; max-width: 100%; max-height: 240px; border: 1px solid var(--mst-edge); border-radius: 12px; object-fit: contain; }
 
-/* the chips: "Marked by you" has an accent outline, "Waiting for a mark" a dashed warning edge */
+/* the chips: "Marked by you" has an accent outline, "Waiting for a mark" a dashed warning edge, "Needs your mark" a solid one */
 .mst-qr-chip.MuiChip-outlined[data-key="teacher"] { border-color: var(--mst-accent); background: transparent; color: var(--mst-accent-ink); }
 .mst-qr-chip.MuiChip-outlined[data-key="waiting"] { border: 1px dashed var(--mst-warn); background: transparent; color: var(--mst-warn-ink); }
+.mst-qr-chip.MuiChip-outlined[data-key="needs"] { border: 1px solid var(--mst-warn); background: transparent; color: var(--mst-warn-ink); }
 
 /* the AI comment: its sparkle in the AI stroke, and the skeleton while it's written */
 .mst-qr-ai { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; line-height: 16px; font-weight: 500; color: var(--mst-ink-2); }
