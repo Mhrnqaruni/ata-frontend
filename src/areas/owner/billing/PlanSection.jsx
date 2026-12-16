@@ -8,6 +8,8 @@ import { Button, Menu, MenuItem, Tooltip } from '@mui/material';
 import ArrowDropDownRounded from '@mui/icons-material/ArrowDropDownRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
+import EndAccessDialog from '../access/EndAccessDialog';
+import RestoreAccessDialog from '../access/RestoreAccessDialog';
 import ActionDialog from './ActionDialog';
 import ChangesTable from './ChangesTable';
 import { CreditLimits, CreditMembers, OrgCreditsHead } from './CreditParts';
@@ -16,7 +18,11 @@ import PlanFacts from './PlanFacts';
 import { GrantsTable, HistoryTable, LimitsTable, MembersTable, OverridesTable, UsageTable } from './PlanTables';
 import ResetLinkDialog from './ResetLinkDialog';
 import { DORMANT } from './billingWords';
-import { actionOf, actionRows, actionsFor } from './actionRules';
+import { actionOf, actionRows, actionsFor, titleFor } from './actionRules';
+
+// The actions that need the teacher's own account, and those with a dialog of their own rather than ActionDialog.
+const NEEDS_USER = ['reset_link', 'end_access'];
+const OWN_DIALOG = ['reset_link', 'end_access', 'restore_access'];
 
 // The card every Plan section sits in, so the section bar can find it while the account is still loading.
 export function PlanShell({ link, children }) {
@@ -82,7 +88,7 @@ function MoreMenu({ actions, launched, onPick }) {
 // The actions that fit this account, by use (actionRules.actionRows): outlined buttons, then "More". A trial action says
 // why it is off before launch.
 function ActionButtons({ kind, plan, launched, hasUser, onPick }) {
-  const actions = actionsFor(kind, plan).filter((action) => action.key !== 'reset_link' || hasUser);
+  const actions = actionsFor(kind, plan).filter((action) => !NEEDS_USER.includes(action.key) || hasUser);
   const { main, more } = actionRows(actions);
   return (
     <div className="owner-actions" data-mst="owner-actions">
@@ -190,7 +196,18 @@ export default function PlanSection({ detail, user }) {
         <Quiet>No owner actions on this account yet.</Quiet>
       )}
       {acting === 'reset_link' ? <ResetLinkDialog onClose={close} user={user} /> : null}
-      {acting && acting !== 'reset_link' ? (
+      {acting === 'end_access' ? (
+        <EndAccessDialog
+          emails={user.email}
+          intro={actionOf('end_access').note}
+          onClose={close}
+          title={titleFor(actionOf('end_access'), accountName)}
+        />
+      ) : null}
+      {acting === 'restore_access' ? (
+        <RestoreAccessDialog label={accountName} onClose={close} spaceId={space.space_id} />
+      ) : null}
+      {acting && !OWN_DIALOG.includes(acting) ? (
         <ActionDialog
           credits={(detail.limits || []).some((row) => row.unit === 'credits')}
           initial={start}

@@ -51,6 +51,9 @@ export const useBusiness = (month) => useOwnerRead('business', '/business', { mo
 export const useSignups = (query) => useOwnerRead('signups', '/signups', query);
 export const useOverFairUse = (query) => useOwnerRead('over-fair-use', '/over-fair-use', query);
 export const useBillingProblems = (query) => useOwnerRead('billing-problems', '/billing-problems', query);
+// Vouchers (Phase 1.67, SOT-5.1): the list (End access's too with origin=all), and one voucher with its uses.
+export const useVouchers = (query) => useOwnerRead('vouchers', '/vouchers', query);
+export const useVoucher = (id) => useOwnerRead('voucher', `/vouchers/${enc(id)}`, {}, ALONE);
 
 // A write: mutate({ id, body }), with `id` for the routes that name one. After it works, what the owner has open is
 // read again (the promise is returned, so a page can wait for the new answer); a preview changes nothing.
@@ -66,6 +69,8 @@ const BILLING = [
   'signups',
   'over-fair-use',
   'billing-problems',
+  'vouchers',
+  'voucher',
 ];
 function useOwnerWrite(route, { refresh = true } = {}) {
   const client = useQueryClient();
@@ -88,8 +93,17 @@ export const useSavePlan = (code) => useOwnerWrite(() => ['PUT', `/plans/${enc(c
 export const useSaveSettings = () => useOwnerWrite(() => ['PUT', '/plan-settings']);
 // What a settings save would record and who a lower amount affects (Phase 1.62, SOT-3): the save's body, no reason.
 export const usePreviewSettings = () => useOwnerWrite(() => ['POST', '/plan-settings/preview'], { refresh: false });
+// End access (Phase 1.67, SOT-6.2): the check changes nothing; the end reads again what the owner has open.
+export const useAccessPreview = () => useOwnerWrite(() => ['POST', '/access/preview'], { refresh: false });
+export const useEndAccess = () => useOwnerWrite(() => ['POST', '/access/end']);
 export const useSpaceAction = () => useOwnerWrite((id) => ['POST', `/spaces/${enc(id)}/actions`]);
 export const useResetLink = () => useOwnerWrite((id) => ['POST', `/users/${enc(id)}/reset-link`]);
+// A voucher's writes take no reason: the server writes one into the record, with the code masked (D12, QA Q16).
+export const useMakeVoucher = () => useOwnerWrite(() => ['POST', '/vouchers']);
+export const useEditVoucher = () => useOwnerWrite((id) => ['PATCH', `/vouchers/${enc(id)}`]);
+export const useSwitchVoucher = () => useOwnerWrite((id) => ['POST', `/vouchers/${enc(id)}/switch`]);
+// Send by email (S5.2): the answer says who it went to and why any were skipped; the refresh re-reads the room left.
+export const useSendVoucher = () => useOwnerWrite((id) => ['POST', `/vouchers/${enc(id)}/send`]);
 
 // Where a problem's row goes: its task's log, or, for a record with no AI task, its assessment or its owner.
 export function problemLink(problem) {

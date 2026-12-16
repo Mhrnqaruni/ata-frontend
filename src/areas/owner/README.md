@@ -12,6 +12,7 @@ The owner's admin panel at `/owner` (Phase 1.44): the screens say "Admin", the c
 | `format.js` | Design §5's numbers: tokens, cost, durations, UTC times and model names. |
 | `components/` | The shared parts below. |
 | `billing/` | Plans, plan settings, an account's Plan section and the owner's actions (Phase 1.53): see below. |
+| `vouchers/` | The Vouchers tab's parts (Phase 1.67): New voucher, Edit, Send by email, the copy button and the state chip. `voucherRules` (the forms' defaults, checks and bodies) and `voucherWords` (the tab's words, design.md §5.3) are tested in `tests/ownerVouchers.test.mjs`; `voucherSend` (Send's words, the addresses, the daily cap's room) in `tests/ownerVoucherSend.test.mjs`. The pages are `pages/VouchersPage.jsx` and `pages/VoucherPage.jsx`. |
 | `pages/` | One file per page. |
 
 ## The shared parts (design §3.13)
@@ -34,6 +35,7 @@ Colours come only from the theme's tokens; charts draw one series in `--mst-acce
 - **Pure logic, tested in `tests/owner*.test.mjs`:** `ukTime` (UK dates and the field that types them), `planRules`, `settingsRules`, `actionRules` (which actions fit an account, their fields, checks and bodies), `listState` (filters and the cursor in the address), `months`, `links`, `changeWords`, `planWords`, `businessRules`, `reasonRule`.
 - **`ReasonDialog`:** the one dialog for a change: its fields, a required Reason (5 to 500 characters) and the verb as its button. A refusal shows inside it.
 - **`PlanSection`:** an account's Plan section, with the action buttons. A new action is one entry in `actionRules.js` (its button, fields and body), not a new dialog.
+- **End access and Restore early access** (Phase 1.67, `access/`): two entries in `actionRules.js`, from `access/accessRules.js`, each with a dialog of its own. End access has steps (check, end, results) and also takes a pasted list; Restore says until when, from Plan settings.
 - **Lists page by cursor** (`OwnerTable`'s `pager`, from `listState.pagerFor()`): Previous needs no stored state, because the cursors before the page are in the address.
 - **Before plans launch** every billing answer says `launched: false`, and `LaunchBanner` says "Plans aren't launched yet".
 - **UK time:** the billing pages show UK dates ("Resets at midnight UK time"); the rest of the panel stays in UTC.

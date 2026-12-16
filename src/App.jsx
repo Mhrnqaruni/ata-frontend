@@ -63,6 +63,8 @@ const OwnerAccess = lazyPage(() => import('./areas/owner/pages/AccessPage'));
 const OwnerPlans = lazyPage(() => import('./areas/owner/pages/PlansPage'));
 const OwnerPlan = lazyPage(() => import('./areas/owner/pages/PlanPage'));
 const OwnerPlanSettings = lazyPage(() => import('./areas/owner/pages/PlanSettingsPage'));
+const OwnerVouchers = lazyPage(() => import('./areas/owner/pages/VouchersPage'));
+const OwnerVoucher = lazyPage(() => import('./areas/owner/pages/VoucherPage'));
 const OwnerOrganization = lazyPage(() => import('./areas/owner/pages/OrganizationPage'));
 const OwnerBusiness = lazyPage(() => import('./areas/owner/pages/BusinessPage'));
 const OwnerSignups = lazyPage(() => import('./areas/owner/pages/SignupsPage'));
@@ -88,6 +90,8 @@ const SharedLibraryPage = lazyPage(() => import('./areas/shared_library/SharedLi
 const JoinOrganizationPage = lazyPage(() => import('./areas/organizations/JoinPage'));
 // The teacher's Settings (Phase 1.53): account, plan and billing, usage, organisation and appearance, one section a page.
 const SettingsPage = lazyPage(() => import('./areas/settings/SettingsPage'));
+// The plans page (Phase 1.67): your plan, the three plans with no prices, and the voucher box.
+const PlansPage = lazyPage(() => import('./areas/settings/plans/PlansPage'));
 const ResetPasswordPage = lazyPage(() => import('./areas/settings/ResetPasswordPage'));
 // The limit dialog and the terms dialog (Phase 1.53): a plan refusal anywhere in the teacher's shell opens the first.
 import LimitDialogHost from './areas/settings/LimitDialogHost';
@@ -112,6 +116,7 @@ const TEACHER_PAGES = [
   Chatbot,
   SharedLibraryPage,
   SettingsPage,
+  PlansPage,
   OrganizationPage,
   ClassDetails,
   NewAssessmentV2,
@@ -210,6 +215,8 @@ const ThemedApp = () => {
               <Route path="/owner/plans" element={<OwnerPlans />} />
               <Route path="/owner/plans/:code" element={<OwnerPlan />} />
               <Route path="/owner/plan-settings" element={<OwnerPlanSettings />} />
+              <Route path="/owner/vouchers" element={<OwnerVouchers />} />
+              <Route path="/owner/vouchers/:voucher_id" element={<OwnerVoucher />} />
               <Route path="/owner/organizations/:space_id" element={<OwnerOrganization />} />
               <Route path="/owner/business" element={<OwnerBusiness />} />
               <Route path="/owner/signups" element={<OwnerSignups />} />
@@ -316,6 +323,7 @@ const ThemedApp = () => {
               <Route path="/students/:student_id" element={<StudentProfile />} />
               <Route path="/organisation" element={<OrganizationPage />} />
               <Route path="/settings/:section?" element={<SettingsPage />} />
+              <Route path="/plans" element={<PlansPage />} />
               <Route path="/library" element={<SharedLibraryPage />} />
               <Route path="/tools" element={<AITools />} />
               <Route path="/tools/question-generator" element={<QuestionGenerator />} />

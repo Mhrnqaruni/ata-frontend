@@ -38,10 +38,29 @@ export function refundWindow(plan, now = Date.now()) {
   return now >= start.getTime() && now - start.getTime() <= 14 * DAY;
 }
 
-// The actions each state would have, by id. Only these can be built now; "choose" and "see plans" wait for next phase.
+// The actions each state would have, by id. Only these can be built now; "choose" waits for card payments.
 const BUILT = new Set(['change', 'cancel', 'keep', 'updateCard', 'manage']);
+const PAID = ['active', 'past_due'];
 
 const act = (id, label, variant = 'contained') => ({ id, label, variant });
+
+/**
+ * The plan's own buttons while payments are on, then the two ways to the plans page (Phase 1.67, SOT-7.1, design §3.3
+ * and §3.4): "See plans", and "Use a voucher", which a paid plan hides because it could only refuse (QA Q90). A paused
+ * organisation leads with the voucher. "See plans" is contained only when the card has no button of its own.
+ */
+function withWaysIn(card, me) {
+  const own = me.payments === 'off' ? [] : card.actions.filter((action) => BUILT.has(action.id));
+  const status = me.plan.status;
+  const paused = status === 'ended';
+  const lead = paused || own.length ? 'outlined' : 'contained';
+  const see = act('seePlans', PLAN.actions.seePlans, lead);
+  const voucher = act('voucher', PLAN.actions.voucher, paused ? 'contained' : 'outlined');
+  let ways = [see, voucher];
+  if (PAID.includes(status)) ways = [see];
+  else if (paused) ways = [voucher, see];
+  return { ...card, actions: [...own, ...ways], note: null };
+}
 
 // The first month allowance's reset date: when "Allowances reset on 1 Dec" is.
 const resetDate = (me, now) => ukDate(me.allowances.find((a) => a.period === 'month' && a.resetsAt)?.resetsAt, now);
@@ -67,7 +86,7 @@ function personal(me, now) {
       title: name,
       chip: { label: PLAN.chips.early, tone: 'accent' },
       lines: [PLAN.early(until)],
-      actions: [act('seePlans', PLAN.actions.seePlans, 'outlined')],
+      actions: [],
     };
   }
   if (plan.status === 'owner_given') {
@@ -135,14 +154,11 @@ function withCredits(card, me, now) {
 
 /**
  * The Personal plan card: { title, chip: { label, tone } | null, lines, actions: [{ id, label, variant }], note }.
- * `me` is plansService.readPlanMe's answer after launch. While payments are off, no action shows, and a state that would
- * have had one says "Paid plans aren't available yet."
+ * `me` is plansService.readPlanMe's answer after launch. While payments are off, its buttons are the ways to the plans
+ * page (withWaysIn).
  */
 export function personalCard(me, now = Date.now()) {
-  const card = withCredits(personal(me, now), me, now);
-  const wanted = card.actions.length > 0;
-  const actions = me.payments === 'off' ? [] : card.actions.filter((action) => BUILT.has(action.id));
-  return { ...card, actions, note: me.payments === 'off' && wanted ? PLAN.paymentsOff : null };
+  return withWaysIn(withCredits(personal(me, now), me, now), me);
 }
 
 /**
@@ -229,10 +245,11 @@ export function organisationCard(me, now = Date.now()) {
   if (credits?.period === 'month' && credits.limit > 0 && me.plan.status !== 'ended') {
     card.lines = [...card.lines, CREDITS.perTeacher(credits.limit)];
   }
-  const wanted = card.actions.length > 0;
-  const actions = me.payments === 'off' ? [] : card.actions.filter((action) => BUILT.has(action.id));
-  return { ...card, actions, note: me.payments === 'off' && wanted ? PLAN.paymentsOff : null };
+  return withWaysIn(card, me);
 }
+
+/** Where a way to the plans page goes: See plans to /plans, Use a voucher to its box; null for any other action. */
+export const plansPathFor = (id) => ({ seePlans: '/plans', voucher: '/plans#voucher' })[id] ?? null;
 
 /** Which Stripe page an action opens: the card's own flow, or the portal's home for everything else. */
 export const portalFlowFor = (id) => (id === 'updateCard' ? 'card' : null);

@@ -30,7 +30,7 @@
 .owner-grid-table .MuiOutlinedInput-root { width: 148px; background: var(--mst-well); }
 
 /* the dialogs: the sentence first, then the fields and the reason */
-.owner-dialog-body.MuiDialogContent-root { display: grid; gap: 16px; padding-top: 8px; }
+.owner-dialog-body.MuiDialogContent-root { display: grid; grid-auto-rows: max-content; gap: 16px; padding-top: 8px; }
 .owner-dialog-line { margin: 0; color: var(--mst-ink); font-size: 15px; line-height: 24px; }
 .owner-affected { display: grid; gap: 6px; margin: 0; padding: 0 0 0 20px; color: var(--mst-ink); font-size: 15px; line-height: 24px; }
 

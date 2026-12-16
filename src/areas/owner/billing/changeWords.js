@@ -246,6 +246,12 @@ function trialNote(item, launchAt, now) {
   };
 }
 
+// Automatic trials (Phase 1.67, SOT-8): nothing is retroactive, so the line says who the change reaches.
+const trialAutoNote = (item) => ({
+  warn: '',
+  text: `Teachers who sign up from now on ${item.after ? 'will' : "won't"} get a trial.`,
+});
+
 // A preview's change as the record keeps it ({ setting: value } on each side); a bare value is wrapped the same way.
 const sideOf = (change, side) => {
   const value = change[side];
@@ -271,6 +277,7 @@ export function settingsConfirmation(preview, launchAt, now = new Date()) {
       let note = null;
       if (item.path.startsWith('credit_amounts.')) note = amountNote(item, preview.affected);
       else if (item.path.startsWith('trial_days_')) note = trialNote(item, launchAt, now);
+      else if (item.path === 'trial_auto') note = trialAutoNote(item);
       blocks.push({ line: item.text, notes: note ? [note] : [] });
     }
     if (change.setting === 'credits_per_unit' && items.length) {

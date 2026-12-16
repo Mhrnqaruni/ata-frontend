@@ -33,7 +33,15 @@ test('Needs attention sits under Overview, and Billing has no Plan settings item
   assert.deepEqual(texts(OWNER_SECTIONS[0]), ['Overview', 'Needs attention']);
   assert.equal(OWNER_SECTIONS[0].label, null);
   const billing = OWNER_SECTIONS.find((group) => group.label === 'Billing');
-  assert.deepEqual(texts(billing), ['Plans', 'Business', 'Sign-ups to check', 'Low on credits', 'Billing problems']);
+  // Phase 1.67 (design.md §3.6): Vouchers comes after Plans.
+  assert.deepEqual(texts(billing), [
+    'Plans',
+    'Vouchers',
+    'Business',
+    'Sign-ups to check',
+    'Low on credits',
+    'Billing problems',
+  ]);
   assert.equal(
     all.some((item) => item.text === 'Plan settings'),
     false
@@ -44,9 +52,9 @@ test('Needs attention sits under Overview, and Billing has no Plan settings item
   );
 });
 
-test('the scrolling nav is eleven items, one fewer than before the fix', () => {
-  assert.equal(all.length, 11);
-  assert.equal(new Set(all.map((item) => item.path)).size, 11, 'no two items share an address');
+test('the scrolling nav is twelve items: eleven after the fix, and Vouchers (Phase 1.67)', () => {
+  assert.equal(all.length, 12);
+  assert.equal(new Set(all.map((item) => item.path)).size, 12, 'no two items share an address');
 });
 
 test('Plans is the current item on its own pages and on Plan settings, and nothing else is', () => {
@@ -62,4 +70,6 @@ test('Plans is the current item on its own pages and on Plan settings, and nothi
   assert.deepEqual(current('/owner/users/abc'), ['Users']);
   assert.deepEqual(current('/owner/organizations/org-1'), ['Organizations']);
   assert.deepEqual(current('/owner/over-fair-use'), ['Low on credits'], 'the old address, renamed (design §3.19)');
+  assert.deepEqual(current('/owner/vouchers'), ['Vouchers']);
+  assert.deepEqual(current('/owner/vouchers/3f9c2a1b'), ['Vouchers'], "a voucher's page keeps Vouchers current");
 });

@@ -1,0 +1,24 @@
+/* End access (Phase 1.67, design §3.10): the dialog's tables, its voucher fields and its plain lines. */
+/* Area: owner */
+
+/* a table on the solid data surface, scrolling inside the dialog after about 8 rows; names and addresses wrap */
+.owner-access-scroll.MuiTableContainer-root { max-height: 440px; overflow: auto; border: 1px solid var(--mst-edge); border-radius: 12px; background: var(--mst-solid); }
+.owner-access-table.MuiTable-root { table-layout: fixed; }
+.owner-access-table[data-cols="3"] th:nth-child(1) { width: 40%; }
+.owner-access-table[data-cols="3"] th:nth-child(2) { width: 32%; }
+.owner-access-table.owner-table .MuiTableCell-root { white-space: normal; overflow-wrap: anywhere; }
+.owner-access-table.owner-table tbody .MuiTableCell-root { vertical-align: top; }
+.owner-access-first { display: block; color: var(--mst-ink-2); }
+.owner-access-first[data-strong="true"] { color: var(--mst-ink); font-weight: 600; }
+.owner-access-first[data-tone="warn"] { color: var(--mst-warn-ink); font-weight: 600; }
+.owner-access-second { display: block; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; }
+
+/* "Give each a Teacher Pro voucher": its fields under the box, then how many emails can go now, in red when the list needs more */
+.owner-access-voucher { display: grid; gap: 16px; padding-left: 32px; }
+.owner-access-short.MuiTextField-root { max-width: 220px; }
+.owner-access-emails { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
+.owner-access-emails[data-over="true"] { color: var(--mst-bad-ink); font-weight: 600; }
+
+/* what happens, in plain lines (14/20, the second ink) */
+.owner-access-lines { display: grid; gap: 4px; }
+.owner-access-lines p { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }

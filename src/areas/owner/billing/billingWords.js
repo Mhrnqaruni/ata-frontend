@@ -104,6 +104,8 @@ export const CHANGE_WORDS = {
   end_trial: 'Ended a trial',
   give_plan: 'Gave a plan',
   end_plan: 'Ended a plan',
+  end_access: 'Ended access',
+  restore_access: 'Restored early access',
   set_seats: 'Set seats',
   set_limit: 'Changed a limit',
   grant: 'Granted extra',
@@ -111,7 +113,34 @@ export const CHANGE_WORDS = {
   create_reset_link: 'Helped back in',
   edit_plan: 'Edited a plan',
   set_launch: 'Set the launch date',
+  set_trial_auto: 'Switched Automatic trials',
   edit_settings: 'Changed plan settings',
   export: 'Exported data',
+  voucher_made: 'Made a voucher',
+  voucher_edited: 'Edited a voucher',
+  voucher_off: 'Switched a voucher off',
+  voucher_on: 'Switched a voucher on',
+  voucher_sent: 'Emailed a voucher',
 };
 export const changeLabel = (key) => (key ? CHANGE_WORDS[key] || humanise(key) : '—');
+
+// The Changes page's Action filter: an account's actions, then the trial switch and the vouchers' (Phase 1.67, F8),
+// so the owner can find every change the record keeps. Each has its own words above.
+export const CHANGE_FILTER = [
+  'extend_trial',
+  'restart_trial',
+  'end_trial',
+  'give_plan',
+  'set_limit',
+  'grant',
+  'set_seats',
+  'end_plan',
+  'end_access',
+  'restore_access',
+  'set_trial_auto',
+  'voucher_made',
+  'voucher_edited',
+  'voucher_off',
+  'voucher_on',
+  'voucher_sent',
+];

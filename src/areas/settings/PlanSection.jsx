@@ -7,7 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import { useSpace } from '../organizations/SpaceProvider';
 import CancelDialog from './CancelDialog';
 import PlanCard from './PlanCard';
-import { personalCard, portalFlowFor, seatCard } from './planCard';
+import { personalCard, plansPathFor, portalFlowFor, seatCard } from './planCard';
 import PortalRows from './PortalRows';
 import { usePlanMe } from './queries';
 import { LoadError, SectionLoading } from './SectionLoading';
@@ -28,7 +28,8 @@ export default function PlanSection() {
     : personalCard(me);
 
   function onAction(id) {
-    if (id === 'openOrg') navigate('/organisation');
+    if (plansPathFor(id)) navigate(plansPathFor(id));
+    else if (id === 'openOrg') navigate('/organisation');
     else if (id === 'cancel') setCancelling(true);
     else void portal.open(portalFlowFor(id));
   }

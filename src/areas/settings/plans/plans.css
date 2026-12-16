@@ -1,0 +1,132 @@
+/* The plans page (Phase 1.67, design §3.1 and §6): three cards whose rows line up, "Every plan includes" in their columns. */
+/* The cards measure the content's width, not the window's, because the sidebar can be open or collapsed. */
+/* Area: settings */
+
+/* minmax(0, 1fr), never auto: a card's or a field's natural width must never push the page sideways. */
+.mst-plans-body { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; container-type: inline-size; }
+
+/* ── The cards: stacked below 880 px of content ── */
+.mst-plans-cards { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.mst-plans-card { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; min-width: 0; padding: 24px; border-radius: 20px; }
+.mst-plans-card[data-current="true"] {
+  border-color: var(--mst-accent);
+  box-shadow: inset 0 0 0 1px var(--mst-accent), var(--mst-g1-hi), var(--mst-shadow-rest);
+}
+/* the skeletons are the cards' own heights in each layout, so the page doesn't jump when plans arrive (Designer gate G3) */
+.mst-plans-skeleton { height: 328px !important; border-radius: 20px !important; }
+
+.mst-plans-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; min-width: 0; }
+.mst-plans-title { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; letter-spacing: -0.01em; color: var(--mst-ink); overflow-wrap: anywhere; }
+.mst-plans-who { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); text-wrap: balance; }
+.mst-plans-name { font-weight: 500; color: var(--mst-ink); }
+.mst-plans-number { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; margin: 16px 0 0; }
+.mst-plans-figure { font-family: var(--font-display); font-size: 30px; line-height: 36px; font-weight: 600; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; color: var(--mst-ink); }
+.mst-plans-unit { font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-plans-gets { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink); }
+.mst-plans-action { display: flex; margin-top: 20px; }
+.mst-plans-action .MuiButton-root { min-width: 200px; }
+.mst-plans-instead { display: inline-flex; align-items: center; min-height: 40px; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+.mst-plans-foot { margin-top: 20px; padding-top: 16px; border-top: 1px solid var(--mst-edge); }
+/* an empty foot takes no room, so every card ends 24 px under its last line (Designer gate G2) */
+.mst-plans-foot[data-empty="true"] { margin-top: 0; padding-top: 0; border-top: 0; }
+.mst-plans-note { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); text-wrap: balance; }
+.mst-plans-note + .mst-plans-note { margin-top: 8px; }
+.mst-plans-link-icon { margin-left: 2px; font-size: 16px !important; vertical-align: -3px; }
+/* the link's last word and its icon stay on one line, so the icon never starts a line (Designer gate G1) */
+.mst-plans-nowrap { white-space: nowrap; }
+.mst-plans-inline { font: inherit !important; vertical-align: baseline !important; }
+
+/* ── Every plan includes: one column here, before the width blocks below, which give it the cards' columns and padding
+   (Designer gate L14: a rule after a width block overrides it) ── */
+.mst-plans-includes { padding: 24px; border-radius: 20px; }
+.mst-plans-ticks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px 16px; margin: 16px 0 0; padding: 0; list-style: none; }
+.mst-plans-ticks li { display: flex; align-items: flex-start; gap: 8px; font-size: 14px; line-height: 20px; color: var(--mst-ink); }
+.mst-plans-tick { flex: none; color: var(--mst-accent-ink); font-size: 20px !important; }
+.mst-plans-credits { margin: 16px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+
+/* From 880 px of content: three columns, each card spanning the same six rows (title, who it's for, number, what it gets
+   you, action, note), so a line that wraps in one card moves that row in all three. */
+@container (min-width: 880px) {
+  .mst-plans-cards { grid-template-columns: repeat(3, minmax(0, 1fr)); row-gap: 0; }
+  .mst-plans-card { grid-row: span 6; grid-template-rows: subgrid; row-gap: 0; }
+  .mst-plans-skeleton { height: 336px !important; }
+  /* each column of ticks starts exactly where the card above it starts its text */
+  .mst-plans-ticks { grid-template-columns: calc((100% + 64px) / 3 - 16px) calc((100% + 64px) / 3 - 16px) minmax(0, 1fr); }
+}
+
+/* From 560 to 879 px: each card in two columns, the action centred on the title's line and the note 12 px under the
+   button, no hairline. The action's box is the title's 28 px, so the 40 px button never pushes the who line down (K1). */
+@container (min-width: 560px) and (max-width: 879px) {
+  .mst-plans-card {
+    grid-template-columns: minmax(0, 1fr) minmax(200px, 40%);
+    grid-template-areas: "head action" "who foot" "number foot" "gets foot";
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 32px;
+    align-items: start;
+  }
+  .mst-plans-head { grid-area: head; }
+  .mst-plans-who { grid-area: who; }
+  .mst-plans-number { grid-area: number; }
+  .mst-plans-gets { grid-area: gets; }
+  .mst-plans-action { grid-area: action; height: 28px; display: flex; align-items: center; margin-top: 0; }
+  .mst-plans-foot { grid-area: foot; margin-top: 18px; padding-top: 0; border-top: 0; }
+  /* the card's height here once K1's 28 px first row replaces the button's 40 (it was 190) */
+  .mst-plans-skeleton { height: 178px !important; }
+  /* the ticks in the cards' own two columns, so the second starts under the cards' right column (L13) */
+  .mst-plans-ticks { grid-template-columns: minmax(0, 1fr) minmax(200px, 40%); column-gap: 32px; }
+}
+
+/* Phones: 20 px padding and a full-width button. */
+@container (max-width: 559px) {
+  .mst-plans-card, .mst-plans-includes { padding: 20px; }
+  .mst-plans-action .MuiButton-root { flex: 1 1 auto; min-width: 0; }
+}
+
+/* ── The voucher box (design §3.2): one left-aligned row, quieter than the cards; it stacks below 560 px of content ── */
+/* 24 px under the card when a step brings it into view (Designer gate G4) */
+.mst-voucher { padding: 24px; border-radius: 20px; scroll-margin-bottom: 24px; }
+.mst-voucher-row { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px 16px; min-width: 0; }
+/* the 40 px tile sits on the title's line, and the title's first line is centred on the 44 px field */
+.mst-voucher-icon { flex: none; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 12px; background: var(--mst-accent-tint); color: var(--mst-accent-ink); }
+.mst-voucher-icon[data-tone="ok"] { background: color-mix(in srgb, var(--mst-ok) 16%, transparent); color: var(--mst-ok-ink); }
+.mst-voucher-row[data-step="code"] .mst-voucher-icon { margin-top: 2px; }
+.mst-voucher-head { flex: 0 1 auto; min-width: 0; padding-top: 10px; }
+.mst-voucher-main { flex: 1 1 0; min-width: 0; padding-top: 8px; }
+.mst-voucher .mst-card-title { margin: 0; overflow-wrap: anywhere; }
+.mst-voucher-hint { max-width: 44ch; margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
+
+/* 32 px on from the heading (the row's 16 px gap and 16 more): the field, about 10 characters, and Check code, both 44 px */
+.mst-voucher-form { flex: 0 1 auto; display: grid; grid-template-columns: minmax(120px, 172px) auto; align-items: start; gap: 6px 8px; min-width: 0; margin-left: 16px; }
+.mst-voucher-field .MuiOutlinedInput-input { box-sizing: content-box; height: 24px; padding-block: 10px; font-family: var(--font-mono); font-size: 15px; line-height: 24px; letter-spacing: 0.12em; text-transform: uppercase; }
+.mst-voucher-field .MuiOutlinedInput-input::placeholder { font-family: var(--font-ui); letter-spacing: normal; text-transform: none; color: var(--mst-ink-3); opacity: 1; }
+.mst-voucher-form .mst-voucher-button { height: 44px; }
+/* the words under the row wrap to its width, so the field and the button never move sideways */
+.mst-voucher-message { grid-column: 1 / -1; width: 0; min-width: 100%; margin: 0 !important; font-size: 12px !important; line-height: 16px !important; font-weight: 500 !important; }
+.mst-voucher-message[data-tone="error"] { color: var(--mst-bad-ink) !important; }
+.mst-voucher-message[data-tone="neutral"] { color: var(--mst-ink-2) !important; }
+/* busy: the spinner sits over the hidden label, so the button keeps its width */
+.mst-voucher-button { position: relative; }
+/* S1: MST's focus ring in place of MUI's focus ripple, which faded the focused button on arrival from the email */
+.mst-voucher-button.Mui-focusVisible, .mst-voucher-another.Mui-focusVisible { outline: 2px solid var(--mst-accent-ink); outline-offset: 2px; }
+.mst-voucher-label[data-busy="true"] { visibility: hidden; }
+.mst-voucher-spin { position: absolute; inset: 0; margin: auto; }
+
+/* what it gives, and done: lines 4 px apart, then the buttons; "Use another code" lines up with the text above it */
+.mst-voucher-line { margin: 4px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); overflow-wrap: anywhere; }
+.mst-voucher-choice { margin-top: 12px; }
+.mst-voucher-choice .mst-voucher-line { margin: 0; font-weight: 500; color: var(--mst-ink); }
+.mst-voucher-buttons { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 16px; }
+/* the text button's 18 px side padding taken back, so its label starts under the title; 8 px less under it (G5) */
+.mst-voucher-another { margin: 8px 0 -8px -18px !important; }
+/* no one-word last lines in the answer's lines, the hint or the words under the field (G7) */
+.mst-voucher-line, .mst-voucher-hint, .mst-voucher-message { text-wrap: pretty; }
+
+@container (max-width: 559px) {
+  .mst-voucher { padding: 20px; }
+  .mst-voucher-head { flex: 1 1 0; }
+  .mst-voucher-form { flex: 1 1 100%; grid-template-columns: minmax(0, 1fr) auto; margin-left: 0; }
+}
+/* 16 px on phones, so iPhones don't zoom into the field */
+@media (max-width: 599px) {
+  .mst-voucher-field .MuiOutlinedInput-input { font-size: 16px; }
+}

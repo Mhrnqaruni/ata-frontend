@@ -29,11 +29,11 @@ export const PLAN = {
   failedNoPrice: "We couldn't take your payment. We'll try again for 2 weeks; update your card to keep Pro.",
   givenUntil: (date) => `Until ${date}.`,
   givenNoEnd: 'No end date.',
-  // With payments off nothing can be bought, changed or cancelled, so no button shows and this says why (S12).
-  paymentsOff: "Paid plans aren't available yet.",
   actions: {
     choose: 'Choose a plan',
+    // The two ways to the plans page (Phase 1.67, design §3.3): in place of "Paid plans aren't available yet."
     seePlans: 'See plans',
+    voucher: 'Use a voucher',
     change: 'Change plan',
     cancel: 'Cancel plan',
     keepPro: 'Keep Pro',

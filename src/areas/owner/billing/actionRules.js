@@ -2,6 +2,7 @@
 // fields each asks for, what is wrong with them, and the body the server takes. The dialog adds the reason.
 // Area: owner
 
+import { END_ACCESS, RESTORE_ACCESS, accessFits } from '../access/accessRules.js';
 import {
   GRANT_END_HELP,
   grantHelp,
@@ -38,14 +39,13 @@ export const ACTIONS = [
   {
     key: 'end_trial',
     label: 'End trial',
-    kinds: BOTH,
+    kinds: ['organization'], // a teacher's is End access (Phase 1.67)
     needsLaunch: true,
     danger: true,
-    note: {
-      personal: 'The trial ends now, and the teacher moves to Teacher Free.',
-      organization: 'The trial ends now, and AI work pauses here until an admin chooses a plan.',
-    },
+    note: 'The trial ends now, and AI work pauses here until an admin chooses a plan.',
   },
+  END_ACCESS,
+  RESTORE_ACCESS,
   { key: 'give_plan', label: 'Give a plan', kinds: BOTH },
   { key: 'set_limit', label: 'Change limits', kinds: BOTH },
   { key: 'grant', label: 'Grant extra', kinds: BOTH },
@@ -56,7 +56,7 @@ export const ACTIONS = [
     kinds: BOTH,
     danger: true,
     note: {
-      personal: 'The plan ends now, and the teacher goes back to their free plan.',
+      personal: 'Ends this given plan. If they had early access, it comes back.',
       organization: (teachers) =>
         `The plan ends now, and AI work pauses for ${teachersOf(teachers)} until an admin chooses a plan.`,
     },
@@ -102,6 +102,9 @@ function fits(key, plan) {
       return Boolean(status) && !derived && !['trial', 'lapsed', 'ended'].includes(status) && source !== 'card';
     case 'set_seats':
       return Boolean(status) && !derived;
+    case 'end_access':
+    case 'restore_access':
+      return accessFits(key, plan);
     default:
       return true;
   }
@@ -115,9 +118,9 @@ export function actionsFor(kind, plan) {
 export const actionOf = (key) => ACTIONS.find((action) => action.key === key);
 
 // The buttons by use (design §3.19, B6): the everyday ones in a row, and the rare and risky ones behind "More": Restart
-// trial, End trial, End plan and Help back in. `actions` is actionsFor's answer; any action it left out stays out.
+// trial, Restore early access, the endings and Help back in. `actions` is actionsFor's answer; what it left out stays out.
 const BY_USE = ['grant', 'set_limit', 'extend_trial', 'set_seats', 'give_plan'];
-const IN_MORE = ['restart_trial', 'end_trial', 'end_plan', 'reset_link'];
+const IN_MORE = ['restart_trial', 'restore_access', 'end_trial', 'end_access', 'end_plan', 'reset_link'];
 export function actionRows(actions) {
   const pick = (keys) => keys.map((key) => actions.find((action) => action.key === key)).filter(Boolean);
   return { main: pick(BY_USE), more: pick(IN_MORE) };

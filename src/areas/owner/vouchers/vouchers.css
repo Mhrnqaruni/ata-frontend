@@ -1,0 +1,124 @@
+/* The Vouchers tab (Phase 1.67, design.md §3.6–3.8): codes in GeistMono, the list's copy button, a voucher's title, */
+/* its pills and facts, the End access switch, and New voucher's code group and shape. */
+/* Area: owner */
+
+/* a code in the list: GeistMono, spaced a little so it reads aloud easily (design §6) */
+.owner-voucher-code-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+.owner-voucher-code {
+  color: var(--mst-ink);
+  font-family: var(--font-mono);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* the list's copy button: 32 px (design §3.6), inside a 48 px row */
+.owner-voucher-copy.MuiIconButton-root {
+  width: 32px;
+  height: 32px;
+  min-width: 32px;
+  min-height: 32px;
+  border-radius: 10px;
+  color: var(--mst-ink-2);
+}
+.owner-voucher-copy .MuiSvgIcon-root {
+  font-size: 18px;
+}
+
+/* two lines in a cell: what it gives, then who it's for */
+.owner-voucher-lines {
+  display: grid;
+  min-width: 0;
+}
+
+/* "Show End access vouchers": a small switch at the search's right, its label in the toolbar's 14 px */
+.owner-voucher-switch.MuiFormControlLabel-root {
+  margin: 0;
+}
+.owner-voucher-switch .MuiFormControlLabel-label {
+  color: var(--mst-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+
+/* a voucher's title: the code in GeistMono, at the page title's own size (30/36 600, condensed with the header) */
+.owner-voucher-title {
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+
+/* a voucher's action pills sit under its title, outside a card */
+.owner-actions.owner-voucher-pills {
+  padding: 0 0 16px;
+}
+
+/* "Copy code" and "Copied" take one place, so the pills never move when it swaps (design §6) */
+.owner-swap {
+  display: inline-grid;
+}
+.owner-swap > span {
+  grid-area: 1 / 1;
+}
+.owner-swap > span[data-on='false'] {
+  visibility: hidden;
+}
+
+/* the facts card has no head */
+.owner-voucher-facts .owner-fact-grid {
+  padding: 20px 24px;
+}
+.owner-voucher-facts dd {
+  font-variant-numeric: tabular-nums;
+}
+
+/* New voucher: the Code group, its typed start in GeistMono, upper-case by CSS, and the code's shape under them */
+.owner-voucher-code-group {
+  display: grid;
+  gap: 12px;
+}
+.owner-voucher-start .MuiInputBase-input {
+  font-family: var(--font-mono);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+.owner-voucher-shape {
+  margin: 0;
+  color: var(--mst-ink);
+  font-family: var(--font-mono);
+  font-size: 15px;
+  line-height: 24px;
+  letter-spacing: 0.12em;
+}
+
+/* Send by email (design §3.9): its result and no-room lines, the two lines under the field, and the skipped addresses */
+.owner-voucher-line {
+  margin: 0;
+  color: var(--mst-ink);
+  font-size: 15px;
+  line-height: 24px;
+}
+.owner-voucher-notes {
+  display: grid;
+  gap: 4px;
+}
+.owner-voucher-notes p {
+  margin: 0;
+  color: var(--mst-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+}
+.owner-voucher-skips {
+  margin: 0;
+  padding-left: 20px;
+  color: var(--mst-ink-2);
+  font-size: 14px;
+  line-height: 20px;
+  overflow-wrap: anywhere;
+}

@@ -1,5 +1,5 @@
 // The plan card's states (Phase 1.53, S5.2; design §3.4 and §3.11 with design §0 and S12): the words and buttons of each
-// state, and that with payments off no state has a buy, change or cancel button and the card says why instead.
+// state, and that with payments off no state has a buy, change or cancel button, only the ways to the plans page (1.67).
 // Area: settings
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,6 +12,8 @@ const NOW = Date.parse('2026-11-24T12:00:00Z');
 const me = (plan, rest = {}) => r.readPlanMe({ plan, payments: 'live', ...rest });
 const off = (plan, rest = {}) => r.readPlanMe({ plan, ...rest });
 const ids = (card) => card.actions.map((action) => action.id);
+// Phase 1.67 (SOT-7.1, design §3.3): every card ends with See plans, and Use a voucher unless the plan is paid
+const WAYS = ['seePlans', 'voucher'];
 const PRO = { name: 'Teacher Pro', code: 'teacher_pro' };
 
 test('money is pounds and pence, and whole pounds can drop the .00', () => {
@@ -63,6 +65,7 @@ test('a paid plan shows its price and renewal, with Change plan and Cancel plan'
   assert.deepEqual(card.actions, [
     { id: 'change', label: 'Change plan', variant: 'outlined' },
     { id: 'cancel', label: 'Cancel plan', variant: 'text' },
+    { id: 'seePlans', label: 'See plans', variant: 'outlined' }, // a paid plan has no Use a voucher (QA Q90)
   ]);
   const monthly = { ...yearly, interval: 'month', price_pence: 899, period_end: '2026-12-01T00:00:00Z' };
   assert.deepEqual(r.personalCard(me(monthly), NOW).lines, ['£8.99\u00a0a\u00a0month · renews 1 Dec']);
@@ -80,7 +83,7 @@ test('a cancelled plan says when it ends and offers Keep Pro', () => {
   const card = r.personalCard(me(plan), NOW);
   assert.deepEqual(card.chip, { label: 'Ends 31 Dec', tone: 'neutral' });
   assert.deepEqual(card.lines, ["You cancelled on 5 Dec. Then you'll move to Teacher Free."]);
-  assert.deepEqual(ids(card), ['keep']);
+  assert.deepEqual(ids(card), ['keep', 'seePlans']);
   assert.equal(card.actions[0].label, 'Keep Pro');
   const unknown = r.personalCard(me({ ...plan, cancelled_at: undefined }), NOW);
   assert.deepEqual(unknown.lines, ["You cancelled this plan. Then you'll move to Teacher Free."]);
@@ -98,19 +101,22 @@ test('a failing payment warns, says the amount and offers Update card', () => {
   const card = r.personalCard(me(plan), NOW);
   assert.deepEqual(card.chip, { label: 'Payment failed', tone: 'warn' });
   assert.deepEqual(card.lines, ["We couldn't take £8.99. We'll try again for 2 weeks; update your card to keep Pro."]);
-  assert.deepEqual(ids(card), ['updateCard']);
+  assert.deepEqual(ids(card), ['updateCard', 'seePlans']);
   assert.equal(r.portalFlowFor('updateCard'), 'card'); // the card's own page
   assert.equal(r.portalFlowFor('change'), null); // everything else opens the portal's home
 });
 
-test('a plan given by MySmartTeach has no buttons, with or without payments', () => {
+test('a plan given by MySmartTeach has only the ways to the plans page, with or without payments', () => {
   const plan = { ...PRO, status: 'owner_given', period_end: '2027-03-31T22:59:59Z' };
   for (const read of [me, off]) {
     const card = r.personalCard(read(plan), NOW);
     assert.deepEqual(card.chip, { label: 'From MySmartTeach', tone: 'neutral' });
     assert.deepEqual(card.lines, ['Until 31 Mar 2027.']);
-    assert.deepEqual(card.actions, []);
-    assert.equal(card.note, null); // no button is missing, so nothing to explain
+    assert.deepEqual(card.actions, [
+      { id: 'seePlans', label: 'See plans', variant: 'contained' },
+      { id: 'voucher', label: 'Use a voucher', variant: 'outlined' },
+    ]);
+    assert.equal(card.note, null);
   }
   assert.deepEqual(r.personalCard(me({ ...plan, period_end: undefined }), NOW).lines, ['No end date.']);
 });
@@ -126,10 +132,10 @@ test('an invoice plan has nothing to change in the app', () => {
   };
   const card = r.personalCard(me(plan), NOW);
   assert.deepEqual(card.lines, ['Paid by invoice · £79.00\u00a0a\u00a0year · renews 24 Nov 2027']);
-  assert.deepEqual(card.actions, []);
+  assert.deepEqual(card.actions, [{ id: 'seePlans', label: 'See plans', variant: 'contained' }]); // paid, so no Use a voucher
 });
 
-test('with payments off no state has a buy, change or cancel button, and the card says why', () => {
+test('with payments off no state has a buy, change or cancel button: See plans, and Use a voucher unless paid', () => {
   const states = [
     { ...PRO, status: 'trial', period_end: '2026-12-17T23:59:59Z' },
     { ...PRO, status: 'early_access' },
@@ -147,8 +153,10 @@ test('with payments off no state has a buy, change or cancel button, and the car
   ];
   for (const plan of states) {
     const card = r.personalCard(off(plan, { trial_days_left: 5 }), NOW);
-    assert.deepEqual(card.actions, [], plan.status);
-    assert.equal(card.note, "Paid plans aren't available yet.", plan.status);
+    const paid = ['active', 'past_due'].includes(plan.status);
+    assert.deepEqual(ids(card), paid ? ['seePlans'] : WAYS, plan.status);
+    assert.equal(card.actions[0].variant, 'contained', plan.status);
+    assert.equal(card.note, null, plan.status); // "Paid plans aren't available yet." is gone (design §3.3)
   }
 });
 
@@ -159,7 +167,7 @@ test('Choose a plan is next phase (S12), so no state offers it even with payment
     { name: 'Teacher Free', status: 'free' },
   ]) {
     const card = r.personalCard(me(plan, { trial_days_left: 5 }), NOW);
-    assert.deepEqual(ids(card), []);
+    assert.deepEqual(ids(card), WAYS);
     assert.equal(card.note, null);
   }
 });
@@ -197,7 +205,7 @@ test("an organisation's own card covers each state of design §3.11", () => {
   assert.equal(trial.title, 'Department plan'); // under the page's title, the organisation's name, so it reads as a plan
   assert.deepEqual(trial.chip, { label: 'Free trial', tone: 'accent' });
   assert.deepEqual(trial.lines, ['12 days left · 5 seats', 'Then AI work pauses here until an admin chooses a plan.']);
-  assert.deepEqual(ids(trial), []); // Choose a plan is next phase
+  assert.deepEqual(ids(trial), WAYS); // Choose a plan is next phase
 
   const card = org({
     name: 'School',
@@ -209,7 +217,7 @@ test("an organisation's own card covers each state of design §3.11", () => {
   });
   assert.equal(r.organisationCard(card, NOW).title, 'School plan');
   assert.deepEqual(r.organisationCard(card, NOW).lines, ['35 seats · renews on 1 Sep 2027 · £1,745\u00a0a\u00a0year']);
-  assert.deepEqual(ids(r.organisationCard(card, NOW)), ['manage']);
+  assert.deepEqual(ids(r.organisationCard(card, NOW)), ['manage', 'seePlans']);
 
   const invoice = org(
     { name: 'School', status: 'active', source: 'invoice', period_end: '2027-08-01T00:00:00Z' },
@@ -227,7 +235,7 @@ test("an organisation's own card covers each state of design §3.11", () => {
   const ended = r.organisationCard(cancelled, NOW);
   assert.deepEqual(ended.chip, { label: 'Ends 31 Aug 2027', tone: 'neutral' });
   assert.deepEqual(ended.lines, ['Every admin was told. Nothing is deleted.']);
-  assert.deepEqual(ids(ended), ['keep']);
+  assert.deepEqual(ids(ended), ['keep', 'seePlans']);
   assert.equal(ended.actions[0].label, 'Keep plan');
 
   assert.equal(r.organisationCard(org({ name: '', status: 'active' }), NOW).title, 'Plan'); // no name, no "plan plan"
@@ -235,6 +243,11 @@ test("an organisation's own card covers each state of design §3.11", () => {
   assert.equal(paused.title, 'School plan');
   assert.deepEqual(paused.chip, { label: 'Paused', tone: 'bad' });
   assert.deepEqual(paused.lines, ['AI work is paused for every teacher here.']);
+  // Paused (D18): Use a voucher is the way to get going, so it leads, contained (design §3.4)
+  assert.deepEqual(paused.actions, [
+    { id: 'voucher', label: 'Use a voucher', variant: 'contained' },
+    { id: 'seePlans', label: 'See plans', variant: 'outlined' },
+  ]);
 
   const given = r.organisationCard(
     org({ name: 'School', status: 'owner_given', period_end: '2026-12-15T23:59:59Z' }, { seats: { total: 20 } }),
@@ -242,10 +255,10 @@ test("an organisation's own card covers each state of design §3.11", () => {
   );
   assert.deepEqual(given.chip, { label: 'From MySmartTeach', tone: 'neutral' });
   assert.deepEqual(given.lines, ['Pilot, 20 seats, until 15 Dec']);
-  assert.deepEqual(given.actions, []);
+  assert.deepEqual(ids(given), WAYS);
 });
 
-test("an organisation's card has no button with payments off, and says why", () => {
+test("an organisation's card has no billing button with payments off, only See plans on a paid plan", () => {
   const plan = {
     name: 'School',
     status: 'active',
@@ -255,8 +268,8 @@ test("an organisation's card has no button with payments off, and says why", () 
     period_end: '2027-09-01T00:00:00Z',
   };
   const card = r.organisationCard(r.readPlanMe({ plan, seats: { total: 35 } }), NOW);
-  assert.deepEqual(card.actions, []);
-  assert.equal(card.note, "Paid plans aren't available yet.");
+  assert.deepEqual(card.actions, [{ id: 'seePlans', label: 'See plans', variant: 'contained' }]);
+  assert.equal(card.note, null);
 });
 
 test('the 14-day refund window is the first 14 days of a yearly plan, and the server may say so itself', () => {

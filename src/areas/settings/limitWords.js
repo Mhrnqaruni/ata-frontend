@@ -35,6 +35,9 @@ export const LIMIT = {
   contactLine: 'We can raise your fair-use limit',
   talkTitle: 'Get in touch',
   talkLine: 'To add seats or change plan',
+  // The way to the plans page while payments are off (Phase 1.67, design §3.5)
+  plansTitle: 'See plans',
+  plansLine: 'Compare plans, or use a voucher',
   admins: (who, org) => `${who} can upgrade ${org ? `${org}'s` : 'the'} plan.`,
   and: ' and ',
   others: (n) => ` and ${n} others`,

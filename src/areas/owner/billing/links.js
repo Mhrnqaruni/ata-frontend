@@ -11,7 +11,7 @@ export function spaceLink({ kind, space_id: spaceId, user_id: userId }) {
   return spaceId ? `/owner/organizations/${enc(spaceId)}` : null;
 }
 
-// What a recorded change was done to: its account, person or plan, or the settings.
+// What a recorded change was done to: its account, person, plan or voucher (Phase 1.67), or the settings.
 export function changeLink(change) {
   switch (change.target_kind) {
     case 'space':
@@ -22,6 +22,8 @@ export function changeLink(change) {
       return `/owner/plans/${enc(change.target_id)}`;
     case 'settings':
       return '/owner/plan-settings';
+    case 'voucher':
+      return `/owner/vouchers/${enc(change.target_id)}`;
     default:
       return null;
   }
