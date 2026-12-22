@@ -1,0 +1,53 @@
+/* System health (Phase 1.69, design.md §3.2, §6): problem and part rows, label–value rows, and their one-column fit. */
+/* Area: owner */
+
+/* Open problems and Parts: rows on the card, a rule between them */
+.owner-health-list { display: grid; margin: 0; padding: 0 12px 8px; list-style: none; }
+.owner-health-list > li + li { border-top: 1px solid var(--mst-edge); }
+.owner-health-quiet { color: var(--mst-ink-3); }
+
+/* a problem: its chip, then the bold line with since when, then the effect and what to do in ink-2 */
+.owner-health-problem { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px; }
+.owner-health-text { display: grid; gap: 2px; min-width: 0; }
+.owner-health-text p { margin: 0; }
+.owner-health-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 14px; line-height: 20px; }
+.owner-health-line strong { font-weight: 600; }
+.owner-health-since { color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
+.owner-health-detail { color: var(--mst-ink-2); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.owner-health-todo { color: var(--mst-ink); font-weight: 600; } /* "What to do:", so the action stands out */
+
+/* a part: name, chip, since and detail on one line; the chip column fits "Couldn't check" */
+.owner-health-part { display: grid; grid-template-columns: 168px 140px 172px minmax(0, 1fr); align-items: center; gap: 4px 12px; min-height: 48px; padding: 6px 12px; font-size: 14px; line-height: 20px; }
+.owner-health-part > .owner-chip { justify-self: start; }
+.owner-health-name { font-weight: 600; }
+
+/* Waiting work and Limits: label–value rows, the value right-aligned in tabular figures; a stale report's one line */
+.owner-health-stale { margin: 0; padding: 0 24px 4px; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; }
+.owner-call-rows.owner-health-values { gap: 0; padding: 0 24px 12px; }
+.owner-call-rows.owner-health-values > div { grid-template-columns: minmax(120px, 1fr) minmax(0, max-content); align-items: center; min-height: 44px; padding: 8px 0; }
+.owner-call-rows.owner-health-values > div + div { border-top: 1px solid var(--mst-edge); }
+.owner-health-values dd { display: flex; align-items: center; justify-content: flex-end; gap: 4px; text-align: right; }
+.owner-health-values dd[data-over="true"] { color: var(--mst-warn-ink); font-weight: 600; }
+.owner-health-values dd[data-quiet="true"] { color: var(--mst-ink-3); }
+.owner-health-values dd .MuiSvgIcon-root { flex: none; font-size: 16px; }
+.owner-health-values dd.owner-health-note { grid-column: 1 / -1; justify-content: flex-start; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; text-align: left; }
+.owner-health-foot { margin: 0; padding: 4px 24px 16px; }
+
+/* the history: its Lasted and Emailed, and its title and columns in line with the cards' 24 px edge, here only */
+.owner-health-tone[data-tone="warn"] { color: var(--mst-warn-ink); }
+.owner-health-tone[data-tone="quiet"] { color: var(--mst-ink-3); }
+.owner-health-history .owner-table-toolbar, .owner-health-history .owner-table-foot { padding-inline: 24px; }
+.owner-health-history .MuiTableCell-root:first-child { padding-left: 24px; }
+.owner-health-history .MuiTableCell-root:last-child { padding-right: 24px; }
+
+/* below 1024 px a part's row wraps, its name and chip first; Waiting work and Limits stack by parts.css (design §4) */
+@media (max-width: 1023px) {
+  .owner-health-part { grid-template-columns: minmax(0, 1fr) auto; }
+  .owner-health-part > .owner-health-since, .owner-health-part > .owner-health-detail { grid-column: 1 / -1; }
+}
+
+/* below 600 px a problem's chip sits on its own line above its words, so they get the row's width */
+@media (max-width: 599px) {
+  .owner-health-problem { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .owner-health-problem > .owner-chip { justify-self: start; }
+}

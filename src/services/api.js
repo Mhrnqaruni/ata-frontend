@@ -1,5 +1,5 @@
 // The shared axios client for every backend call: base URL from VITE_API_BASE_URL, JSON by default, 150 s timeout.
-// Adds the sign-in token, the space and a reference per request, reports failures, and signs out on a 401.
+// Adds the sign-in token, the space and a reference per request, reports failures and outages, and signs out on a 401.
 // Area: platform
 
 // --- Core Imports ---
@@ -7,6 +7,7 @@ import axios from 'axios';
 import { sessionGeneration, resetTeacherSession } from './queryCache.js';
 import { newRequestId, reportClientError } from './clientErrors.js';
 import { finishApiCall, startApiCall } from './pageElements.js';
+import { noteFailure } from './serverWatch.js';
 import { endSpace, leaveSpaces, spaceHeader, spaceRefusal } from './spaces.js';
 import { noteReply } from '../areas/organizations/itemSpace.js';
 import { refusalWords } from '../areas/organizations/otherSpace.js';
@@ -88,6 +89,8 @@ apiClient.interceptors.response.use(
   (error) => {
     // This is the logic that will be executed for every FAILED API call.
     finishApiCall(error.config, error.response, error);
+    // No reply, or a 502, 503 or 504 that isn't the app's own: one health check, and "back shortly" if it fails too.
+    noteFailure(error);
 
     // 1. Check if the error is due to an authentication failure (401 Unauthorized).
     // The optional chaining `?.` prevents errors if the `response` object doesn't exist.

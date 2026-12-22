@@ -9,9 +9,19 @@ import { LIVE } from './words';
 
 const line = { fontSize: 14, lineHeight: '20px', fontVariantNumeric: 'tabular-nums', overflowWrap: 'normal' };
 
-// seconds and limit: the clock; split: who answered; everyone: all have; choice: timedChoice()'s; control: the main
-// button or the small control; error and onClearError: the last button's failure in words.
-export default function PhoneStrip({ seconds, limit, split, everyone, choice, control, error, onClearError }) {
+// seconds and limit: the clock; timeUp: the 0 s rule's "Time's up"; split: who answered; everyone: all have; choice:
+// timedChoice()'s; control: the main button or the small control; error and onClearError: the last button's failure.
+export default function PhoneStrip({
+  seconds,
+  timeUp = false,
+  limit,
+  split,
+  everyone,
+  choice,
+  control,
+  error,
+  onClearError,
+}) {
   // "Everyone's answered · Move on" says the count itself, so the strip gives it the room.
   let count = null;
   if (choice !== 'everyone') {
@@ -45,13 +55,14 @@ export default function PhoneStrip({ seconds, limit, split, everyone, choice, co
           '& .MuiButton-root': { minHeight: 44 },
         }}
       >
-        {seconds == null ? (
-          // An untimed question (#352): the small clock's words, muted, in two lines in the ring's place.
+        {timeUp || seconds == null ? (
+          // The small clock's words, muted, in two lines in the ring's place: an untimed question (#352), or a timed
+          // one still open 5 s after 0 (Phase 1.69's 0 s rule).
           <Typography
             component="span"
             sx={{ maxWidth: 56, fontSize: 14, lineHeight: '20px', fontWeight: 600, color: 'var(--mst-ink-2)' }}
           >
-            {LIVE.noTimeLimit}
+            {timeUp ? LIVE.timesUp : LIVE.noTimeLimit}
           </Typography>
         ) : (
           <TimerRing seconds={seconds} limit={limit} size={40} />

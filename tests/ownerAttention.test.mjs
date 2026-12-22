@@ -4,7 +4,12 @@
 // Area: owner
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ALL_CLEAR, attentionFirst, emailsWaitingRow } from '../src/areas/owner/pages/overviewAttention.js';
+import {
+  ALL_CLEAR,
+  attentionFirst,
+  emailsWaitingRow,
+  systemWords,
+} from '../src/areas/owner/pages/overviewAttention.js';
 
 const problem = (n) => ({ task_kind: 'assessment', task_id: `t${n}` });
 const year = new Date().getUTCFullYear();
@@ -48,4 +53,36 @@ test('emails waiting: "{n} emails waiting to send" since the date and time of th
   assert.equal(emailsWaitingRow({ count: 1200, oldest_at: null }).words, '1,200 emails waiting to send');
   assert.equal(emailsWaitingRow({ count: 1200, oldest_at: null }).when, '');
   for (const none of [null, undefined, {}, { count: 0, oldest_at: null }]) assert.equal(emailsWaitingRow(none), null);
+});
+
+// Phase 1.69 (SOT-2, design.md §3.3, §5): the tile names the open system problems first, so it can't say nothing needs
+// attention while the system has a problem (the gap on 21 Dec). With none, its words are today's. Each number stays
+// with its word and " · " never starts a line: no-break spaces (S2.2's page check, finding 2).
+test('open system problems: the tile names them first, then the range words, and never says all clear', () => {
+  assert.equal(attentionFirst([], 0, null, false, 1).context, '1\u00a0system problem');
+  assert.equal(
+    attentionFirst([problem(1), problem(2)], 2, '2\u00a0failed', false, 1).context,
+    '1\u00a0system problem\u00a0· 2\u00a0failed'
+  );
+  assert.equal(attentionFirst([], 0, null, false, 2).context, '2\u00a0system problems');
+  // Beside the emails row, the tile names them rather than saying "No problems".
+  assert.equal(attentionFirst([], 0, null, true, 3).context, '3\u00a0system problems');
+  assert.deepEqual(
+    attentionFirst([1, 2, 3, 4, 5, 6].map(problem), 6, '6 failed', false, 1).list.map((p) => p.task_id),
+    ['t1', 't2', 't3', 't4', 't5'],
+    'the task list keeps its own top 5: the system rows come from the reply, not from this list'
+  );
+  assert.equal(systemWords(1200), '1,200\u00a0system problems');
+  for (const none of [0, undefined]) assert.equal(systemWords(none), null);
+});
+
+test('no open system problem: the tile is exactly as before', () => {
+  for (const [latest, total, line, emails] of [
+    [[], 0, null, false],
+    [[], 0, null, true],
+    [[problem(1)], 1, '1 failed', false],
+  ]) {
+    assert.deepEqual(attentionFirst(latest, total, line, emails, 0), attentionFirst(latest, total, line, emails));
+  }
+  assert.equal(attentionFirst([], 0, null, false, 0).context, ALL_CLEAR);
 });

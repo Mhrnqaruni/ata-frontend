@@ -28,6 +28,7 @@ import ProtectedRoute from './components/common/ProtectedRoute';
 
 // --- Component & Page Imports (Existing) ---
 import ErrorBoundary from './components/common/ErrorBoundary';
+import BackShortly from './components/common/BackShortly';
 import Layout from './components/common/Layout';
 import Home from './pages/Home';
 import NotFound from './pages/NotFound';
@@ -57,6 +58,7 @@ const OwnerUser = lazyPage(() => import('./areas/owner/pages/UserPage'));
 const OwnerAssessments = lazyPage(() => import('./areas/owner/pages/AssessmentsPage'));
 const OwnerAssessment = lazyPage(() => import('./areas/owner/pages/AssessmentPage'));
 const OwnerProblems = lazyPage(() => import('./areas/owner/pages/ProblemsPage'));
+const OwnerHealth = lazyPage(() => import('./areas/owner/pages/HealthPage'));
 const OwnerOrganizations = lazyPage(() => import('./areas/owner/pages/OrganizationsPage'));
 const OwnerSearch = lazyPage(() => import('./areas/owner/pages/SearchPage'));
 const OwnerAccess = lazyPage(() => import('./areas/owner/pages/AccessPage'));
@@ -186,6 +188,8 @@ const ThemedApp = () => {
       <CssBaseline />
       {/* the still brand ground (logo-colour blooms) behind every page */}
       <div aria-hidden="true" className="mst-ground" />
+      {/* "Back shortly" over any page while MySmartTeach can't be reached (Phase 1.69): the page stays underneath. */}
+      <BackShortly />
       {/* The Routes component is where all URL-to-component mapping is defined. */}
       <Suspense
         fallback={
@@ -209,6 +213,7 @@ const ThemedApp = () => {
               <Route path="/owner/assessments" element={<OwnerAssessments />} />
               <Route path="/owner/assessments/:assessment_id" element={<OwnerAssessment />} />
               <Route path="/owner/problems" element={<OwnerProblems />} />
+              <Route path="/owner/health" element={<OwnerHealth />} />
               <Route path="/owner/organizations" element={<OwnerOrganizations />} />
               <Route path="/owner/search" element={<OwnerSearch />} />
               <Route path="/owner/access" element={<OwnerAccess />} />

@@ -16,6 +16,7 @@ export const PAGES = [
   { path: '/owner/assessments', name: 'owner.assessments' },
   { path: '/owner/assessments/:assessment_id', name: 'owner.assessment' },
   { path: '/owner/problems', name: 'owner.problems' },
+  { path: '/owner/health', name: 'owner.health' },
   { path: '/owner/organizations', name: 'owner.organizations' },
   { path: '/owner/search', name: 'owner.search' },
   { path: '/owner/access', name: 'owner.access' },

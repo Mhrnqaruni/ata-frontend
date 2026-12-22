@@ -170,7 +170,9 @@ function OwnerSidebar({ collapsed, onToggle }) {
 export default function OwnerShell() {
   const [collapsed, setCollapsed] = useState(() => {
     try {
-      return localStorage.getItem(COLLAPSE_KEY) === '1';
+      // On a phone the menu starts collapsed until the owner chooses; a saved choice still wins (Phase 1.69).
+      const saved = localStorage.getItem(COLLAPSE_KEY);
+      return saved === null ? window.matchMedia('(max-width: 599px)').matches : saved === '1';
     } catch {
       return false;
     }

@@ -15,6 +15,7 @@ import { count, time } from '../format';
 import { problemLink, useProblems } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 import useRange from '../useRange';
+import { SystemProblemsCard } from './SystemProblems';
 
 const KINDS = [
   ['failed', 'Failed'],
@@ -96,6 +97,8 @@ export default function ProblemsPage() {
   return (
     <>
       {header}
+      {/* Open system problems first, each opening System health; the switch and table stay as they were (Phase 1.69). */}
+      <SystemProblemsCard problems={data.system_problems} />
       <DataNote completeFrom={data.complete_from} start={range.start} />
       <OwnerTable
         columns={columns((id) => range.linkTo(`/owner/users/${id}`))}

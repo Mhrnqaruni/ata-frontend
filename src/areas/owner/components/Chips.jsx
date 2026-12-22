@@ -94,3 +94,13 @@ export function Tag({ children, hint }) {
 }
 
 export const FilledInTag = () => <Tag hint="Filled in from older records. It may be incomplete.">Filled in</Tag>;
+
+// A part's state on System health (Phase 1.69, design.md §5, §6). Unknown isn't down, so "Couldn't check" is grey.
+const PARTS = {
+  ok: { label: 'Working', color: 'success', icon: <CheckCircleOutlineRounded /> },
+  warning: { label: 'Warning', color: 'warning', icon: <WarningAmberRounded /> },
+  down: { label: 'Down', color: 'error', icon: <ErrorOutlineRounded /> },
+  unknown: { label: "Couldn't check", color: 'default', icon: <HelpOutlineRounded /> },
+};
+
+export const PartChip = ({ state }) => <StatusChip config={PARTS[state] || PARTS.unknown} />;

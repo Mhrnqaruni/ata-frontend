@@ -1,8 +1,8 @@
 // The teacher's live room as its socket tells it (SOT-9; design.md §3.7): the run's state, the open question and its
-// clock, who has answered it, the pace and the leaderboard, and the page's one main action.
+// clock, who has answered it, the pace and the leaderboard, the page's one main action, and Phase 1.69's 0 s rule.
 // Area: quizzes
 
-import { questionEndsAt } from './liveClock';
+import { questionEndsAt, secondsLeft } from './liveClock';
 
 export const FINISHED = ['completed', 'cancelled'];
 
@@ -95,15 +95,16 @@ export function roomReducer(room, { message, now = Date.now() }) {
 // answers), then 'next', or 'finish' on the last question. 'starting' is the moment between Start and question 1.
 // lastClosed: the server said the last question is already closed (Show answers answered 422 there, Q13) before the
 // socket did, so it offers Finish. A timed run has none while a question is open, so nothing big ends it early
-// (Phase 1.47 R2): timedChoice() gives its small control instead.
-export function mainAction(room, questionCount, { lastClosed = false } = {}) {
+// (Phase 1.47 R2): timedChoice() gives its small control instead, until timeUp (timeIsUp(), the 0 s rule) gives it
+// Show answers.
+export function mainAction(room, questionCount, { lastClosed = false, timeUp = false } = {}) {
   if (room.status === 'waiting') return 'start';
   if (room.status !== 'active') return null;
   if (!room.question) return 'starting';
   const last = room.question.order_index >= questionCount - 1;
   if (!room.closed) {
     if (last && lastClosed) return 'finish';
-    return room.pace.auto ? null : 'reveal';
+    return room.pace.auto && !timeUp ? null : 'reveal';
   }
   return last ? 'finish' : 'next';
 }
@@ -119,8 +120,28 @@ export function everyoneAnswered(room, split) {
 
 // A timed run's small control while its question is open (design.md §3.2): 'early' is "Show answers now", a quiet text
 // button; once everyone has answered, 'everyone' is "Everyone's answered · Move on" (or "· Finish" on the last
-// question). Both close the question now, and the pause and the move on follow, as when its time is up.
-export function timedChoice(room, everyone) {
-  if (room.status !== 'active' || !room.question || room.closed || !room.pace.auto) return null;
+// question). Both close the question now, and the pause and the move on follow, as when its time is up. Neither once
+// timeUp: the big Show answers takes their place (the 0 s rule).
+export function timedChoice(room, everyone, { timeUp = false } = {}) {
+  if (room.status !== 'active' || !room.question || room.closed || !room.pace.auto || timeUp) return null;
   return everyone ? 'everyone' : 'early';
+}
+
+// The 0 s rule (Phase 1.69 SOT-4 item 3; design.md §3.5). A timed question closes at 0, and a run that moves on by
+// itself starts the next question when the pause reaches 0. If either still waits 5 s later, for example because the
+// background helper has stopped, the page gives the teacher the press itself, with no instruction sentence.
+export const STUCK_MS = 5000;
+
+// A timed question still open 5 s after its clock reached 0: "Time's up" in the clock's place, and the big Show
+// answers instead of the small control. now: this device's time.
+export function timeIsUp(room, now) {
+  if (room.status !== 'active' || !room.question || room.closed || room.endsAt == null) return false;
+  return room.question.time_limit_seconds > 0 && now - room.endsAt >= STUCK_MS;
+}
+
+// The pause before the next question, in whole seconds, for "Next question in 8 s". Null when nothing counts down, and
+// once it has stood at 0 for 5 s, so the big button says "Next question".
+export function pauseLeft(room, now) {
+  if (room.movesOnAt == null || now - room.movesOnAt >= STUCK_MS) return null;
+  return secondsLeft(room.movesOnAt, now);
 }

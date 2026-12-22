@@ -25,18 +25,27 @@ export function PresentHere({ people }) {
 }
 
 // During the quiz: the question as the class reads it, with the clock and the answered count; once it closes, the
-// right count, or "Marking typed answers…" while the AI marks (design.md §3.4).
-export function PresentQuestion({ room, keyQuestion, total, seconds, answered, counts }) {
+// right count, or "Marking typed answers…" while the AI marks (design.md §3.4). timeUp: "Time's up" in the clock's
+// place, while a timed question is still open 5 s after 0 (Phase 1.69's 0 s rule).
+export function PresentQuestion({ room, keyQuestion, total, seconds, timeUp = false, answered, counts }) {
   const { question, closed } = room;
+  let clock = null;
+  if (timeUp && !closed) {
+    clock = (
+      <Typography sx={{ fontSize: 24, lineHeight: '32px', fontWeight: 600, color: 'var(--mst-ink-2)' }}>
+        {LIVE.timesUp}
+      </Typography>
+    );
+  } else if (!closed && seconds != null) {
+    clock = <TimerRing seconds={seconds} limit={question.time_limit_seconds} size={140} />;
+  }
   return (
     <Box sx={{ position: 'relative', width: 'min(1200px, 100%)', display: 'grid', gap: 3 }} data-mst="present-question">
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'flex-end', gap: 3 }}>
         <Typography sx={{ fontSize: 24, lineHeight: '32px', fontWeight: 600, fontVariantNumeric: 'tabular-nums' }}>
           {LIVE.answeredBare(answered)}
         </Typography>
-        {closed || seconds == null ? null : (
-          <TimerRing seconds={seconds} limit={question.time_limit_seconds} size={140} />
-        )}
+        {clock}
       </Box>
       <QuestionCard
         big
@@ -63,12 +72,13 @@ const barWords = {
   whiteSpace: 'nowrap',
 };
 
-// The control bar's clock beside the main button: the seconds left while answering; nothing when untimed (#352).
-export function PresentClock({ seconds }) {
+// The control bar's clock beside the main button: the seconds left while answering, or "Time's up" once a timed
+// question is still open 5 s after 0 (Phase 1.69); nothing when untimed (#352).
+export function PresentClock({ seconds, timeUp = false }) {
   if (seconds == null) return null;
   return (
     <Typography component="span" sx={barWords}>
-      {seconds} {LIVE.secondsLeft}
+      {timeUp ? LIVE.timesUp : `${seconds} ${LIVE.secondsLeft}`}
     </Typography>
   );
 }
