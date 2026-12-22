@@ -148,7 +148,8 @@ const authService = {
       // The `useAuth` hook will handle this to log the user out.
       console.error('Error fetching current user profile (/me):', error);
       const errorMessage = error.response?.data?.detail || 'Your session has expired. Please log in again.';
-      throw new Error(errorMessage);
+      // The call's own error is its cause: restore() signs out only on a 401 or 403 (Phase 1.69, R2-Q41).
+      throw new Error(errorMessage, { cause: error });
     }
   },
 

@@ -30,7 +30,8 @@ const texts = (group) => group.items.map((item) => item.text);
 const all = OWNER_SECTIONS.flatMap((group) => group.items);
 
 test('Needs attention sits under Overview, and Billing has no Plan settings item of its own', () => {
-  assert.deepEqual(texts(OWNER_SECTIONS[0]), ['Overview', 'Needs attention']);
+  // Phase 1.69 (design.md §3.1): System health goes third in the first group.
+  assert.deepEqual(texts(OWNER_SECTIONS[0]), ['Overview', 'Needs attention', 'System health']);
   assert.equal(OWNER_SECTIONS[0].label, null);
   const billing = OWNER_SECTIONS.find((group) => group.label === 'Billing');
   // Phase 1.67 (design.md §3.6): Vouchers comes after Plans.
@@ -52,9 +53,9 @@ test('Needs attention sits under Overview, and Billing has no Plan settings item
   );
 });
 
-test('the scrolling nav is twelve items: eleven after the fix, and Vouchers (Phase 1.67)', () => {
-  assert.equal(all.length, 12);
-  assert.equal(new Set(all.map((item) => item.path)).size, 12, 'no two items share an address');
+test('the scrolling nav is thirteen items: eleven after the fix, Vouchers (Phase 1.67) and System health (1.69)', () => {
+  assert.equal(all.length, 13);
+  assert.equal(new Set(all.map((item) => item.path)).size, 13, 'no two items share an address');
 });
 
 test('Plans is the current item on its own pages and on Plan settings, and nothing else is', () => {
@@ -67,6 +68,7 @@ test('Plans is the current item on its own pages and on Plan settings, and nothi
   assert.deepEqual(current('/owner/plan-settings'), ['Plans']);
   assert.deepEqual(current('/owner'), ['Overview'], 'Overview only on its own address');
   assert.deepEqual(current('/owner/problems'), ['Needs attention']);
+  assert.deepEqual(current('/owner/health'), ['System health']);
   assert.deepEqual(current('/owner/users/abc'), ['Users']);
   assert.deepEqual(current('/owner/organizations/org-1'), ['Organizations']);
   assert.deepEqual(current('/owner/over-fair-use'), ['Low on credits'], 'the old address, renamed (design §3.19)');

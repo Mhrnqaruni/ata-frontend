@@ -5,6 +5,7 @@
 import axios from 'axios';
 import { newRequestId, reportClientError } from '../../services/clientErrors.js';
 import { finishApiCall, startApiCall } from '../../services/pageElements.js';
+import { noteFailure } from '../../services/serverWatch.js';
 import { clearOwnerSession, ownerToken, saveOwnerSession } from './ownerSession.js';
 
 const client = axios.create({
@@ -30,6 +31,7 @@ client.interceptors.response.use(
   },
   (error) => {
     finishApiCall(error.config, error.response, error);
+    noteFailure(error); // "back shortly" when the API is down, as on every page (Phase 1.69)
     if (error.isAxiosError && !axios.isCancel(error) && (!error.response || error.response.status >= 500)) {
       const { method = 'get', url = '' } = error.config || {};
       reportClientError({

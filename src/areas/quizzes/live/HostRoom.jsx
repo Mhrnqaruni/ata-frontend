@@ -8,6 +8,7 @@ import OpenInFullRounded from '@mui/icons-material/OpenInFullRounded';
 import { useNavigate } from 'react-router-dom';
 import PageHeader from '../../../components/common/PageHeader';
 import { useSnackbar } from '../../../hooks/useSnackbar';
+import { useLinkWatch, useServerWatch } from '../../../services/serverWatch';
 import JoinStrip from '../shared/JoinStrip';
 import PresentJoin from '../shared/PresentJoin';
 import ShareJoin from '../shared/ShareJoin';
@@ -21,7 +22,7 @@ import { answeredSplit, roomPeople } from './people';
 import { PresentAnswered, PresentClock, PresentHere, PresentQuestion } from './PresentLive';
 import { useAnswerCounts, usePeople, useRunClasses } from './queries';
 import QuestionPanel, { PHONE } from './QuestionPanel';
-import { FINISHED, everyoneAnswered, mainAction, timedChoice } from './roomState';
+import { FINISHED, everyoneAnswered, mainAction, pauseLeft, timeIsUp, timedChoice } from './roomState';
 import TimedChoice from './TimedChoice';
 import { useHostActions } from './useHostActions';
 import { useHostRoom } from './useHostRoom';
@@ -60,6 +61,9 @@ export default function HostRoom({ run }) {
   const questions = run.questions || [];
   const people = usePeople(run.id, Boolean(run.has_roster || run.class_id));
   const [room, connected] = useHostRoom(run, { onPeopleChange: people.refetch });
+  // The link down 8 s asks whether MySmartTeach is down; "back shortly" then replaces "Reconnecting…" (Phase 1.69).
+  useLinkWatch(connected);
+  const outage = useServerWatch().cause !== null;
   const classes = useRunClasses(run.quiz_id, run.id);
 
   // Finishing, here or anywhere, opens this run's results once, with "Quiz finished · results saved".
@@ -70,7 +74,9 @@ export default function HostRoom({ run }) {
     showSnackbar(LIVE.finished, 'success');
     navigate(`/quizzes/${run.quiz_id}/results?run=${encodeURIComponent(run.id)}`, { replace: true });
   }, [navigate, run.id, run.quiz_id, showSnackbar]);
-  const actions = useHostActions(run.id, { onFinished: leave });
+  // A failed press's words go once the room is on another question: the step happened (Phase 1.69 design.md §3.5).
+  const moment = room.question ? `${room.question.id}:${room.question.order_index}` : null;
+  const actions = useHostActions(run.id, { onFinished: leave, moment });
   const finished = FINISHED.includes(room.status);
   useEffect(() => {
     if (finished) leave();
@@ -83,7 +89,10 @@ export default function HostRoom({ run }) {
   // clock (null): the host sees "No time limit" in its place, and the projected screen nothing (#352).
   const limit = room.question?.time_limit_seconds;
   const seconds = !(limit > 0) ? null : room.closed ? 0 : room.endsAt ? secondsLeft(room.endsAt, now) : limit;
-  const movesOnIn = room.movesOnAt ? secondsLeft(room.movesOnAt, now) : null;
+  // The 0 s rule (Phase 1.69 SOT-4 item 3): still open 5 s after 0, "Time's up" in the clock's place and the big Show
+  // answers; 5 s after the pause reached 0, the big Next question without its countdown.
+  const timeUp = timeIsUp(room, now);
+  const movesOnIn = pauseLeft(room, now);
   const groups = roomPeople(people.data || {});
   const split = answeredSplit(groups.inRoom, room.answered);
   const keyQuestion = questions.find((item) => String(item.id) === String(room.question?.id));
@@ -97,10 +106,10 @@ export default function HostRoom({ run }) {
   // The top 5 shows between questions only when the run chose it at launch (SOT-9, Q5 b): never on a mirrored board
   // for a class whose teacher turned it off, though the teacher's socket always gets it.
   const showBoard = run.config_snapshot?.quiz_settings?.leaderboard === 'top5' && room.leaderboard.length > 0;
-  const action = mainAction(room, questions.length, { lastClosed: actions.lastClosed });
+  const action = mainAction(room, questions.length, { lastClosed: actions.lastClosed, timeUp });
   // A timed run's small control while its question is open, in place of the main button (Phase 1.47 R2).
   const everyone = everyoneAnswered(room, split);
-  const choice = timedChoice(room, everyone);
+  const choice = timedChoice(room, everyone, { timeUp });
   // Next is ready at once, even while typed answers are marked: the class moves on, and the marks land after
   // (Phase 1.68 design.md §3.4). Nothing holds the press.
   const press = (key) => actions.press(key, { last });
@@ -121,6 +130,12 @@ export default function HostRoom({ run }) {
 
   const [present, setPresent] = useState(false);
   const [finishing, setFinishing] = useState(false);
+  // The Finish window opens without the last press's failure, which isn't the finish's own: the helper-down words even
+  // offer finishing (Phase 1.69 design.md §5). Keep going already clears it.
+  const openFinish = () => {
+    actions.clearError();
+    setFinishing(true);
+  };
   // On a phone, Present and Share are 40 px icon buttons with their words in tooltips (Phase 1.47 §3.6).
   const phone = useMediaQuery(PHONE, { noSsr: true });
   const presentButton = (size) =>
@@ -148,15 +163,16 @@ export default function HostRoom({ run }) {
     );
     return phone ? <Tooltip title={WORDS.share}>{button}</Tooltip> : button;
   };
-  const reconnecting = connected ? null : (
-    <Typography
-      component="span"
-      role="status"
-      sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 600, color: 'var(--mst-warn-ink)' }}
-    >
-      {LIVE.reconnecting}
-    </Typography>
-  );
+  const reconnecting =
+    connected || outage ? null : (
+      <Typography
+        component="span"
+        role="status"
+        sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 600, color: 'var(--mst-warn-ink)' }}
+      >
+        {LIVE.reconnecting}
+      </Typography>
+    );
   const context = [classes.length ? classList(classes) : null, LIVE.questions(questions.length)]
     .filter(Boolean)
     .join(' · ');
@@ -170,7 +186,7 @@ export default function HostRoom({ run }) {
           <>
             {running ? null : presentButton('medium')}
             {running ? null : share('medium')}
-            <Button variant="text" onClick={() => setFinishing(true)}>
+            <Button variant="text" onClick={openFinish}>
               {LIVE.finishQuiz}
             </Button>
           </>
@@ -198,6 +214,7 @@ export default function HostRoom({ run }) {
           total={questions.length}
           split={split}
           seconds={seconds}
+          timeUp={timeUp}
           movesOnIn={movesOnIn}
           counts={counts}
           showBoard={showBoard}
@@ -228,7 +245,7 @@ export default function HostRoom({ run }) {
         here={<PresentHere people={groups} />}
         controls={
           <>
-            {running && !room.closed ? <PresentClock seconds={seconds} /> : null}
+            {running && !room.closed ? <PresentClock seconds={seconds} timeUp={timeUp} /> : null}
             {choice ? (
               // A timed run while pupils answer: "18 answered" and the small control, no main button (§3.2).
               <>
@@ -259,6 +276,7 @@ export default function HostRoom({ run }) {
             keyQuestion={keyQuestion}
             total={questions.length}
             seconds={seconds}
+            timeUp={timeUp}
             answered={split.count}
             counts={counts}
           />

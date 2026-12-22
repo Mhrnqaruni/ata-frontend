@@ -10,11 +10,17 @@ export const ALL_CLEAR = 'Nothing needs attention';
 export const NO_PROBLEMS = 'No problems';
 
 // `latest` is the overview's latest_problems, `total` the range's problem count, `line` its words by kind and
-// `emailsWaiting` whether the emails row shows. The tile still counts problems only.
-export function attentionFirst(latest, total, line, emailsWaiting = false) {
-  const context = total > 0 && line ? line : emailsWaiting ? NO_PROBLEMS : ALL_CLEAR;
+// `emailsWaiting` whether the emails row shows. `system` is the number of open system problems (Phase 1.69, design.md
+// §3.3): the tile adds them to its count and names them first, so it can't say nothing needs attention in an outage.
+// The words join with a no-break space before the dot, so " · " never starts the tile's line (Phase 1.69).
+export function attentionFirst(latest, total, line, emailsWaiting = false, system = 0) {
+  const named = [systemWords(system), total > 0 && line ? line : null].filter(Boolean).join('\u00a0· ');
+  const context = named || (emailsWaiting ? NO_PROBLEMS : ALL_CLEAR);
   return { list: (latest || []).slice(0, ATTENTION_TOP), context };
 }
+
+// "1 system problem", "2 system problems", the number kept with its word; nothing with none.
+export const systemWords = (n) => (n > 0 ? `${count(n)}\u00a0system ${n === 1 ? 'problem' : 'problems'}` : null);
 
 // The card's first row while emails have waited over 2 minutes to leave (Phase 1.65, design §3.8, §5): the overview's
 // `emails_waiting` ({count, oldest_at}) as { words, when }, or null without a count. Its time is the problem rows' own

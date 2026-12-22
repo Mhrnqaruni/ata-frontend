@@ -1,13 +1,13 @@
-// When a live question closes (Phase 1.47 design.md §3.5; ST5, ST6): right or wrong if the teacher shows it; a
-// typed answer at Close or Same meaning says "Checking your answer…" until marked, then its points. Then what's next.
+// When a live question closes (Phase 1.47 §3.5; ST5, ST6): right or wrong if the teacher shows it; a typed answer says
+// "Checking your answer…" until marked, then its points, or after 10 s the sent words (Phase 1.69). Then what's next.
 // Area: quizzes
 
+import { useEffect, useState } from 'react';
 import { Box, Paper, Typography } from '@mui/material';
 import CheckCircleRounded from '@mui/icons-material/CheckCircleRounded';
-import { secondsLeft } from '../live/liveClock';
 import { useNow } from '../live/useNow';
 import MathTextDisplay from '../../../components/common/MathTextDisplay';
-import { closedOutcome } from './playState';
+import { CHECKING_MS, closedOutcome, nextLine } from './playState';
 import WaitingDot from './WaitingDot';
 import { PLAY } from './words';
 
@@ -15,7 +15,9 @@ import { PLAY } from './words';
 // whether this pupil's answer went in; movesOnAt: moving on by itself.
 export default function LiveClosed({ question, feedback, answered, movesOnAt }) {
   const now = useNow(movesOnAt != null, 500);
-  const outcome = closedOutcome(question, feedback, answered);
+  const checking = closedOutcome(question, feedback, answered).tone === 'waiting';
+  const waitedLong = useWaitedLong(checking);
+  const outcome = closedOutcome(question, feedback, answered, { waitedLong });
   return (
     <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 2, pt: 2 }}>
       <Typography sx={{ fontSize: 12, lineHeight: '16px', fontWeight: 600, color: 'var(--mst-ink-2)' }}>
@@ -52,11 +54,23 @@ export default function LiveClosed({ question, feedback, answered, movesOnAt }) 
           aria-live="polite"
           sx={{ fontSize: 15, lineHeight: '24px', textAlign: 'center', color: 'var(--mst-ink-2)' }}
         >
-          {movesOnAt != null ? PLAY.nextIn(secondsLeft(movesOnAt, now)) : PLAY.nextSoon}
+          {nextLine(movesOnAt, now)}
         </Typography>
       </Box>
     </Box>
   );
+}
+
+// True once "Checking your answer…" has shown for CHECKING_MS (10 s); false again when it stops.
+function useWaitedLong(checking) {
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    setLong(false);
+    if (!checking) return undefined;
+    const timer = setTimeout(() => setLong(true), CHECKING_MS);
+    return () => clearTimeout(timer);
+  }, [checking]);
+  return long;
 }
 
 function Explanation({ text }) {

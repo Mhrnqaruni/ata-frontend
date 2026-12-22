@@ -25,14 +25,18 @@ import { problemLink, useOverview } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 import useRange from '../useRange';
 import { attentionFirst, emailsWaitingRow } from './overviewAttention';
+import { SystemProblemItems } from './SystemProblems';
 
 const TOP = 5;
+// The tile's words keep each number with its word, and " · " never starts a line: no-break spaces (Phase 1.69).
 const KIND_WORDS = {
-  failed: (n) => `${n} failed`,
-  partly_failed: (n) => `${n} partly failed`,
-  slow: (n) => `${n} slow`,
-  data_gap: (n) => `${n} data ${n === 1 ? 'gap' : 'gaps'}`,
+  failed: (n) => `${n}\u00a0failed`,
+  partly_failed: (n) => `${n}\u00a0partly failed`,
+  slow: (n) => `${n}\u00a0slow`,
+  data_gap: (n) => `${n}\u00a0data ${n === 1 ? 'gap' : 'gaps'}`,
 };
+// "1 teacher", "2 teachers", "0 parents"
+const counted = (n, word) => `${count(n)} ${n === 1 ? word : `${word}s`}`;
 const SERIES = {
   daily: 'Days are in UTC.',
   weekly: 'Weekly means active in the last 7 days. Days are in UTC.',
@@ -54,7 +58,7 @@ function problemsLine(counts) {
   if (!kinds.length) return null;
   const named = kinds.slice(0, 2).map(([kind, n]) => KIND_WORDS[kind](n));
   const rest = kinds.slice(2).reduce((sum, [, n]) => sum + n, 0);
-  return [...named, rest ? `${rest} more` : null].filter(Boolean).join(' · ');
+  return [...named, rest ? `${rest}\u00a0more` : null].filter(Boolean).join('\u00a0· ');
 }
 
 // A list's top rows, then one row for the rest, so it adds up to its total (A8).
@@ -75,8 +79,9 @@ function topAndRest(groups, total, label, toOf) {
   return { rows, other: { label, figure: cost(restCost), share: restShare } };
 }
 
-// `emails`: the emails waiting to leave (Phase 1.65, design §3.8), the first row when there are any.
-function LatestProblems({ problems, emails, seeAll }) {
+// `emails`: the emails waiting to leave (Phase 1.65, design §3.8), the first row when there are any. `system`: the open
+// system problems, before them (Phase 1.69, design.md §3.3).
+function LatestProblems({ problems, system, emails, seeAll }) {
   return (
     <section className="owner-card owner-rank owner-attention-first">
       <header className="mst-panel-head">
@@ -85,8 +90,9 @@ function LatestProblems({ problems, emails, seeAll }) {
           See all <ChevronRightRounded aria-hidden="true" />
         </Link>
       </header>
-      {problems.length || emails ? (
+      {system.length || problems.length || emails ? (
         <ul className="owner-problems-mini">
+          <SystemProblemItems problems={system} />
           {emails ? (
             <li>
               <div className="owner-problem-row owner-emails-row" data-mst="emails-waiting">
@@ -150,22 +156,35 @@ export default function OverviewPage() {
   const quiet = !current.calls && !current.people_active && !current.signups.accounts;
   // "Is anything wrong?" first (design §3.19, C3): the list above the tiles, full width; the tile leads the row.
   const emails = emailsWaitingRow(data.emails_waiting); // the card shows for these too, even with no problems
-  const attention = attentionFirst(data.latest_problems, problems, problemsLine(counts), Boolean(emails));
+  const system = data.system_problems ?? []; // only while one is open: they lead the card, and the tile counts them
+  const attention = attentionFirst(
+    data.latest_problems,
+    problems,
+    problemsLine(counts),
+    Boolean(emails),
+    system.length
+  );
+  const needing = problems + system.length;
   return (
     <>
       {header}
       <DataNote completeFrom={data.complete_from} start={range.start} />
-      {attention.list.length || emails ? (
-        <LatestProblems emails={emails} problems={attention.list} seeAll={range.linkTo('/owner/problems')} />
+      {system.length || attention.list.length || emails ? (
+        <LatestProblems
+          emails={emails}
+          problems={attention.list}
+          seeAll={range.linkTo('/owner/problems')}
+          system={system}
+        />
       ) : null}
       <div className="owner-tiles" data-refreshing={isPlaceholderData ? 'true' : undefined}>
         <StatTile
           context={attention.context}
           icon={ReportProblemOutlined}
           label="Needs attention"
-          tone={problems > 0 ? 'warn' : undefined}
+          tone={needing > 0 ? 'warn' : undefined}
           to={range.linkTo('/owner/problems')}
-          value={count(problems)}
+          value={count(needing)}
         />
         <StatTile
           change={previous && changeOf(current.people_active, previous.people_active, compare)}
@@ -177,7 +196,7 @@ export default function OverviewPage() {
         />
         <StatTile
           change={previous && changeOf(current.signups.accounts, previous.signups.accounts, compare)}
-          context={`${count(current.signups.teachers)} teachers · ${count(current.signups.parents)} parents${
+          context={`${counted(current.signups.teachers, 'teacher')} · ${counted(current.signups.parents, 'parent')}${
             current.signups.both ? ` (${count(current.signups.both)} have both)` : ''
           }`}
           icon={PersonAddAltOutlined}

@@ -58,10 +58,9 @@
 .owner-quiet { margin: 0; padding: 0 24px 16px; color: var(--mst-ink-3); font-size: 14px; line-height: 20px; }
 .owner-table-card > .owner-table-caption:first-child { padding-top: 12px; }
 
-/* the month stepper on Business and Over fair use, and a row of tiles three across */
+/* the month stepper on Business and Over fair use */
 .owner-month { display: inline-flex; align-items: center; gap: 4px; height: 40px; padding: 0 4px; border: 1px solid var(--mst-edge-control); border-radius: 12px; color: var(--mst-ink); }
 .owner-month-name { min-width: 124px; font-size: 14px; line-height: 20px; font-weight: 500; text-align: center; }
-.owner-tiles[data-count="3"] { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 
 /* the read-only facts of Plan settings sit in a form card, which already pads them */
 .owner-form .owner-fact-grid { padding: 0; }

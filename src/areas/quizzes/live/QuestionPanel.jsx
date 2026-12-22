@@ -19,15 +19,17 @@ const WIDE = '@container (min-width: 900px)';
 export const PHONE = '(max-width: 599px)';
 
 // room: the room state; keyQuestion: the run's copy of the question; total: the quiz's questions; split: who answered;
-// seconds and movesOnIn: the clocks in whole seconds; counts: the answer counts once shown; showBoard: the top 5, with
-// nameOf(id) for its class-list names. action and actions: the main button; choice: a timed run's small control in its
-// place (timedChoice()); everyone: every pupil has answered; last: last question.
+// seconds and movesOnIn: the clocks in whole seconds; timeUp: the 0 s rule's "Time's up" (timeIsUp()); counts: the
+// answer counts once shown; showBoard: the top 5, with nameOf(id) for its class-list names. action and actions: the
+// main button; choice: a timed run's small control in its place (timedChoice()); everyone: every pupil has answered;
+// last: last question.
 export default function QuestionPanel({
   room,
   keyQuestion,
   total,
   split,
   seconds,
+  timeUp = false,
   movesOnIn,
   counts,
   showBoard,
@@ -85,6 +87,7 @@ export default function QuestionPanel({
         )}
         <PhoneStrip
           seconds={seconds}
+          timeUp={timeUp}
           limit={question.time_limit_seconds}
           split={split}
           everyone={everyone}
@@ -125,8 +128,9 @@ export default function QuestionPanel({
         }}
       >
         <Box sx={{ justifySelf: 'center' }}>
-          {seconds == null ? (
-            // An untimed question (#352): the clock's words, muted, so the teacher knows it waits for them.
+          {timeUp || seconds == null ? (
+            // The clock's words, muted, so the teacher knows the question waits for them: an untimed question (#352),
+            // or a timed one still open 5 s after 0 (Phase 1.69's 0 s rule).
             <Typography
               sx={{
                 fontFamily: 'var(--font-display)',
@@ -136,7 +140,7 @@ export default function QuestionPanel({
                 color: 'var(--mst-ink-2)',
               }}
             >
-              {LIVE.noTimeLimit}
+              {timeUp ? LIVE.timesUp : LIVE.noTimeLimit}
             </Typography>
           ) : (
             <TimerRing seconds={seconds} limit={question.time_limit_seconds} />
@@ -163,7 +167,7 @@ export default function QuestionPanel({
         <Box
           sx={{
             gridColumn: '1 / -1',
-            gridRow: 2,
+            gridRow: actions.error ? 3 : 2,
             overflowY: 'auto',
             minHeight: 0,
             maxHeight: 280,
@@ -177,6 +181,23 @@ export default function QuestionPanel({
             <AnsweredList split={split} />
           )}
         </Box>
+        {actions.error ? (
+          // The panel's own row, so the count and the button keep their width (Phase 1.69, the Designer's 15:30 fix):
+          // below 900 px it spans the panel under them, and in the wide column it sits just above the button.
+          <Alert
+            severity="error"
+            onClose={actions.clearError}
+            sx={{
+              py: 0,
+              textWrap: 'pretty',
+              gridColumn: '1 / -1',
+              gridRow: 2,
+              [WIDE]: { gridColumn: 'auto', gridRow: 'auto' },
+            }}
+          >
+            {actions.error}
+          </Alert>
+        ) : null}
         <Box
           sx={{
             display: 'grid',
@@ -207,11 +228,6 @@ export default function QuestionPanel({
             </Typography>
           ) : null}
           {control}
-          {actions.error ? (
-            <Alert severity="error" onClose={actions.clearError} sx={{ py: 0 }}>
-              {actions.error}
-            </Alert>
-          ) : null}
         </Box>
       </Paper>
     </Box>

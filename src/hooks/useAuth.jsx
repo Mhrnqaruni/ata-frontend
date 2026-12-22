@@ -8,9 +8,35 @@ import authService from '../services/authService';
 import api from '../services/api';
 import { resetTeacherSession, sessionGeneration } from '../services/queryCache.js';
 import { leaveSpaces } from '../services/spaces.js';
+import { nextTry } from '../services/serverWatch.js';
 import * as wizardDraft from '../areas/assessments/wizardDraft.js';
 
 const AuthContext = createContext(null);
+
+// restore()'s replies (Phase 1.69 SOT-5 item 2, R2-Q41). Only a reply that says the sign-in itself is bad signs out: a
+// 401 (a bad or expired token) or a 403 (an inactive account). No reply, a 429 or a 5xx keeps the token and asks again,
+// so a reload while MySmartTeach is down stays signed in. getMe() keeps the call's own error as its cause.
+const callError = (error) => (error?.isAxiosError ? error : (error?.cause ?? error));
+export const signsOut = (error) => [401, 403].includes(callError(error)?.response?.status);
+export function asksAgain(error) {
+  const failed = callError(error);
+  if (!failed?.isAxiosError || failed.code === 'ERR_CANCELED') return false;
+  const status = failed.response?.status;
+  return status === undefined || status === 429 || status >= 500;
+}
+
+// The signed-in person, asked again after each answerless try (serverWatch's nextTry) while still wanted.
+async function readMe(wanted) {
+  for (;;) {
+    try {
+      return await authService.getMe();
+    } catch (error) {
+      if (!asksAgain(error) || !wanted()) throw error;
+      await nextTry();
+      if (!wanted()) throw error;
+    }
+  }
+}
 export const AuthProvider = ({ children }) => {
   const navigate = useNavigate();
   const [user, setUser] = useState(null);
@@ -26,11 +52,12 @@ export const AuthProvider = ({ children }) => {
       setIsAuthLoading(true);
       try {
         if (localStorage.getItem('authToken')) {
-          const current = await authService.getMe();
+          // While it asks again, the page waits as loading, under "back shortly" when the API is down.
+          const current = await readMe(() => mounted && generation === sessionGeneration());
           if (mounted && generation === sessionGeneration()) setUser(current);
         }
-      } catch {
-        if (generation === sessionGeneration()) localStorage.removeItem('authToken');
+      } catch (error) {
+        if (generation === sessionGeneration() && signsOut(error)) localStorage.removeItem('authToken');
       } finally {
         if (mounted && generation === sessionGeneration()) setIsAuthLoading(false);
       }

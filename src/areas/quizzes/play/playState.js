@@ -2,7 +2,8 @@
 // question with right or wrong, and the end. Plus each answer in its words, the points line and the end's counts.
 // Area: quizzes
 
-import { questionEndsAt } from '../live/liveClock';
+import { questionEndsAt, secondsLeft } from '../live/liveClock';
+import { STUCK_MS } from '../live/roomState';
 import { waitingVerdict } from './marking';
 import { PLAY } from './words';
 
@@ -112,13 +113,27 @@ export function pointsLine(question, { scoreShown = true } = {}) {
 // The hint before a choice: "Type your answer, then Send." on a typed question, else "Tap an answer, then Send.".
 export const sendHint = (question) => (question?.type === 'short_answer' ? PLAY.typeFirst : PLAY.chooseFirst);
 
+// "Checking your answer…" gives way to the sent words after 10 s (R2-Q34; Phase 1.69 design.md §3.5): Show answers
+// may be waiting for the stopped background helper, and so are the marks. The pupil sees no error: their teacher has
+// the message.
+export const CHECKING_MS = 10000;
+
+// The line under a closed question: "Next question in {n} s" while the quiz moves on by itself; "Next question…" in a
+// teacher-paced quiz, and once the count has stood at 0 for 5 s, the teacher's own rule (STUCK_MS; design.md §3.5).
+export function nextLine(movesOnAt, now) {
+  if (movesOnAt == null || now - movesOnAt >= STUCK_MS) return PLAY.nextSoon;
+  return PLAY.nextIn(secondsLeft(movesOnAt, now));
+}
+
 // What a closed live question says (design.md §3.5): { tone, title, line }. tone is right, wrong, waiting or plain.
 // feedback: the cooldown's your_answer (null when the teacher hides right or wrong); answered: this pupil's went in.
-// An answer the AI gave up on says the teacher will mark it, before the waiting branch (Phase 1.68 §3.3).
-export function closedOutcome(question, feedback, answered) {
+// An answer the AI gave up on says the teacher will mark it, before the waiting branch (Phase 1.68 §3.3). waitedLong:
+// "Checking your answer…" has shown for CHECKING_MS, so it says "Answer sent ✓" and "Wait for your teacher" instead.
+export function closedOutcome(question, feedback, answered, { waitedLong = false } = {}) {
   if (feedback?.did_not_answer || (!feedback && !answered)) return { tone: 'plain', title: PLAY.noAnswerSent };
   if (!feedback || question?.type === 'poll') return { tone: 'plain', title: PLAY.answerSent };
   if (feedback.marking_status === 'teacher') return { tone: 'plain', title: PLAY.teacherWillMark };
+  if (feedback.pending && waitedLong) return { tone: 'plain', title: PLAY.answerSent, line: PLAY.waitForTeacher };
   if (feedback.pending) return { tone: 'waiting', title: PLAY.checking };
   const right = feedback.is_correct === true;
   const typed = question?.type === 'short_answer';

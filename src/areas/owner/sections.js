@@ -15,6 +15,7 @@ import SpeedOutlined from '@mui/icons-material/SpeedOutlined';
 import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import ManageHistoryOutlined from '@mui/icons-material/ManageHistoryOutlined';
 import ConfirmationNumberOutlined from '@mui/icons-material/ConfirmationNumberOutlined';
+import MonitorHeartOutlined from '@mui/icons-material/MonitorHeartOutlined';
 
 export const OWNER_SECTIONS = [
   {
@@ -22,6 +23,8 @@ export const OWNER_SECTIONS = [
     items: [
       { text: 'Overview', icon: SpaceDashboardOutlined, path: '/owner', exact: true },
       { text: 'Needs attention', icon: ReportProblemOutlined, path: '/owner/problems' },
+      // Phase 1.69 (design.md §3.1): the health checker's report, third in the first group.
+      { text: 'System health', icon: MonitorHeartOutlined, path: '/owner/health' },
     ],
   },
   {

@@ -7,9 +7,13 @@ import { cacheFamilies, invalidateTeacher } from '../../../services/queryCache';
 
 const run = (sessionId, path = '') => `/api/quiz-sessions/${encodeURIComponent(sessionId)}${path}`;
 
-// A refusal as an Error with the server's sentence (or the fallback) and its status.
+// A refusal as an Error with the server's sentence (or the fallback), its status, and the code in the app's JSON reply,
+// such as helper_down when a step waits for the stopped background helper (Phase 1.69).
 const refused = (error, fallback) =>
-  Object.assign(apiError(error, fallback), { status: error?.response?.status ?? null });
+  Object.assign(apiError(error, fallback), {
+    status: error?.response?.status ?? null,
+    code: error?.response?.data?.code ?? null,
+  });
 
 async function read(path, fallback, config) {
   try {

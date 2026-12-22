@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Box, Button, Paper, Typography } from '@mui/material';
 import { keyframes } from '@mui/material/styles';
+import { useLinkWatch, useServerWatch } from '../../../services/serverWatch';
 import { getLiveResponse } from './api';
 import LiveClosed from './LiveClosed';
 import LiveEnd from './LiveEnd';
@@ -27,6 +28,9 @@ export default function LiveRoom({ place, onLeave }) {
   const [sent, setSent] = useState(() => (place.answer ? { [place.answer.questionId]: place.answer.value } : {}));
   const slow = useSlow(!connected);
   const { question, phase } = state;
+  // The link down 8 s asks whether MySmartTeach is down; "back shortly" then replaces "Reconnecting…" (Phase 1.69).
+  useLinkWatch(connected || rejected || phase === 'finished');
+  const outage = useServerWatch().cause !== null;
 
   // A short answer's AI mark arrived: read this pupil's result again (ai_grading_complete).
   useEffect(() => {
@@ -57,7 +61,7 @@ export default function LiveRoom({ place, onLeave }) {
       </PlayFrame>
     );
   }
-  const note = connected || phase === 'finished' ? null : slow ? 'slow' : 'reconnecting';
+  const note = connected || phase === 'finished' || outage ? null : slow ? 'slow' : 'reconnecting';
   const sentValue = question ? sent[String(question.id)] : undefined;
   const answered = Boolean(question) && (sentValue !== undefined || state.answeredId === String(question.id));
   return (

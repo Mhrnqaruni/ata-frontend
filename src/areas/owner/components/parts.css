@@ -7,8 +7,9 @@
 .owner-range-foot { margin: 0; padding: 8px 16px 4px; border-top: 1px solid var(--mst-edge); color: var(--mst-ink-3); font-size: 12px; line-height: 16px; }
 
 /* the stacked tile: glass 1, the label, a big value, the context and the change (design §6) */
-.owner-tiles { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
-.owner-tiles[data-count="4"] { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+/* auto-fit fills a row with 3, 4 or 5 tiles, and below 1024 px wraps them rather than squeezing (Phase 1.69) */
+.owner-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(136px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.owner-tiles[data-count="3"] { grid-template-columns: repeat(auto-fit, minmax(max(136px, calc((100% - 32px) / 3)), 1fr)); } /* at most 3 a row, as Business's six */
 .owner-tile { display: flex; flex-direction: column; gap: 2px; min-width: 0; min-height: 132px; padding: 18px 20px; border-radius: 20px; color: var(--mst-ink); text-decoration: none; }
 .owner-tile-link { transition: transform 150ms var(--mst-ease), box-shadow 150ms var(--mst-ease); }
 .owner-tile-link:hover { transform: translateY(-2px); box-shadow: var(--mst-shadow-hover); }
@@ -45,6 +46,12 @@
 .owner-span-4 { grid-column: span 4; }
 .owner-span-6 { grid-column: span 6; }
 .owner-span-12 { grid-column: span 12; }
+/* Below 1024 px the half cards go full width and a chart's head may wrap, so Daily · Weekly · Monthly fits (Phase 1.69).
+   After the spans above: the same specificity, so it must come later to win. */
+@media (max-width: 1023px) {
+  .owner-span-4, .owner-span-6 { grid-column: span 12; }
+  .owner-chart .owner-card-head { flex-wrap: wrap; height: auto; padding-top: 10px; padding-bottom: 10px; row-gap: 8px; }
+}
 
 /* the chart card */
 .owner-chart-body { padding: 0 8px 8px 0; }
@@ -171,6 +178,11 @@ a.owner-problem-row:focus-visible { outline: 2px solid var(--mst-accent-ink); ou
 .owner-problem-row .owner-chip { grid-row: span 2; }
 .owner-problem-when { color: var(--mst-ink-3); font-size: 12px; line-height: 16px; }
 .owner-emails-row .owner-problem-when { grid-column: 1; } /* no chip: "since" stays under the words (Phase 1.65) */
+/* Needs attention's system rows end with the table's chevron, after the chip (Phase 1.69, design.md §3.3) */
+.owner-problem-row[data-chevron="true"] { grid-template-columns: minmax(0, 1fr) auto auto; }
+.owner-problem-row[data-chevron="true"] .owner-problem-when { grid-column: 1; }
+.owner-problem-chevron.MuiSvgIcon-root { grid-column: 3; grid-row: 1 / span 2; color: var(--mst-ink-3); font-size: 20px; }
+.owner-problem-row[data-chevron="true"] .owner-problem-reason { -webkit-line-clamp: 3; } /* the chevron narrows the row */
 .owner-where-table { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; }
 .owner-where-table th, .owner-where-table td { height: 44px; padding: 0 12px; border-top: 1px solid var(--mst-edge); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .owner-where-table th:first-child, .owner-where-table td:first-child { padding-left: 24px; text-align: left; }

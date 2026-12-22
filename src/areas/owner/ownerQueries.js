@@ -23,6 +23,9 @@ export const useAiTask = (kind, id) =>
   useOwnerRead('ai-task', `/ai/tasks/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`);
 export const usePrices = (enabled) => useOwnerRead('prices', '/prices', {}, { enabled, staleTime: 600000 });
 export const useProblems = (query) => useOwnerRead('problems', '/problems', query);
+// System health (Phase 1.69, design.md §3.2): read again every 30 s while it's open, and whenever the window gets focus.
+export const useOwnerHealth = () =>
+  useOwnerRead('health', '/health', {}, { refetchInterval: 30000, refetchOnWindowFocus: 'always' });
 export const useUsers = (query) => useOwnerRead('users', '/users', query);
 export const useUser = (id, query) => useOwnerRead('user', `/users/${encodeURIComponent(id)}`, query);
 export const useOrganizations = (query) => useOwnerRead('organizations', '/organizations', query);
