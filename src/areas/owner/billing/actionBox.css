@@ -11,6 +11,15 @@
 
 /* the "what changes" box above Reason (design §2, new pattern 2): the before → after line, then the result */
 .owner-box { display: grid; gap: 2px; padding: 12px 16px; border-radius: 12px; background: var(--mst-accent-tint); }
+.owner-box[data-tone="warn"] { background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), transparent); }
 .owner-box-line { margin: 0; color: var(--mst-ink); font-size: 14px; line-height: 20px; font-weight: 600; overflow-wrap: anywhere; }
 .owner-box-line[data-tone="warn"] { color: var(--mst-warn-ink); }
 .owner-box-result { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; font-weight: 400; overflow-wrap: anywhere; }
+
+/* a dialog with a table on a low window (Phase 1.70, design §6): a line above its buttons while its middle part scrolls,
+   less empty space around it, and a refusal that stops clear of the edge */
+.owner-dialog-line.MuiDialogActions-root { border-top: 1px solid var(--mst-edge); }
+.owner-dialog-refusal { scroll-margin-block: 12px; }
+@media (max-height: 760px) {
+  .owner-dialog-wide.MuiDialog-paper { max-height: calc(100% - 32px); margin-block: 16px; }
+}

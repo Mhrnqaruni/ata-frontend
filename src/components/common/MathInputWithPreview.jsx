@@ -10,7 +10,8 @@ import { normalizeMathText } from '../../utils/mathRenderer';
 /**
  * TextField with live math formula preview
  * Shows rendered preview when $ or $$ is detected
- * `displayFractions` goes to the preview only, never to the TextField (see MathTextDisplay).
+ * `displayFractions` goes to the preview only, never to the TextField (see MathTextDisplay). The preview keeps the text's
+ * own lines, so a scheme of several lines doesn't read as one paragraph.
  */
 const MathInputWithPreview = ({ value, onChange, label, placeholder, helperText, displayFractions, ...props }) => {
   const sourceValue = typeof value === 'string' ? value : value == null ? '' : JSON.stringify(value);
@@ -44,7 +45,7 @@ const MathInputWithPreview = ({ value, onChange, label, placeholder, helperText,
           <Typography variant="caption" color="text.secondary" sx={{ mb: 1, display: 'block' }}>
             Preview:
           </Typography>
-          <MathTextDisplay text={sourceValue} displayFractions={displayFractions} />
+          <MathTextDisplay text={sourceValue} displayFractions={displayFractions} style={{ whiteSpace: 'pre-line' }} />
         </Box>
       )}
     </Box>

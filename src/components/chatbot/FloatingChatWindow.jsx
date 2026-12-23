@@ -236,20 +236,13 @@ const FloatingChatWindow = ({
     [connect, handleCloseHistory, showSnackbar]
   );
 
-  // Start new chat
+  // Start new chat: empty, so it greets as the first one does (ChatWelcome)
   const handleNewChat = useCallback(() => {
     handleCloseHistory();
     setSessionId(null);
     setStageWords(null);
-    const welcomeMessage = {
-      id: `msg_welcome_${uuidv4()}`,
-      role: 'bot',
-      content: entityName
-        ? `Hello! I'm here to help you analyze **${entityName}**. What would you like to know?`
-        : 'Hello! How can I help you with your analytics today?',
-    };
-    setMessages([welcomeMessage]);
-  }, [entityName, handleCloseHistory]);
+    setMessages([]);
+  }, [handleCloseHistory]);
 
   // Auto-send message when provided (can trigger multiple times in same session)
   useEffect(() => {
@@ -329,7 +322,7 @@ const FloatingChatWindow = ({
       // normal
       return {
         ...baseStyles,
-        width: '480px',
+        width: 'min(480px, calc(100vw - 40px))',
         height: '70vh',
         right: '20px',
         bottom: '20px',
@@ -367,9 +360,15 @@ const FloatingChatWindow = ({
               </IconButton>
             </Tooltip>
           )}
-          <span aria-hidden="true" className="mst-msg-avatar" style={{ marginTop: 0 }}>
+          {/* A phone has no room for this icon or for Maximize: they would push Close out of the window. */}
+          <Box
+            component="span"
+            aria-hidden="true"
+            className="mst-msg-avatar"
+            sx={{ mt: 0, display: { xs: 'none', sm: 'grid' } }}
+          >
             <ChatIcon />
-          </span>
+          </Box>
           <Typography variant="subtitle1" component="h2" sx={{ fontWeight: 600 }}>
             {title}
           </Typography>
@@ -429,7 +428,7 @@ const FloatingChatWindow = ({
               </Tooltip>
             ) : (
               <Tooltip title="Maximize">
-                <IconButton size="small" onClick={handleMaximize}>
+                <IconButton size="small" onClick={handleMaximize} sx={{ display: { xs: 'none', sm: 'inline-flex' } }}>
                   <MaximizeIcon />
                 </IconButton>
               </Tooltip>

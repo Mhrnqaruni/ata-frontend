@@ -11,7 +11,10 @@ export function spaceLink({ kind, space_id: spaceId, user_id: userId }) {
   return spaceId ? `/owner/organizations/${enc(spaceId)}` : null;
 }
 
-// What a recorded change was done to: its account, person, plan or voucher (Phase 1.67), or the settings.
+const ON_AI_MODELS = ['set_ai_model', 'set_claude'];
+
+// What a recorded change was done to: its account, person, plan or voucher (Phase 1.67), the settings, or AI models
+// (Phase 1.70).
 export function changeLink(change) {
   switch (change.target_kind) {
     case 'space':
@@ -21,7 +24,7 @@ export function changeLink(change) {
     case 'plan':
       return `/owner/plans/${enc(change.target_id)}`;
     case 'settings':
-      return '/owner/plan-settings';
+      return ON_AI_MODELS.includes(change.action) ? '/owner/ai-models' : '/owner/plan-settings';
     case 'voucher':
       return `/owner/vouchers/${enc(change.target_id)}`;
     default:

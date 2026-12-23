@@ -126,6 +126,11 @@ export default function JoinForm({ code, lookup = {}, homework = false, onJoin, 
           </Typography>
         ) : null}
       </div>
+      <Typography
+        sx={{ fontSize: 14, lineHeight: '20px', color: 'var(--mst-ink-2)', textAlign: 'center', textWrap: 'balance' }}
+      >
+        {PLAY.aiMarks}
+      </Typography>
     </Paper>
   );
 }

@@ -44,9 +44,6 @@ export function rangeOf(params, today = iso(new Date())) {
   return { key, label, during, start, end: today, query: { from: start, to: today } };
 }
 
-// A sentence's first word in capitals: "In the last 30 days", "So far".
-export const capital = (text) => text.charAt(0).toUpperCase() + text.slice(1);
-
 // Whether the range is one day, which has no chart (§3.13).
 export const oneDay = (range) => range.start !== null && range.start === range.end;
 

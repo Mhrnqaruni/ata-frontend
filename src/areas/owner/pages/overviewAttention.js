@@ -8,14 +8,18 @@ export const ATTENTION_TOP = 5;
 export const ALL_CLEAR = 'Nothing needs attention';
 // The tile's line while the emails row shows and the range has no problems, which the row would contradict (QD, §3.8).
 export const NO_PROBLEMS = 'No problems';
+// Its line while the card's only system rows ask nothing of anybody (info), which "nothing" would contradict (1.70).
+export const NOTHING_NOW = 'Nothing to do now';
 
 // `latest` is the overview's latest_problems, `total` the range's problem count, `line` its words by kind and
 // `emailsWaiting` whether the emails row shows. `system` is the number of open system problems (Phase 1.69, design.md
 // §3.3): the tile adds them to its count and names them first, so it can't say nothing needs attention in an outage.
+// Those that ask nothing of anybody (Phase 1.70, §3.9) aren't among them: `info` says whether one shows.
 // The words join with a no-break space before the dot, so " · " never starts the tile's line (Phase 1.69).
-export function attentionFirst(latest, total, line, emailsWaiting = false, system = 0) {
+export function attentionFirst(latest, total, line, emailsWaiting = false, system = 0, info = false) {
   const named = [systemWords(system), total > 0 && line ? line : null].filter(Boolean).join('\u00a0· ');
-  const context = named || (emailsWaiting ? NO_PROBLEMS : ALL_CLEAR);
+  const quiet = emailsWaiting ? NO_PROBLEMS : ALL_CLEAR;
+  const context = named || (info ? NOTHING_NOW : quiet);
   return { list: (latest || []).slice(0, ATTENTION_TOP), context };
 }
 

@@ -83,7 +83,16 @@ const chips = (markup) =>
     (m) => `${m[2].replace(/&#x27;/g, "'")} (${m[1]})`
   );
 const ago = (seconds) => new Date(Date.now() - seconds * 1000).toISOString();
-const PARTS = ['App server', 'Database', 'Background helper', 'Emails', 'AI', 'Server', 'Health checker'];
+const PARTS = [
+  'App server',
+  'Database',
+  'Background helper',
+  'Emails',
+  'AI: Claude',
+  'AI: Gemini',
+  'Server',
+  'Health checker',
+];
 const part = (name, extra = {}) => ({
   part: name,
   state: 'ok',
@@ -226,6 +235,7 @@ test('problems open: Down before Warning with what to do, warn values with the i
     "Couldn't check (Default)",
     'Working (Success)',
     'Working (Success)',
+    'Working (Success)',
     'Warning (Warning)',
   ]);
   assert.match(
@@ -245,6 +255,60 @@ test('problems open: Down before Warning with what to do, warn values with the i
   );
   assert.match(history, /data-tone="warn">Still open</);
   assert.match(history, /data-tone="quiet">Trying again</);
+});
+
+// Phase 1.70 (design.md §3.9, §5.7): the two AIs' parts, a problem that asks nothing, and the link to where to do it.
+test("the two AIs: each one's own state, grey for what asks nothing, and a link after what to do", () => {
+  const credit = {
+    kind: 'ai_account',
+    part: 'AI: Claude',
+    line: "Claude's account has no credit left, so Gemini is doing its jobs",
+    effect: 'People still get their results, but some take longer.',
+    todo: 'Add credit to your Claude account.',
+    since: ago(600),
+    severity: 'warning',
+    action: 'Add credit',
+    link: { label: 'Open Claude billing', address: 'https://platform.claude.com/spending/billing' },
+  };
+  const often = {
+    ...credit,
+    kind: 'ai_often',
+    line: '"Mark quiz answers" often needs its fallback',
+    todo: 'Choose another model for this job.',
+    link: { label: 'Change its model', address: '/owner/ai-models?change=quiz_marking' },
+  };
+  const silent = {
+    ...credit,
+    kind: 'ai_silent',
+    part: 'AI: Gemini',
+    line: "Gemini isn't answering, so there's no fallback",
+    todo: 'Nothing now. MST tries Gemini again every minute.',
+    severity: 'info',
+    link: null,
+  };
+  const states = { 'AI: Claude': 'warning', 'AI: Gemini': 'not_answering' };
+  const reply = healthy({
+    problems: [credit, often, silent],
+    parts: PARTS.map((name) => part(name, name in states ? { state: states[name], detail: 'Main AI.' } : {})),
+  });
+  const markup = render(reply);
+  const problems = card(markup, 'Open problems');
+  assert.deepEqual(chips(problems), ['Warning (Warning)', 'Warning (Warning)', 'Info (Default)']);
+  assert.match(
+    text(problems),
+    /What to do: add credit to your Claude account\. Open Claude billing Warning .+ What to do: choose another model for this job\. Change its model Info .+ What to do: nothing now\. MST tries Gemini again every minute\.$/
+  );
+  // An AI company's page opens in a new tab and says so with the icon; a page of the panel opens here.
+  const links = [...problems.matchAll(/<a class="owner-link"([^>]*)>([\s\S]*?)<\/a>/g)];
+  assert.equal(links.length, 2);
+  const [[outside, , outsideInside], [inside]] = links;
+  assert.match(outside, /href="https:\/\/platform\.claude\.com\/spending\/billing"/);
+  assert.match(outside, /target="_blank"/);
+  assert.match(outside, /rel="noopener noreferrer"/);
+  assert.match(outsideInside, /^Open Claude billing .*data-testid="OpenInNewRoundedIcon"/s);
+  assert.match(inside, /href="\/owner\/ai-models\?change=quiz_marking"/);
+  assert.doesNotMatch(inside, /target=|<svg/);
+  assert.deepEqual(chips(card(markup, 'Parts')).slice(4, 6), ['Warning (Warning)', 'Not answering (Default)']);
 });
 
 test('a stale report: the banner, the checker shown only there, and "Couldn\'t check" once a card', () => {

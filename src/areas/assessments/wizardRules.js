@@ -2,6 +2,7 @@
 // says why "Next" is grey, and whether a reading's model answers came from the paper itself. Plain functions.
 // Area: assessments
 
+import { questionLabels, questionName } from '../../utils/questionLabels.js';
 import { shortList } from '../../utils/shortList.js';
 
 // The wizard's four steps, and the line under each step's title.
@@ -94,22 +95,22 @@ function setupBlocker(state, retry) {
 }
 
 // Define: no paper, a paper not read yet, files changed since the reading (then only Read again helps: the questions
-// are read-only), or the questions that lack their text or marks, by the label their rows show (the printed label,
-// or the question's number).
-// A printed label without its own full stop, so "1." reads "Question 1 needs its text." (QA P3-1).
-const labelOf = (q, index) => String(q.printedLabel || '').replace(/\.+\s*$/, '') || String(index + 1);
-
+// are read-only), or the questions that lack their text or marks, by the label their rows show.
 function defineBlocker(state, filesDiffer) {
   if (!state.config) return state.questionFiles.length ? NOT_READ : NO_FILES;
   if (filesDiffer) return FILES_CHANGED;
-  const missing = questionsOf(state.config)
-    .map((q, index) => ({ label: labelOf(q, index), text: blank(q.text), marks: !(q.maxScore > 0) }))
+  const questions = questionsOf(state.config);
+  const labels = questionLabels(questions);
+  const missing = questions
+    .map((q, index) => ({ label: labels[index], text: blank(q.text), marks: !(q.maxScore > 0) }))
     .filter((q) => q.text || q.marks);
   if (missing.length > 1) {
     return `${missing.length} questions need their text or marks: ${shortList(missing.map((q) => q.label))}.`;
   }
   const [q] = missing;
-  return q ? `Question ${q.label} needs its ${q.text && q.marks ? 'text and marks' : q.text ? 'text' : 'marks'}.` : '';
+  return q
+    ? `${questionName(q.label)} needs its ${q.text && q.marks ? 'text and marks' : q.text ? 'text' : 'marks'}.`
+    : '';
 }
 
 // Upload answers: no scripts yet. A retry whose saved scripts are there but can't all be used shows its own warning

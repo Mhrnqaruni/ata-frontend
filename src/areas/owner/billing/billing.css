@@ -47,6 +47,7 @@
 /* the record: a change's lines read "Name before → after" */
 .owner-changes { display: grid; gap: 2px; }
 .owner-change-line b { font-weight: 600; }
+.owner-change-names { display: block; }
 
 /* the people lists: a heading above each table of a page that has two, and the filter dropdowns in a toolbar */
 .owner-section-title { margin: 24px 0 8px; font-size: 17px; line-height: 24px; font-weight: 600; }

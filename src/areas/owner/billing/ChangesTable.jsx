@@ -4,10 +4,16 @@
 
 import OwnerTable from '../components/OwnerTable';
 import { changeLabel } from './billingWords';
-import { changeItems } from './changeWords';
+import { changeItems, wholeNames } from './changeWords';
 import { ukTime } from './ukTime';
 
 const SHOWN = 3; // three lines, then "and N more" (design §3.18)
+
+// A line's words after its label. The names of two AI models get a line of their own (Phase 1.70).
+function Value({ line }) {
+  const value = line.text.slice(line.key.length + 2);
+  return line.path.startsWith('ai_') ? <span className="owner-change-names">{wholeNames(value)}</span> : value;
+}
 
 // What changed, in SOT-4's words, the label in bold: "Ends on 31 Dec → 15 Jan", "Extra credits +2,000, until 31 Dec".
 function BeforeAfter({ change }) {
@@ -17,7 +23,7 @@ function BeforeAfter({ change }) {
     <span className="owner-changes">
       {lines.slice(0, SHOWN).map((line) => (
         <span className="owner-change-line" key={line.path}>
-          <b>{line.key}</b> {line.text.slice(line.key.length + 2)}
+          <b>{line.key}</b> <Value line={line} />
         </span>
       ))}
       {lines.length > SHOWN ? <span className="owner-sub">and {lines.length - SHOWN} more</span> : null}
@@ -29,7 +35,12 @@ export function changeColumns({ account = false } = {}) {
   return [
     { key: 'at', label: 'When (UK time)', className: 'owner-pin', render: (change) => ukTime(change.at) },
     { key: 'who', label: 'Who', render: (change) => change.owner_email || '—' },
-    { key: 'action', label: 'Action', render: (change) => changeLabel(change.action) },
+    {
+      key: 'action',
+      label: 'Action',
+      className: 'owner-name-cell owner-fit', // in full: "Switched Claude on or off"
+      render: (change) => changeLabel(change.action),
+    },
     ...(account
       ? [{ key: 'account', label: 'Account', render: (change) => change.target_label || change.target_id }]
       : []),

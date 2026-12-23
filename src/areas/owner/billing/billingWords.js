@@ -121,11 +121,13 @@ export const CHANGE_WORDS = {
   voucher_off: 'Switched a voucher off',
   voucher_on: 'Switched a voucher on',
   voucher_sent: 'Emailed a voucher',
+  set_ai_model: 'Changed an AI model',
+  set_claude: 'Switched Claude on or off',
 };
 export const changeLabel = (key) => (key ? CHANGE_WORDS[key] || humanise(key) : '—');
 
-// The Changes page's Action filter: an account's actions, then the trial switch and the vouchers' (Phase 1.67, F8),
-// so the owner can find every change the record keeps. Each has its own words above.
+// The Changes page's Action filter: an account's actions, the trial switch, the vouchers' (Phase 1.67, F8) and AI
+// models' (Phase 1.70), so the owner can find every change the record keeps. Each has its own words above.
 export const CHANGE_FILTER = [
   'extend_trial',
   'restart_trial',
@@ -143,4 +145,6 @@ export const CHANGE_FILTER = [
   'voucher_off',
   'voucher_on',
   'voucher_sent',
+  'set_ai_model',
+  'set_claude',
 ];

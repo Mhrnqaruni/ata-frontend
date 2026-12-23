@@ -57,6 +57,8 @@ test('a recorded change opens what it was done to', () => {
   assert.equal(to('user', 'u9'), '/owner/users/u9');
   assert.equal(to('plan', 'teacher_pro'), '/owner/plans/teacher_pro');
   assert.equal(to('settings', 'settings'), '/owner/plan-settings');
+  for (const action of ['set_ai_model', 'set_claude'])
+    assert.equal(changeLink({ target_kind: 'settings', target_id: null, action }), '/owner/ai-models', action);
   assert.equal(to('something_else', 'x'), null);
 });
 
@@ -178,7 +180,7 @@ test('with no paying plans "No paying plans yet." stands in for their rows and t
   );
   assert.equal(rows[0].kind, 'none');
   assert.equal(rows[1].note, '1 account. Trials, early access, Free, plans you gave, and ended organizations.');
-  assert.equal(rows[2].cost, '$0.5');
+  assert.equal(rows[2].cost, '$0.50');
 });
 
 test('Parent mode and other AI work is left out at $0, and an older answer shows only what it has', () => {

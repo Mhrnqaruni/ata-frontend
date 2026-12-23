@@ -17,6 +17,7 @@ export const WORDS = {
   reportWord: 'Report · Word',
   comments: 'Marked paper · with comments',
   aiNote: 'Comments on the marked paper are written by AI from your marking.',
+  noneWritten: "No written comments on this paper: they're in the report.",
   again: 'Redraw the red marks',
   redrawAsk: "This redraws the marked paper's handwriting (about a minute). Continue?",
   redraw: 'Redraw',
@@ -161,7 +162,8 @@ const shut = (line) => ({ disabled: true, line, prepares: false });
 // red marks) are null when hidden. Redraw shows for every ready paper with kept pages, with an AI layer or not, so a
 // paper whose pages all fell back to code-written marks can be drawn again (the Manager, 21 Nov). The report is never
 // blocked (SOT-2): before the review is final it's the "Not final yet" version, and after a failure the plain one.
-// The marked paper needs kept pages.
+// The marked paper needs kept pages. A ready one says so when code wrote all its pages (the picture model was busy, or
+// the paper is long), as such a page has marks and no written comments (QA, 22 Dec).
 export function menuItems(state) {
   if (!state) {
     return { pdf: shut(WORDS.checking), docx: shut(''), retry: null, comments: shut(''), again: null, grade: shut('') };
@@ -181,7 +183,8 @@ export function menuItems(state) {
   }
   if (state.status === 'unavailable') return items(open(false), shut(WORDS.notFinal), shut(WORDS.notFinal));
   if (state.status === 'ready') {
-    return items(open(false), open(false, WORDS.aiNote), open(false), open(true));
+    const line = state.handwriting === false ? WORDS.noneWritten : WORDS.aiNote;
+    return items(open(false), open(false, line), open(false), open(true));
   }
   if (state.status !== 'failed') return items(open(true), open(true, WORDS.aiNote), open(true));
   // Failed: the report downloads as it is, and Try again prepares again for every student, with kept pages or not
@@ -204,8 +207,8 @@ export function refusalWords(error, key) {
 
 // The status route's answer, made safe to read (SOT-6 API): the stage and pages while preparing (or where a job
 // stopped), the reason ('not_final', or a failure's words for users), whether the student has kept pages (a refusal's
-// older reason 'no_script' also means none), and whether a ready paper's red marks include AI handwriting (false
-// when the field is missing).
+// older reason 'no_script' also means none), and whether a ready paper's red marks include AI handwriting (null when
+// the route doesn't say).
 export function readStatus(data) {
   const reason = typeof data?.reason === 'string' ? data.reason : '';
   return {
@@ -215,7 +218,7 @@ export function readStatus(data) {
     total: Number(data?.total) || 0,
     reason,
     hasPaper: data?.hasPaper !== false && reason !== 'no_script',
-    handwriting: data?.handwriting === true,
+    handwriting: typeof data?.handwriting === 'boolean' ? data.handwriting : null,
   };
 }
 

@@ -29,6 +29,7 @@
 
 .mst-rv-grid { display: grid; grid-template-columns: repeat(5, 36px); gap: 8px; align-content: start; min-height: 0; margin: 0; padding: 4px; overflow-y: auto; list-style: none; }
 .mst-rv-grid[data-wide="true"] { grid-template-columns: repeat(4, 44px); }
+.mst-rv-grid[data-wide="two"] { grid-template-columns: repeat(2, 102px); }
 .mst-rv-square {
   position: relative;
   display: grid;
@@ -105,6 +106,7 @@
   .mst-rv-map { position: static; grid-template-rows: auto; max-height: none; }
   .mst-rv-filter { justify-self: start; }
   .mst-rv-grid, .mst-rv-grid[data-wide="true"] { grid-template-columns: repeat(auto-fill, minmax(36px, 44px)); max-height: 132px; }
+  .mst-rv-grid[data-wide="two"] { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); max-height: 132px; }
   .mst-rv-legend { display: flex; flex-wrap: wrap; gap: 4px 16px; }
 }
 @media (max-width: 599px) {

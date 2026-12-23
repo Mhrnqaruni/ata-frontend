@@ -22,6 +22,7 @@ export const PLAY = {
   join: 'Join',
   joiningNow: 'Joining…',
   joinHint: 'Type your name and school number to join.',
+  aiMarks: 'An AI helps mark typed answers and writes comments. Your teacher can change both.',
   notOnList: (number) => `We couldn't find ${number} on the class list.`,
   notOnListLine: 'Check the number with your teacher, or join anyway.',
   changeIt: 'Change it',

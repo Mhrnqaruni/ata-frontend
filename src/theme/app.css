@@ -1035,8 +1035,6 @@ body { background: transparent; }
 .mst-question-head { display: flex; align-items: center; gap: 4px; min-height: 64px; padding: 8px 8px 8px 12px; }
 .mst-question-toggle { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; padding: 6px 4px; border: 0; border-radius: 12px; background: none; color: inherit; text-align: left; cursor: pointer; }
 .mst-question-toggle:focus-visible { outline: 2px solid var(--mst-accent-ink); outline-offset: 2px; }
-.mst-question-num { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 10px; background: var(--mst-accent-tint); color: var(--mst-accent-ink); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.mst-question[data-open="true"] .mst-question-num { background: var(--mst-ai-fill); color: #fff; }
 .mst-question-preview { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 15px; line-height: 24px; font-weight: 500; color: var(--mst-ink); }
 .mst-question-preview[data-empty="true"] { color: var(--mst-ink-3); font-weight: 400; }
 .mst-question-facts { display: flex; align-items: center; gap: 10px; flex: none; margin: 0 6px; }
@@ -1381,7 +1379,6 @@ main.MuiBox-root > .mst-footer { margin-top: auto; padding-top: 48px; }
   .mst-question-head { min-height: 56px; padding: 6px 4px 6px 8px; gap: 0; }
   .mst-question-toggle { gap: 8px; min-height: 44px; }
   .mst-question-preview { font-size: 14px; }
-  .mst-question-num { width: 28px; height: 28px; font-size: 13px; }
   .mst-question-head > .MuiIconButton-root { width: 40px; height: 44px; padding: 8px; flex: none; }
   .mst-type-switch.MuiToggleButtonGroup-root { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
   .mst-type-switch .MuiToggleButton-root { min-width: 0; min-height: 44px; padding: 6px 8px; font-size: 13px; }
@@ -1395,6 +1392,7 @@ main.MuiBox-root > .mst-footer { margin-top: auto; padding-top: 48px; }
 .mst-question-nav { position: sticky; top: 96px; padding: 16px; min-width: 0; border: 1px solid var(--mst-edge); border-radius: 18px; background: var(--mst-well); }
 .mst-question-nav-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
 .mst-question-nav-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; max-height: 52vh; overflow-y: auto; padding: 2px; }
+.mst-question-nav-grid[data-wide="true"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
 .mst-question-nav-grid button { position: relative; min-height: 44px; border: 1px solid var(--mst-edge); border-radius: 10px; color: var(--mst-ink-2); background: transparent; font: inherit; cursor: pointer; }
 .mst-question-nav-grid button[aria-current] { border-color: var(--mst-accent-ink); color: var(--mst-ink); background: var(--mst-accent-tint); font-weight: 700; }
 .mst-question-nav-grid button[data-state="Needs review"] span { position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--mst-warn, #efb768); }
@@ -1432,11 +1430,6 @@ main.MuiBox-root > .mst-footer { margin-top: auto; padding-top: 48px; }
 .mst-sr-section { margin-bottom: 20px; }
 .mst-sr-section h3 { font-size: 16px; margin: 0 0 12px; }
 .mst-structure-review .mst-sr-q { padding: 0; min-width: 0; }
-.mst-extracted-toggle { display: flex; width: 100%; align-items: center; gap: 10px; padding: 12px; min-height: 56px; background: none; border: 0; color: var(--mst-ink); text-align: left; font: inherit; cursor: pointer; }
-.mst-extracted-preview { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mst-extracted-toggle > .mst-hint { flex: none; }
-.mst-extracted-body { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; padding: 0 16px 16px; }
-.mst-extracted-actions { display: flex; align-items: center; justify-content: space-between; }
 @media (max-width: 1099px) {
   .mst-type-switch.MuiToggleButtonGroup-root { grid-template-columns: repeat(2,minmax(0,1fr)); }
 }
@@ -1489,7 +1482,6 @@ main.MuiBox-root > .mst-footer { margin-top: auto; padding-top: 48px; }
 }
 
 .mst-structure-review .mst-sr-list, .mst-structure-review .mst-sr-q { grid-template-columns: minmax(0, 1fr); min-width: 0; }
-.mst-extracted-toggle { min-width: 0; max-width: 100%; }
 
 /* Ordered assessment inputs: controls stay reachable without widening the page. */
 .mst-ordered-upload { min-width: 0; }

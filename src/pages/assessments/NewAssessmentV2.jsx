@@ -499,7 +499,7 @@ const NewAssessmentV2 = () => {
                 <h3 className="mst-subhead">Check the questions</h3>
                 <CheckNotices
                   config={state.config}
-                  allocationWarning={analysis?.result?.allocationWarning}
+                  reading={analysis?.result}
                   drafting={isProcessing && drafting}
                   disabled={isProcessing || filesDiffer}
                   onDraft={handlePrepareReference}

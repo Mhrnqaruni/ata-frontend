@@ -4,12 +4,16 @@
 
 import React, { useId } from 'react';
 import { Button } from '@mui/material';
+import { questionName } from '../../utils/questionLabels';
+
+const nameOf = (item) => questionName(item.label || item.number);
 
 // Shared navigation only: the owning page keeps every draft and decides how to save.
 export default function QuestionNavigator({ items, selected, onSelect, label = 'Questions', children }) {
   const id = useId();
   const position = items.findIndex((item) => item.id === selected);
   const current = items[position];
+  const wide = items.some((item) => String(item.label ?? '').length > 5); // "7(b)(ii)": two squares a row
   return (
     <aside className="mst-question-nav" aria-label={label} data-single={items.length <= 1 ? 'true' : undefined}>
       <div className="mst-question-nav-heading">
@@ -17,15 +21,15 @@ export default function QuestionNavigator({ items, selected, onSelect, label = '
         <span className="mst-count">{items.length}</span>
       </div>
       {children}
-      <div className="mst-question-nav-grid">
+      <div className="mst-question-nav-grid" data-wide={wide ? 'true' : undefined}>
         {items.map((item) => (
           <button
             type="button"
             key={item.id}
             onClick={() => onSelect(item.id)}
             aria-current={selected === item.id ? 'step' : undefined}
-            aria-label={`${item.label || `Question ${item.number}`}${item.state ? ` (${item.state})` : ''}`}
-            title={`${item.label || `Question ${item.number}`}${item.state ? ` · ${item.state}` : ''}`}
+            aria-label={`${nameOf(item)}${item.state ? ` (${item.state})` : ''}`}
+            title={`${nameOf(item)}${item.state ? ` · ${item.state}` : ''}`}
             data-state={item.state || undefined}
           >
             {item.label || item.number}
@@ -34,7 +38,8 @@ export default function QuestionNavigator({ items, selected, onSelect, label = '
         ))}
       </div>
       <div className="mst-question-nav-controls">
-        {/* Native selects cannot typeset equations; the focused question shows its full content. */}
+        {/* Native selects cannot typeset equations; the focused question shows its full content. The closed list has
+            room for its question's name alone. */}
         <div className="mst-question-nav-mobile">
           <label htmlFor={id}>Jump to question</label>
           <select
@@ -45,13 +50,13 @@ export default function QuestionNavigator({ items, selected, onSelect, label = '
           >
             {!current && (
               <option value="" disabled>
-                {items.length ? 'Choose a question' : 'No questions'}
+                {items.length ? 'Jump to…' : 'No questions'}
               </option>
             )}
             {items.map((item) => (
               <option value={item.id} key={item.id}>
-                {item.label || `Question ${item.number}`}
-                {item.state ? ` · ${item.state}` : ''}
+                {nameOf(item)}
+                {item.state && item !== current ? ` · ${item.state}` : ''}
               </option>
             ))}
           </select>

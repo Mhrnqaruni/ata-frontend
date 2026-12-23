@@ -21,6 +21,8 @@ export const useAiSummary = (query) => useOwnerRead('ai-summary', '/ai/summary',
 export const useAiTasks = (query) => useOwnerRead('ai-tasks', '/ai/tasks', query);
 export const useAiTask = (kind, id) =>
   useOwnerRead('ai-task', `/ai/tasks/${encodeURIComponent(kind)}/${encodeURIComponent(id)}`);
+// AI models (Phase 1.70, design.md §3.1): the 16 jobs, their models and the two AIs, read again every minute while it's open.
+export const useAiModels = () => useOwnerRead('ai-models', '/ai-models', {}, { refetchInterval: 60000 });
 export const usePrices = (enabled) => useOwnerRead('prices', '/prices', {}, { enabled, staleTime: 600000 });
 export const useProblems = (query) => useOwnerRead('problems', '/problems', query);
 // System health (Phase 1.69, design.md §3.2): read again every 30 s while it's open, and whenever the window gets focus.
@@ -60,7 +62,7 @@ export const useVoucher = (id) => useOwnerRead('voucher', `/vouchers/${enc(id)}`
 
 // A write: mutate({ id, body }), with `id` for the routes that name one. After it works, what the owner has open is
 // read again (the promise is returned, so a page can wait for the new answer); a preview changes nothing.
-const BILLING = [
+const REFRESHED = [
   'plans',
   'plan',
   'plan-settings',
@@ -74,20 +76,25 @@ const BILLING = [
   'billing-problems',
   'vouchers',
   'voucher',
+  'ai-models',
+  'health',
 ];
-function useOwnerWrite(route, { refresh = true } = {}) {
+// `refusalToo`: a refusal reads again too, for a write that's refused because someone else changed the same thing.
+function useOwnerWrite(route, { refresh = true, refusalToo = false } = {}) {
   const client = useQueryClient();
+  const readAgain = () =>
+    client.invalidateQueries({
+      predicate: ({ queryKey }) => queryKey[0] === 'owner' && REFRESHED.includes(queryKey[1]),
+    });
   return useMutation({
     mutationFn: ({ id, body }) => {
       const [method, path] = route(id);
       return ownerSend(method, path, body);
     },
-    onSuccess: () =>
-      refresh
-        ? client.invalidateQueries({
-            predicate: ({ queryKey }) => queryKey[0] === 'owner' && BILLING.includes(queryKey[1]),
-          })
-        : undefined,
+    onSuccess: () => (refresh ? readAgain() : undefined),
+    onError: () => {
+      if (refusalToo) readAgain(); // not waited for: the dialog says at once why it was refused
+    },
   });
 }
 export const usePreviewPlan = (code) =>
@@ -107,6 +114,10 @@ export const useEditVoucher = () => useOwnerWrite((id) => ['PATCH', `/vouchers/$
 export const useSwitchVoucher = () => useOwnerWrite((id) => ['POST', `/vouchers/${enc(id)}/switch`]);
 // Send by email (S5.2): the answer says who it went to and why any were skipped; the refresh re-reads the room left.
 export const useSendVoucher = () => useOwnerWrite((id) => ['POST', `/vouchers/${enc(id)}/send`]);
+
+// AI models (Phase 1.70, design.md §8, need 4): a job's pair of models, which is also how Undo works, and Claude's switch.
+export const useSaveAiModel = () => useOwnerWrite((job) => ['PUT', `/ai-models/${enc(job)}`], { refusalToo: true });
+export const useSwitchClaude = () => useOwnerWrite(() => ['PUT', '/ai-models/claude'], { refusalToo: true });
 
 // Where a problem's row goes: its task's log, or, for a record with no AI task, its assessment or its owner.
 export function problemLink(problem) {

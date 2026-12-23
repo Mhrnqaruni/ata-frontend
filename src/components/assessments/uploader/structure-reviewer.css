@@ -1,0 +1,28 @@
+/* The question rows of "Check the questions" (StructureReviewer.jsx; Phase 1.70's follow-up, design.md §2.1): the label's */
+/* box, which grows with its label, the question's text in one line, its marks, and the fields under it. */
+/* Area: assessments */
+
+.mst-question-num { position: relative; display: grid; place-items: center; flex: none; min-width: 32px; height: 32px; padding: 0 8px; white-space: nowrap; border-radius: 10px; background: var(--mst-accent-tint); color: var(--mst-accent-ink); font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
+/* a note stands at this question: the same amber dot as on its square, outside the number */
+.mst-question-num[data-note]::after { content: ''; position: absolute; top: -2px; right: -2px; width: 6px; height: 6px; border-radius: 50%; background: var(--mst-warn, #efb768); }
+
+.mst-extracted-toggle { display: flex; width: 100%; min-width: 0; align-items: center; gap: 10px; padding: 12px; min-height: 56px; background: none; border: 0; color: var(--mst-ink); text-align: left; font: inherit; cursor: pointer; }
+/* relative: a formula's hidden words stay inside, or the whole page scrolls sideways */
+.mst-extracted-preview { position: relative; flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mst-extracted-toggle > .mst-hint { flex: none; }
+/* a formula stands in the line, where the text has it (the inline style is MathTextDisplay's) */
+.mst-extracted-preview > span > span { display: inline !important; }
+.mst-extracted-preview .katex-display, .mst-extracted-preview .katex-display > .katex, .mst-extracted-preview .katex-display > .katex > .katex-html { display: inline; margin: 0; }
+
+.mst-extracted-body { display: grid; grid-template-columns: minmax(0,1fr); gap: 16px; padding: 0 16px 16px; }
+/* the note at a question has the form's own spacing, not a card's in a wizard */
+.mst-structure-review .mst-extracted-body > .MuiAlert-root { margin: 0; }
+.mst-extracted-actions { display: flex; align-items: flex-end; justify-content: space-between; }
+
+/* on a phone the question's text gets a line of its own, under its label and marks */
+@media (max-width: 640px) {
+  .mst-question-num { min-width: 28px; height: 28px; padding: 0 6px; font-size: 13px; }
+  .mst-extracted-toggle { flex-wrap: wrap; row-gap: 6px; }
+  .mst-extracted-preview { order: 1; flex-basis: 100%; }
+  .mst-extracted-toggle > .mst-hint { margin-left: auto; }
+}

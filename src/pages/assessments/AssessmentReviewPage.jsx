@@ -22,6 +22,7 @@ import * as rules from '../../areas/assessments/reviewRules';
 import { plural } from '../../components/classes/rosterImport';
 import { useSnackbar } from '../../hooks/useSnackbar';
 import reviewService from '../../services/reviewService';
+import { questionLabels, questionName } from '../../utils/questionLabels';
 
 const BACK = 'Back to results';
 // Below about 1420 px the condensed bar's actions wrap to two rows, and it would cover the opened card and the
@@ -96,7 +97,10 @@ function StudentReview({ jobId, entityId }) {
   if (!data) return <Alert severity="info">No review data found.</Alert>;
 
   const questions = records.map((q) => saves.card(q).record); // each card's freshest record
-  const byId = new Map(questions.map((q, index) => [rules.idOf(q), { question: q, number: index + 1 }]));
+  const labels = questionLabels(questions);
+  const byId = new Map(
+    questions.map((q, index) => [rules.idOf(q), { question: q, name: questionName(labels[index]) }])
+  );
   const pending = questions.filter(rules.isHeld).length;
   const start = questions.find((q) => rules.idOf(q) === asked) ?? questions.find(rules.isHeld); // asked, or first held
   const viewed = byId.get(inView)?.question ?? questions[0];
@@ -135,6 +139,7 @@ function StudentReview({ jobId, entityId }) {
         <OriginalScriptDialog
           jobId={jobId}
           key={`${jobId}:${entityId}:${script.questionId}:${script.sourceExecutionId}`}
+          name={byId.get(rules.idOf(script))?.name}
           onClose={() => setScript(null)}
           question={script}
           studentId={entityId}
@@ -189,16 +194,16 @@ function StudentReview({ jobId, entityId }) {
       ) : null}
       <ReviewLayout
         initialId={start ? rules.idOf(start) : undefined}
-        items={questions.map((q, index) => rules.mapItem(q, index + 1))}
+        items={questions.map((q, index) => rules.mapItem(q, labels[index]))}
         legend={rules.LEGEND}
         onActive={setInView}
         renderCard={(item) => {
-          const { question, number } = byId.get(item.id);
+          const { question, name } = byId.get(item.id);
           return (
             <AssessmentReviewCard
               card={saves.card(question)}
               key={item.id}
-              number={number}
+              name={name}
               onReload={() => reload(item.id)}
               onScript={setScript}
               question={question}

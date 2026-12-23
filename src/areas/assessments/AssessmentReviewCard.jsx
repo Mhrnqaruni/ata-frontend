@@ -11,7 +11,7 @@ import MarkField from '../../components/review/MarkField';
 import ReviewCard from '../../components/review/ReviewCard';
 import AgreementHint from './AgreementHint';
 import HeldReason from './HeldReason';
-import { isHeld, titleOf } from './reviewRules';
+import { isHeld } from './reviewRules';
 
 // The line above the AI's reading, by how the reading went.
 const UNREAD = 'Some evidence could not be read. Compare the submitted script.';
@@ -23,9 +23,9 @@ const READING = {
 };
 const CHECK = 'Compare with the script when checking accuracy. Saving a mark does not verify this transcription.';
 
-// question: the freshest record; number: its place; card: useReviewSaves' card(); onScript(question) opens the script;
+// question: the freshest record; name: "Question 4"; card: useReviewSaves' card(); onScript(question) opens the script;
 // onReload reads the question again after it changed somewhere else.
-export default function AssessmentReviewCard({ question, number, card, onScript, onReload }) {
+export default function AssessmentReviewCard({ question, name, card, onScript, onReload }) {
   const reason = isHeld(question) && (question.reviewReason || question.oldReason); // results before 1.33 lack reviewReason
   // The 2-of-3 note, only while the mark shown is still the AI's.
   const agreement = question.status === 'AI_GRADED' && !card.unsaved && question.agreement;
@@ -55,7 +55,7 @@ export default function AssessmentReviewCard({ question, number, card, onScript,
       }
       question={<MathTextDisplay text={question.questionText} />}
       status={<CardStatus card={card} max={max} onReload={onReload} />}
-      title={titleOf(question, number)}
+      title={name}
     >
       <div className="mst-review-answer">
         <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, flexWrap: 'wrap' }}>

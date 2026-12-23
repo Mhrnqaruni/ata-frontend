@@ -76,6 +76,13 @@ test('open system problems: the tile names them first, then the range words, and
   for (const none of [0, undefined]) assert.equal(systemWords(none), null);
 });
 
+test('only a system problem that asks nothing: the tile says so, and a real problem still comes first', () => {
+  assert.equal(attentionFirst([], 0, null, false, 0, true).context, 'Nothing to do now');
+  assert.equal(attentionFirst([], 0, null, true, 0, true).context, 'Nothing to do now', 'beside the emails row too');
+  assert.equal(attentionFirst([], 0, null, false, 1, true).context, '1\u00a0system problem');
+  assert.equal(attentionFirst([problem(1)], 1, '1 failed', false, 0, true).context, '1 failed');
+});
+
 test('no open system problem: the tile is exactly as before', () => {
   for (const [latest, total, line, emails] of [
     [[], 0, null, false],

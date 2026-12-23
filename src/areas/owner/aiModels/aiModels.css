@@ -1,0 +1,107 @@
+/* AI models (Phase 1.70, design.md §3, §6): the two AIs' cards, the table of jobs, and the dialog's table of models. */
+/* Area: owner */
+
+/* the two AIs, side by side; the heads are as high as Claude's button, so both notes start on one line */
+.owner-ais { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 16px; }
+.owner-ai-head { display: flex; align-items: center; gap: 10px; min-height: 54px; padding: 14px 24px 4px; }
+.owner-ai-switch.MuiButton-root { margin-right: -14px; margin-left: auto; }
+.owner-ai-switch.MuiButton-contained { margin-right: 0; }
+.owner-ai-note { margin: 0; padding: 0 24px 18px; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.owner-ai-note .owner-link { white-space: nowrap; }
+.owner-ai-do { display: flex; margin: -6px 24px 18px; }
+
+/* the jobs: fixed columns, so that no long line moves them; a row's first lines are level, and the small ones hang below */
+.owner-jobs-head { padding: 18px 24px 8px; }
+.owner-jobs-head p { margin: 2px 0 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.owner-jobs-scroll { overflow-x: auto; }
+.owner-jobs { width: 100%; min-width: 640px; border-collapse: collapse; table-layout: fixed; font-size: 14px; line-height: 20px; }
+.owner-jobs :is(th, td) { padding: 8px 12px; border-top: 1px solid var(--mst-edge); font-weight: 400; text-align: left; vertical-align: middle; }
+.owner-jobs :is(th, td):first-child { padding-left: 24px; }
+.owner-jobs :is(th, td):last-child { padding-right: 24px; }
+.owner-jobs tbody :is(th, td) { vertical-align: baseline; }
+.owner-jobs thead :is(th, td) { padding-block: 10px; border-top: 0; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.owner-jobs .owner-jobs-group th { background: var(--mst-well); color: var(--mst-ink-2); font-weight: 600; }
+.owner-jobs tbody tr:not(.owner-jobs-group):hover { background: var(--mst-row-hover); }
+.owner-jobs .owner-jobs-total :is(th, td) { font-weight: 600; }
+.owner-jobs .owner-jobs-number { font-variant-numeric: tabular-nums; text-align: right; }
+.owner-jobs .MuiButton-root { margin-block: -8px; margin-left: -12px; }
+.owner-jobs-col-job { width: 29%; }
+.owner-jobs-col-model { width: 25%; }
+.owner-jobs-col-change { width: 80px; }
+.owner-jobs-col-average { width: 18%; }
+@media (max-width: 1199px) {
+  .owner-jobs-col-job { width: 25%; }
+  .owner-jobs-col-model { width: 26%; }
+  .owner-jobs-col-change { width: 76px; }
+  .owner-jobs-col-average { width: 16%; }
+}
+@media (max-width: 1023px) {
+  .owner-ais { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* a cell's lines: the second ones are small; "For now" is as large as the model, and the model that isn't working is grey */
+.owner-jobs-name { display: block; font-weight: 600; text-wrap: balance; }
+.owner-jobs [data-away] { color: var(--mst-ink-2); }
+.owner-jobs-none { color: var(--mst-ink-3); }
+.owner-jobs-small { display: block; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-weight: 400; text-wrap: balance; }
+.owner-jobs-small[data-tone="now"] { color: var(--mst-ink); font-size: 14px; line-height: 20px; }
+.owner-jobs-small[data-tone="warn"] { display: flex; align-items: flex-start; gap: 4px; color: var(--mst-warn-ink); font-weight: 600; }
+.owner-jobs-small .MuiSvgIcon-root { flex: none; margin-top: 1px; font-size: 14px; }
+.owner-jobs-part { display: inline-block; }
+.owner-jobs-undo { padding: 0; border: 0; background: none; font-family: inherit; font-size: inherit; line-height: inherit; cursor: pointer; }
+.owner-jobs-link { display: block; color: inherit; text-decoration: none; }
+.owner-jobs-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+
+/* where the keyboard is: the panel's ring, as on its other rows */
+.owner-jobs .MuiButton-root.Mui-focusVisible, .owner-ai-switch.Mui-focusVisible { outline: 2px solid var(--mst-accent-ink); outline-offset: -2px; }
+.owner-pick .MuiRadio-root.Mui-focusVisible { outline: 2px solid var(--mst-accent-ink); outline-offset: -8px; }
+
+/* the dialogs' lines */
+.owner-model-basis { margin: 0; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; text-wrap: pretty; }
+.owner-model-warn { display: flex; align-items: flex-start; gap: 4px; margin: 0; color: var(--mst-warn-ink); font-size: 14px; line-height: 20px; font-weight: 600; }
+.owner-model-warn .MuiSvgIcon-root { flex: none; margin-top: 2px; font-size: 16px; }
+.owner-model-warn ~ :is(.owner-box-line, .owner-box-result) { padding-left: 20px; }
+
+/* connecting Claude: numbered steps, and the command as text in a box; the amber box only gets the focus to be read, and */
+/* "Still …" stands beside the buttons (on a phone above them), so it's in sight when the steps scroll */
+.owner-steps { display: grid; gap: 14px; margin: 0; padding: 0; counter-reset: step; color: var(--mst-ink); font-size: 14px; line-height: 20px; list-style: none; }
+.owner-steps > li { position: relative; padding-left: 32px; counter-increment: step; text-wrap: pretty; }
+.owner-steps > li::before { content: counter(step); position: absolute; top: 0; left: 0; width: 20px; height: 20px; border-radius: 50%; background: var(--mst-accent-tint); color: var(--mst-accent-ink); font-size: 12px; line-height: 20px; font-weight: 600; text-align: center; }
+.owner-steps .owner-model-basis { margin-top: 6px; }
+.owner-steps b { font-weight: 600; }
+.owner-command { display: flex; align-items: center; gap: 8px; margin-top: 8px; padding: 4px 4px 4px 14px; border: 1px solid var(--mst-edge-control); border-radius: 12px; background: var(--mst-well); }
+.owner-command code { flex: 1; min-width: 0; font-family: GeistMono, monospace; font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
+.owner-command .MuiButton-root { flex: none; }
+.owner-sign-in-still { flex: 1 1 240px; margin: 0 16px 0 0; color: var(--mst-warn-ink); font-size: 14px; line-height: 20px; font-weight: 600; text-wrap: balance; }
+.owner-sign-in-still:empty { flex: none; margin: 0; }
+.owner-box[tabindex]:focus { outline: 0; }
+
+/* the dialog's table: a row picks its model, and the radio's target is the row's whole height */
+.owner-pick { width: 100%; border: 1px solid var(--mst-edge-control); border-radius: 12px; border-spacing: 0; background: var(--mst-well); font-size: 14px; line-height: 20px; overflow: hidden; }
+.owner-pick :is(th, td) { padding: 4px 8px; text-align: left; vertical-align: middle; }
+.owner-pick :is(th, td):first-child { width: 20px; padding-right: 0; padding-left: 14px; }
+.owner-pick :is(th, td):last-child { padding-right: 14px; }
+.owner-pick thead :is(th, td) { padding-top: 8px; padding-bottom: 6px; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-weight: 600; white-space: nowrap; }
+.owner-pick tbody td { height: 40px; border-top: 1px solid var(--mst-edge); }
+.owner-pick tbody:first-child tr:first-child td { border-top: 0; }
+.owner-pick-row { cursor: pointer; }
+.owner-pick-row:hover td { background: var(--mst-row-hover); }
+.owner-pick tbody tr[data-picked="true"] td { background: var(--mst-accent-tint); }
+.owner-pick .owner-pick-number { font-variant-numeric: tabular-nums; text-align: right; white-space: nowrap; }
+.owner-pick .MuiRadio-root { margin: -12px; }
+.owner-pick .MuiRadio-root:hover { background: none; }
+.owner-pick-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; font-weight: 600; white-space: nowrap; }
+.owner-pick-small { display: block; color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-weight: 400; }
+.owner-pick-count { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.owner-pick-none { color: var(--mst-ink-3); }
+.owner-pick .owner-pick-note { color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-weight: 500; }
+.owner-pick-weak { display: inline-flex; flex-direction: row-reverse; align-items: center; gap: 4px; color: var(--mst-warn-ink); font-weight: 600; }
+.owner-pick-weak .MuiSvgIcon-root { font-size: 14px; }
+
+/* its two lists: "Another model" and the fallback */
+.owner-pick-fallback { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; color: var(--mst-ink-2); font-size: 14px; line-height: 20px; }
+.owner-pick-fallback strong { color: var(--mst-ink); font-weight: 600; }
+.owner-pick-list.MuiInputBase-root { min-height: 36px; border-radius: 10px; background: var(--mst-solid); font-size: 14px; line-height: 20px; font-weight: 600; }
+.owner-pick-list .MuiSelect-select.MuiInputBase-input { min-height: 0; padding: 8px 32px 8px 12px; }
+.owner-pick-list[data-empty] .MuiSelect-select { color: var(--mst-ink-2); font-weight: 500; }
+.owner-pick-option.MuiMenuItem-root { display: block; font-size: 14px; line-height: 20px; }

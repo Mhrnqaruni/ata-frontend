@@ -13,12 +13,14 @@ const Star = () => (
   </span>
 );
 
+// Each greeting says that an AI answers. The rules of the AI's maker ask for it at the start of a chat.
 const ChatWelcome = ({ onSend, entityName, greetingOnly = false }) => {
   if (greetingOnly) {
     return (
       <div className="mst-chat-welcome">
         <Star />
         <h2 className="mst-chat-welcome-title">How can I help?</h2>
+        <p className="mst-chat-welcome-text">Answers by AI</p>
       </div>
     );
   }
@@ -35,7 +37,9 @@ const ChatWelcome = ({ onSend, entityName, greetingOnly = false }) => {
         {entityName ? `Ask about ${entityName}` : 'Ask about your classes, students and quizzes'}
       </h2>
       <p className="mst-chat-welcome-text">
-        {entityName ? 'Or start with a full overview.' : 'Answers come from your own data in MySmartTeach.'}
+        {entityName
+          ? 'Answers by AI, from your own data. Or start with a full overview.'
+          : 'Answers by AI, from your own data in MySmartTeach.'}
       </p>
       <Button className="mst-ai" onClick={handleClick} startIcon={<InsightsIcon />} variant="contained">
         Give me a comprehensive overview

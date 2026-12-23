@@ -23,6 +23,7 @@
 .mst-chat-page[data-empty] .mst-chat-scroll { flex: none; padding-bottom: 0; }
 .mst-chat-page .mst-chat-welcome { padding: 40px 0 24px; }
 .mst-chat-page .mst-chat-welcome-title { padding: 0 16px; }
+.mst-chat-page .mst-chat-welcome-text { margin: 0; }
 
 /* In a chat the head sticks as page heads do (12 px, or 73 px under the phone bar), and the box's wrap sticks to the
    bottom on the composer's own glass, so no text shows under or below the box. The empty chat's wrap stays clear. */

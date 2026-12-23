@@ -25,7 +25,15 @@ import { scriptFileName } from './scriptFileName';
 pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
 /** Read-only comparison. Closing or paging never saves a mark or a transcription. */
-export default function OriginalScriptDialog({ jobId, studentId, studentName, assessmentName, question, onClose }) {
+export default function OriginalScriptDialog({
+  jobId,
+  studentId,
+  studentName,
+  assessmentName,
+  question,
+  name = 'Selected question',
+  onClose,
+}) {
   const theme = useTheme();
   const phone = useMediaQuery(theme.breakpoints.down('sm'));
   const textId = useId(); // names the window by its title's words alone, so the × beside them isn't part of the name
@@ -194,7 +202,7 @@ export default function OriginalScriptDialog({ jobId, studentId, studentName, as
                   alignSelf: 'start',
                 }}
               >
-                <strong>{question.printedLabel || 'Selected question'}</strong>
+                <strong>{name}</strong>
                 <p>
                   <MathTextDisplay text={question.questionText} />
                 </p>

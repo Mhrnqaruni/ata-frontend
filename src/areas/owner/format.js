@@ -31,7 +31,8 @@ export function tokens(value, { short = false } = {}) {
   return `${size >= 10 ? size.toPrecision(3) : Number(size.toPrecision(3))}${unit}`;
 }
 
-// Estimated cost: "$1,234" from $1,000, "$12.34" from $1, 3 significant digits under $1, "< $0.0001" below that.
+// Estimated cost: "$1,234" from $1,000, "$12.34" from $1, 3 significant digits under $1 but never less than two decimals
+// ("$0.60", "$0.0075"), "< $0.0001" below that.
 export function cost(value) {
   if (value === null || value === undefined) return '—';
   const amount = Number(value);
@@ -39,7 +40,8 @@ export function cost(value) {
   if (amount >= 1000) return `$${Math.round(amount).toLocaleString('en-GB')}`;
   if (amount >= 1) return `$${amount.toFixed(2)}`;
   if (amount < 0.0001) return '< $0.0001';
-  return `$${Number(amount.toPrecision(3))}`;
+  const short = `${Number(amount.toPrecision(3))}`;
+  return `$${short.split('.')[1]?.length > 1 ? short : Number(short).toFixed(2)}`;
 }
 
 // A duration in seconds: "< 1 s", "12 s", "1 min 45 s", "58 min", "2 h 14 min". From 10 minutes on it's whole
@@ -98,10 +100,20 @@ export function percent(share) {
   return share > 0 && share < 0.005 ? '<1%' : `${Math.round(share * 100)}%`;
 }
 
-// "gemini-3.7-flash" → "Gemini 3.7 Flash", everywhere, with no endpoint (design §10, A11).
+// What somebody paid for, beside a cost that counts all work: "$4.38 of it billed", or `none` (the test set-up's Claude,
+// Phase 1.70), which a tile writes with a capital. Empty when all of it was paid for, as on live.
+export function billed({ cost_usd: all, billed_usd: paid }, none = 'not billed') {
+  if (paid === null || paid === undefined || Number(paid) === Number(all)) return '';
+  return Number(paid) ? `${cost(paid)} of it billed` : none;
+}
+
+// "gemini-3.7-flash" → "Gemini 3.7 Flash", everywhere, with no endpoint (design §10, A11). Claude's ids write the dot as a
+// dash and can end in a day: "claude-haiku-4-5-20251001" → "Claude Haiku 4.5".
 export const model = (name) =>
   name
     ? name
+        .replace(/-\d{8}$/, '')
+        .replace(/-(\d+)-(\d+)$/, '-$1.$2')
         .split('-')
         .map((part) => (/^\d/.test(part) ? part : part[0].toUpperCase() + part.slice(1)))
         .join(' ')

@@ -14,16 +14,18 @@ import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRou
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
 import PageHeader from '../../../components/common/PageHeader';
 import ChartCard from '../components/ChartCard';
-import { KindChip } from '../components/Chips';
+import { KindChip, OLDER } from '../components/Chips';
 import DataNote from '../components/DataNote';
 import { Empty, LoadError, Loading } from '../components/PageState';
 import RangeMenu from '../components/RangeMenu';
 import RankedList from '../components/RankedList';
 import StatTile, { changeOf } from '../components/StatTile';
+import { CHECKS } from '../components/WhereItGoes';
 import { cost, count, time, tokens } from '../format';
 import { problemLink, useOverview } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 import useRange from '../useRange';
+import { isInfo } from './healthWords';
 import { attentionFirst, emailsWaitingRow } from './overviewAttention';
 import { SystemProblemItems } from './SystemProblems';
 
@@ -67,9 +69,10 @@ function topAndRest(groups, total, label, toOf) {
   const rows = shown.map((group) => ({
     key: group.key || 'none',
     label: group.label,
+    note: group.older ? OLDER : null,
     figure: cost(group.cost_usd),
     share: group.share,
-    to: group.key ? toOf(group) : null,
+    to: group.key && group.key !== CHECKS ? toOf(group) : null,
     muted: !group.key,
     hint: group.key ? undefined : "This call's user wasn't recorded. It's counted in the totals.",
   }));
@@ -80,7 +83,7 @@ function topAndRest(groups, total, label, toOf) {
 }
 
 // `emails`: the emails waiting to leave (Phase 1.65, design §3.8), the first row when there are any. `system`: the open
-// system problems, before them (Phase 1.69, design.md §3.3).
+// system problems, before them (Phase 1.69, design.md §3.3); one that asks nothing of anybody comes last (1.70, §3.9).
 function LatestProblems({ problems, system, emails, seeAll }) {
   return (
     <section className="owner-card owner-rank owner-attention-first">
@@ -92,7 +95,7 @@ function LatestProblems({ problems, system, emails, seeAll }) {
       </header>
       {system.length || problems.length || emails ? (
         <ul className="owner-problems-mini">
-          <SystemProblemItems problems={system} />
+          <SystemProblemItems problems={system.filter((problem) => !isInfo(problem))} />
           {emails ? (
             <li>
               <div className="owner-problem-row owner-emails-row" data-mst="emails-waiting">
@@ -122,6 +125,7 @@ function LatestProblems({ problems, system, emails, seeAll }) {
               </li>
             );
           })}
+          <SystemProblemItems problems={system.filter(isInfo)} />
         </ul>
       ) : (
         <p className="mst-panel-empty owner-all-clear">
@@ -151,20 +155,22 @@ export default function OverviewPage() {
   const period = periodOf(range);
   const compare = { previousStart: data.previous_start, completeFrom: data.complete_from, period };
   const problems = Object.values(counts).reduce((sum, n) => sum + n, 0);
-  const where = topAndRest(data.categories, current, 'Other', (g) => range.linkTo('/owner/ai', { category: g.key }));
+  const where = topAndRest(data.jobs, current, 'Other', (g) => range.linkTo('/owner/ai', { job: g.key }));
   const who = topAndRest(data.top_users, current, 'Everyone else', (g) => range.linkTo(`/owner/users/${g.key}`));
   const quiet = !current.calls && !current.people_active && !current.signups.accounts;
   // "Is anything wrong?" first (design §3.19, C3): the list above the tiles, full width; the tile leads the row.
   const emails = emailsWaitingRow(data.emails_waiting); // the card shows for these too, even with no problems
-  const system = data.system_problems ?? []; // only while one is open: they lead the card, and the tile counts them
+  const system = data.system_problems ?? []; // only while one is open: the tile counts those that ask something of you
+  const asking = system.filter((problem) => !isInfo(problem)).length;
   const attention = attentionFirst(
     data.latest_problems,
     problems,
     problemsLine(counts),
     Boolean(emails),
-    system.length
+    asking,
+    system.length > asking
   );
-  const needing = problems + system.length;
+  const needing = problems + asking;
   return (
     <>
       {header}

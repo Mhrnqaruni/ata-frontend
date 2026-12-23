@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, AlertTitle, Box, Button } from '@mui/material';
+import { questionName, shortLabel } from '../../utils/questionLabels';
 import { sentence, withoutLabel } from './HeldReason';
 
 const SHOWN = 3; // then "Show all {n} questions", like Quick's file lists
@@ -29,7 +30,7 @@ export default function HeldQuestionsAlert({ jobId, held }) {
         <Box key={question.questionId} sx={{ mt: i ? 2 : 0 }}>
           <Box sx={{ fontSize: 14, lineHeight: '20px', color: 'var(--mst-ink)' }}>
             <Box component="strong" sx={{ fontWeight: 600 }}>
-              {question.printedLabel}
+              {questionName(shortLabel(question.printedLabel, question.printedLabel))}
             </Box>{' '}
             · {question.maxScore} {question.maxScore === 1 ? 'mark' : 'marks'} —{' '}
             {sentence(withoutLabel(question.reason, question.printedLabel))}

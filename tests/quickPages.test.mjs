@@ -1,7 +1,7 @@
 // The Quick and review screens rendered to HTML from the real components: the upload panel, the one ask and the
 // failed state (Phase 1.33 S2.4), the held questions and the AI-written key (S2.5), the review notes (S3.3), the
 // wizard's reading summary with its answers-from-the-paper warning (Phase 1.59, SOT-6), and Define's fewer words: the
-// drop areas and the question rows (Phase 1.64, R5).
+// drop areas and the question rows (Phase 1.64, R5), and their labels (Phase 1.70's follow-up, A2).
 // Area: assessments
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -24,9 +24,10 @@ export { default as HeldQuestionsAlert } from './src/areas/assessments/HeldQuest
 export { AnswerKeyNote } from './src/areas/assessments/QuickAnswerKey.jsx';
 export { default as HeldReason, reasonFromFeedback } from './src/areas/assessments/HeldReason.jsx';
 export { default as AgreementHint } from './src/areas/assessments/AgreementHint.jsx';
-export { ExtractionSummary } from './src/components/assessments/uploader/ExtractionReviewNotes.jsx';
+export { default as CheckNotices } from './src/areas/assessments/CheckNotices.jsx';
 export { default as OrderedDocumentUploader } from './src/components/assessments/uploader/OrderedDocumentUploader.jsx';
 export { default as StructureReviewer } from './src/components/assessments/uploader/StructureReviewer.jsx';
+export { default as QuestionMap } from './src/components/review/QuestionMap.jsx';
 export { MemoryRouter } from 'react-router-dom';`,
     resolveDir: process.cwd(),
   },
@@ -76,9 +77,10 @@ const {
   HeldReason,
   reasonFromFeedback,
   AgreementHint,
-  ExtractionSummary,
+  CheckNotices,
   OrderedDocumentUploader,
   StructureReviewer,
+  QuestionMap,
   MemoryRouter,
 } = await import(pathToFileURL(outfile));
 
@@ -165,7 +167,7 @@ test('a held question shows its label, marks and reason, and Mark by hand opens 
   const html = results([heldQuestion(7, { markedByHand: 3 })]);
   assert.match(
     text(html),
-    /1 question still needs marking 01\.7 · 1 mark — Figure 2 is missing from the question paper \(copyright notice\)\. Marked by hand for 3 of 30 students\. Mark by hand/
+    /1 question still needs marking Question 01\.7 · 1 mark — Figure 2 is missing from the question paper \(copyright notice\)\. Marked by hand for 3 of 30 students\. Mark by hand/
   );
   assert.match(html, /href="\/assessments\/job-1\/review\/student-7\?question=q7"/);
   assert.doesNotMatch(text(html), /Leave it out|Add the figure/);
@@ -175,11 +177,11 @@ test('a held question shows its label, marks and reason, and Mark by hand opens 
 // Phase 1.54, #138: the title says what was left until a hand mark is made, then what still needs marking.
 test('the held alert’s title keeps its words until a question has a hand mark, then says what still needs marking', () => {
   const said = (held) => text(results(held));
-  assert.match(said([heldQuestion(7)]), /1 question wasn't marked 01\.7/);
-  assert.match(said([1, 2].map((n) => heldQuestion(n))), /2 questions weren't marked 01\.1/);
-  assert.match(said([heldQuestion(7, { markedByHand: 1 })]), /1 question still needs marking 01\.7/);
+  assert.match(said([heldQuestion(7)]), /1 question wasn't marked Question 01\.7/);
+  assert.match(said([1, 2].map((n) => heldQuestion(n))), /2 questions weren't marked Question 01\.1/);
+  assert.match(said([heldQuestion(7, { markedByHand: 1 })]), /1 question still needs marking Question 01\.7/);
   const mixed = said([heldQuestion(1), heldQuestion(2, { markedByHand: 2 })]);
-  assert.match(mixed, /2 questions still need marking 01\.1/);
+  assert.match(mixed, /2 questions still need marking Question 01\.1/);
   assert.doesNotMatch(mixed, /weren't marked|wasn't marked/);
 });
 
@@ -192,7 +194,7 @@ test('Mark by hand is an outlined button, and Show all stays a text button', () 
 
 test('more than 3 held questions show the first 3, then Show all', () => {
   const page = text(results([1, 2, 3, 4].map((n) => heldQuestion(n, { maxScore: 2 }))));
-  assert.match(page, /4 questions weren't marked 01\.1 · 2 marks/);
+  assert.match(page, /4 questions weren't marked Question 01\.1 · 2 marks/);
   assert.match(page, /01\.3 · 2 marks/);
   assert.doesNotMatch(page, /01\.4/);
   assert.match(page, /Show all 4 questions/);
@@ -286,39 +288,121 @@ test('the held alert names the question once, though its reason starts with the 
   assert.doesNotMatch(page, /01\.7: Figure/);
 });
 
-// Phase 1.64 (design §3.3, §5): the summary keeps only lines with a job.
-const fromPaperWords =
-  "The model answers were read from this paper. If they're a student's answers, replace the paper above with a blank " +
-  'one.';
+// The human's own paper, 22 December 2026: its labels say "Question 1" to "Question 5", and lay over the text.
+const paper = (...printed) => ({
+  sections: [
+    {
+      id: 's1',
+      title: 'A',
+      questions: printed.map((printedLabel, i) => ({
+        id: `q${i}`,
+        printedLabel,
+        text: `Text ${i}.`,
+        maxScore: 2,
+        answer: 'Yes.',
+      })),
+    },
+  ],
+});
+const review = (config) => markup(StructureReviewer, { config, dispatch() {}, disabled: false, reading: null });
 
-test('answers read from the paper with no key show the warning, which points to a place that exists', () => {
-  const review = { questionDocumentType: 'mixed', answerKeyDocumentType: null, issues: [] };
-  const page = words(ExtractionSummary, { review, fromPaper: true });
-  assert.ok(page.includes(fromPaperWords));
-  assert.doesNotMatch(page, /Replace source files|No answer key was uploaded/);
+// Phase 1.70's follow-up, A3: one gap, one box, in the page's own words (design.md §2.2).
+const drafted = { answer: '3', rubric: '4 marks: finds 3', markingBasis: { provenance: 'generated' } };
+const given = { answer: '3', rubric: '' };
+const empty = { answer: '', rubric: '' };
+const notices = (has, { key = 'printed', issues = [], ...extra } = {}) => {
+  const questions = has.map((what, i) => ({ id: `q${i}`, printedLabel: `Question ${i + 1}`, maxScore: 2, ...what }));
+  const config = { sections: [{ questions }], extractionReview: { answerKeyDocumentType: key, issues }, ...extra };
+  return words(CheckNotices, { config, reading: config, onDraft() {} }).trim();
+};
+const keyNote = { questionId: null, field: 'structure', document: 'answer_key', note: 'The steps are missing.' };
+
+test('the AI wrote what the key lacks: one box says which questions, why, and what to do', () => {
+  assert.equal(
+    notices([drafted, drafted, drafted], { issues: [keyNote] }),
+    'Your answer key has no answers The AI wrote all 3 answers, each with its marking scheme. Check them below. If pages are missing, add them with “Add or change files”. The AI noted: The steps are missing.'
+  );
+  assert.equal(
+    notices([given, drafted, drafted, given]),
+    'Your answer key has no answers for questions 2 and 3 The AI wrote them, each with its marking scheme. Check them below. If pages are missing, add them with “Add or change files”.'
+  );
+  assert.equal(
+    notices([given, drafted]),
+    'Your answer key has no answer for question 2 The AI wrote it, with its marking scheme. Check it below. If a page is missing, add it with “Add or change files”.'
+  );
+  assert.match(notices([drafted]), /^Your answer key has no answer The AI wrote it,/);
+  assert.equal(notices([given, given]), '');
 });
 
-test('otherwise a clean reading shows nothing: no no-key line and no Source notes, with or without a key', () => {
-  for (const answerKeyDocumentType of [null, 'printed']) {
-    const review = { questionDocumentType: 'printed', answerKeyDocumentType, readerCount: 3, issues: [] };
-    assert.equal(markup(ExtractionSummary, { review }), '');
-  }
+test('without a key the AI says what it wrote, and nothing is missing', () => {
+  const wrote = (...has) => notices(has, { key: null, referenceStatus: 'draft_ready' });
+  assert.equal(
+    wrote(drafted, drafted),
+    'The AI wrote the answers and marking schemes. Check them below before you go on.'
+  );
+  assert.equal(
+    wrote(drafted, given, drafted),
+    'The AI wrote the answers and marking schemes for questions 1 and 3. Check them below before you go on.'
+  );
+  assert.equal(
+    wrote(given, drafted),
+    'The AI wrote the answer and marking scheme for question 2. Check it below before you go on.'
+  );
 });
 
-test('a flagged question gives one line, and a note on no one question shows as its own warning', () => {
-  const flagged = { questionId: 'q1', field: 'answer', document: 'answerKey', note: 'Smudged.' };
-  const general = { field: 'structure', document: 'questions', page: 2, note: 'Page 2 is rotated.' };
-  const page = words(ExtractionSummary, { review: { issues: [flagged, general] } });
-  assert.match(
-    page,
-    /^ ?Check the flagged questions below\. Question structure · Question paper · page 2 Page 2 is rotated\. ?$/
+test('a question with nothing to mark by has its box with "Draft with AI", which says if the AI has tried', () => {
+  assert.equal(
+    notices([given, empty]),
+    'Question 2 needs a model answer or marking scheme Type it in below, or let the AI write it. Draft with AI'
   );
-  assert.doesNotMatch(page, /Source notes|independent readings/);
-  assert.equal(words(ExtractionSummary, { review: { issues: [general] } }).includes('flagged'), false);
-  assert.match(
-    words(ExtractionSummary, { review: { issues: [flagged] } }),
-    /^ ?Check the flagged questions below\. ?$/
+  const couldnt = { questionId: 'q2', field: 'answer', document: 'draft', note: 'The figure is missing.' };
+  assert.equal(
+    notices([empty, given, empty], { referenceStatus: 'needs_review', issues: [couldnt] }),
+    "Questions 1 and 3 need a model answer or marking scheme The AI couldn't write them. Type them in below, or let the AI try again. Draft with AI"
   );
+});
+
+test('a whole file, a note at a question, the marks and answers read from the paper each have their own box', () => {
+  const draft = { questionId: null, field: 'instructions', document: 'draft', note: 'The formula sheet is missing.' };
+  assert.equal(notices([given], { issues: [draft] }), 'Check your answer key The formula sheet is missing.');
+  const page = { questionId: null, field: 'structure', document: 'questions', page: 2, note: 'Page 2 is rotated.' };
+  assert.equal(
+    notices([given], { issues: [page, keyNote] }),
+    'Check your question paper Page 2 is rotated. Question paper, page 2 Check your answer key The steps are missing.'
+  );
+  const at = (i) => ({ questionId: `q${i}`, field: 'maxScore', document: 'answer_key', note: 'It says 4.' });
+  assert.equal(notices([given, given], { issues: [at(1)] }), 'Question 2: check the marks.');
+  const any = { ...at(1), field: 'structure' };
+  assert.equal(notices([given, given], { issues: [any] }), 'Check question 2: it has a note.');
+  assert.equal(notices([given, given], { issues: [at(1), any] }), 'Check question 2: it has 2 notes.');
+  assert.equal(notices([given, given], { issues: [at(0), at(1)] }), 'Check questions 1 and 2: each has a note.');
+  assert.equal(
+    notices([given], { marksNotice: 'The AI set the marks.', allocationWarning: 'The marks add up to 9, not 10.' }),
+    'The AI set the marks. The marks add up to 9, not 10. Check and set each question’s marks before starting grading.'
+  );
+  assert.equal(
+    notices([given], { key: null }),
+    "The model answers were read from this paper. If they're a student's answers, replace the paper above with a blank one."
+  );
+});
+
+test('a note at its question says what to check, the other readings and the place, and puts a dot on the box', () => {
+  const issues = [
+    {
+      questionId: 'q0',
+      field: 'maxScore',
+      document: 'answer_key',
+      page: 1,
+      note: 'It says 4.',
+      alternatives: ['3', '4'],
+    },
+  ];
+  const config = { ...paper('Question 1', '2'), extractionReview: { answerKeyDocumentType: 'printed', issues } };
+  const html = review(config);
+  assert.match(text(html), /Check the marks It says 4\. It could be: 3 Answer key, page 1/);
+  assert.match(html, /class="mst-question-num" data-note="true"/);
+  assert.match(html, /<option value="q0" selected="">Question 1<\/option>/); // the closed list has no room for more
+  assert.doesNotMatch(text(html), /Check source|not confirmed|describe the AI extraction/);
 });
 
 test('the drop areas name their group and the shared limit, with "Reading order" only over two or more files', () => {
@@ -343,4 +427,40 @@ test('a question row says "1 mark", an empty Marking scheme has its placeholder,
   assert.match(html, /placeholder="What earns the marks \(optional\)"/);
   assert.doesNotMatch(text(html), /1 marks|Review or enter the expected answer|Check the extracted questions/);
   assert.doesNotMatch(text(html), /What earns the marks/); // only as the placeholder, never as a line
+});
+
+test('a question has one name in its box, its square, the list and its buttons', () => {
+  const html = review(paper('Question 4', 'Question 5'));
+  assert.match(html, /<span class="mst-question-num" aria-hidden="true">4<\/span>/);
+  assert.match(html, /aria-label="Question 4: Text 0\."/);
+  assert.match(html, /aria-label="Remove Question 4"/);
+  assert.match(html, /<button [^>]*title="Question 5"[^>]*>5</);
+  assert.match(html, /<option value="q1">Question 5<\/option>/);
+  assert.doesNotMatch(html, /Question Question|data-wide/);
+  assert.match(review(paper('7(b)(ii)', '8')), /class="mst-question-nav-grid" data-wide="true"/); // two squares a row
+});
+
+test('the dot stands at a question that has nothing to mark by, until the teacher types an answer', () => {
+  const config = paper('Question 4', 'Question 5');
+  const [first, second] = config.sections[0].questions;
+  Object.assign(first, empty);
+  Object.assign(second, empty);
+  const both = review(config);
+  assert.match(both, /class="mst-question-num" data-note="true" aria-hidden="true">4</);
+  assert.match(both, /aria-label="Question 4: Text 0\. \(Needs review\)"/);
+  assert.match(both, /<button [^>]*title="Question 5 · Needs review"/);
+  first.answer = 'No.';
+  const one = review(config);
+  assert.match(one, /<span class="mst-question-num" aria-hidden="true">4<\/span>/);
+  assert.match(one, /<button [^>]*title="Question 5 · Needs review"/);
+});
+
+test("the review page's squares widen with the longest label", () => {
+  const wide = (...labels) => {
+    const items = labels.map((label) => ({ id: label, label, state: 'right' }));
+    return markup(QuestionMap, { items, active: null, filter: 'all', needsCount: 0 }).match(/data-wide="(\w+)"/)?.[1];
+  };
+  assert.equal(wide('1', '12'), undefined);
+  assert.equal(wide('1', '1(a)'), 'true');
+  assert.equal(wide('1', '7(b)(ii)'), 'two');
 });

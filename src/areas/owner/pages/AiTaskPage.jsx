@@ -10,12 +10,13 @@ import DataUsageOutlined from '@mui/icons-material/DataUsageOutlined';
 import TokenOutlined from '@mui/icons-material/TokenOutlined';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import PageHeader from '../../../components/common/PageHeader';
+import { callsLine, whoDidIt } from '../aiModels/fallbackWords';
 import { CostNote, FilledInTag, OutcomeChip } from '../components/Chips';
 import LogTimeline from '../components/LogTimeline';
 import { LoadError, Loading } from '../components/PageState';
 import StatTile from '../components/StatTile';
 import TextViewer from '../components/TextViewer';
-import { cost, count, duration, time, tokens } from '../format';
+import { billed, cost, count, duration, time, tokens } from '../format';
 import { useAiTask } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
 
@@ -36,57 +37,63 @@ function MarkingRun({ task, summary }) {
   const counts = `${some(summary.students, 'student', 'students')}, ${some(summary.answers, 'answer', 'answers')}`;
   if (task.outcome === 'failed') {
     return (
-      <p className="owner-happened">
+      <>
         Marking stopped.{' '}
         <Link className="owner-link" to={to}>
           The assessment
         </Link>
         : {counts}.
-      </p>
+      </>
     );
   }
   return (
-    <p className="owner-happened">
+    <>
       Marked{' '}
       <Link className="owner-link" to={to}>
         the assessment
       </Link>
       {task.outcome === 'partly_failed' ? ', with answers held' : ''}: {counts}, {count(summary.held)} held for the
       teacher.
-    </p>
+    </>
   );
 }
 
-function WhatHappened({ task }) {
-  const { summary, content } = task;
+// What the task's own record says of it, or nothing.
+function recordWords(task) {
+  const { summary } = task;
   if (task.task_kind === 'assessment' && summary.assessment_id) return <MarkingRun summary={summary} task={task} />;
-  if (task.task_kind === 'ai_tool_request') {
-    return (
-      <div className="owner-happened">
-        <TextViewer expanded title="The teacher's request" value={content.request} />
-        <TextViewer expanded title="The AI's output" value={content.output?.content ?? content.output} />
-      </div>
-    );
-  }
-  if (task.task_kind === 'dictation') {
-    return (
-      <p className="owner-happened">
-        {summary.expired ? 'The transcript has expired.' : 'The transcript is under Content.'}
-      </p>
-    );
-  }
-  if (summary.note) return <p className="owner-happened">{summary.note}</p>;
-  if (summary.messages !== undefined)
-    return <p className="owner-happened">{count(summary.messages)} messages in the chat.</p>;
-  return <p className="owner-happened">Each call and what MST kept are below. Prompts aren&apos;t kept.</p>;
+  if (task.task_kind === 'dictation')
+    return summary.expired ? 'The transcript has expired.' : 'The transcript is under Content.';
+  if (summary.note) return summary.note;
+  return summary.messages === undefined ? null : `${count(summary.messages)} messages in the chat.`;
 }
 
-// The AI calls tile's line (A10): "1 busy, re-sent" for a recovered task, else how many failed.
-function callsLine(task) {
-  const busy = task.timeline.filter((call) => call.http_status === 429).length;
-  if (task.outcome === 'recovered' && busy) return `${busy} busy, re-sent`;
-  const failed = task.timeline.filter((call) => call.outcome !== 'response').length;
-  return failed ? `${count(failed)} without an answer` : 'All answered';
+// What it was, then which AI did it, with the fallback's part in bold (Phase 1.70, design.md §3.8).
+function WhatHappened({ task }) {
+  const words = recordWords(task);
+  const [who, byFallback] = whoDidIt(task);
+  const tool = task.task_kind === 'ai_tool_request';
+  return (
+    <>
+      {words || who || !tool ? (
+        <p className="owner-happened">
+          {words} {who}
+          {byFallback ? (
+            <>
+              <strong>{byFallback}</strong>.
+            </>
+          ) : null}{' '}
+          {words || tool ? null : "Each call and what MST kept are below. Prompts aren't kept."}
+        </p>
+      ) : null}
+      {tool ? (
+        <div className="owner-happened">
+          <TextViewer expanded title="The teacher's request" value={task.content.request} />
+          <TextViewer expanded title="The AI's output" value={task.content.output?.content ?? task.content.output} />
+        </div>
+      ) : null}
+    </>
+  );
 }
 
 function CostTile({ task }) {
@@ -94,7 +101,7 @@ function CostTile({ task }) {
   const unknown = task.cost_usd === null || task.cost_usd === undefined;
   return (
     <StatTile
-      context={!unknown && task.cost_unknown ? "Some calls' cost can't be known" : null}
+      context={!unknown && task.cost_unknown ? "Some calls' cost can't be known" : billed(task, 'Not billed')}
       icon={PaymentsOutlined}
       label="Estimated cost"
       tone={unknown && task.cost_unknown ? 'warn' : undefined}
@@ -124,6 +131,14 @@ export default function AiTaskPage() {
   const shown = SHOWN[task.task_kind] || [];
   const payloads = Object.entries(task.content).filter(([key]) => !shown.includes(key));
   const who = [task.user_name || 'User unknown', task.organization, `${time(task.started_at)} UTC`].filter(Boolean);
+  // "In 651,301 (434,205 cached) · Out 108,537 · Thinking 108,537": a word and its number stay on one line, and no line
+  // starts with a dot.
+  const all = (name, key) => `${name}\u00a0${tokens(sum(task.timeline, key))}`;
+  const inAndOut = [
+    `${all('In', 'input_tokens')} (${tokens(sum(task.timeline, 'cached_tokens'))} cached)`,
+    all('Out', 'output_tokens'),
+    all('Thinking', 'thinking_tokens'),
+  ].join('\u00a0· ');
   return (
     <>
       <PageHeader
@@ -159,11 +174,7 @@ export default function AiTaskPage() {
         />
         <StatTile context={callsLine(task)} icon={DataUsageOutlined} label="AI calls" value={count(task.calls)} />
         <StatTile
-          context={
-            task.tokens > 0
-              ? `In ${tokens(sum(task.timeline, 'input_tokens'))} (${tokens(sum(task.timeline, 'cached_tokens'))} cached) · Out ${tokens(sum(task.timeline, 'output_tokens'))} · Thinking ${tokens(sum(task.timeline, 'thinking_tokens'))}`
-              : undefined
-          }
+          context={task.tokens > 0 ? inAndOut : undefined}
           icon={TokenOutlined}
           label="Tokens"
           value={tokens(task.tokens, { short: true })}

@@ -1,17 +1,19 @@
-// AI use (/owner/ai): how much AI, when, on what and by whom, and every task, newest or costliest first (§3.7).
-// A category or a user filters the whole page, from a row, a link or the address; costs are estimates.
+// AI use (/owner/ai): how much AI, when, on which jobs, by which model and for whom, and every task, newest or costliest
+// first (Phase 1.70, design.md §3.7). A row, a link or the address filters the whole page; costs are estimates.
 // Area: owner
 
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Chip } from '@mui/material';
 import PaymentsOutlined from '@mui/icons-material/PaymentsOutlined';
 import TokenOutlined from '@mui/icons-material/TokenOutlined';
 import DataUsageOutlined from '@mui/icons-material/DataUsageOutlined';
+import InfoOutlined from '@mui/icons-material/InfoOutlined';
 import ReportProblemOutlined from '@mui/icons-material/ReportProblemOutlined';
 import PageHeader from '../../../components/common/PageHeader';
+import { whoLine } from '../aiModels/fallbackWords';
 import ChartCard from '../components/ChartCard';
-import { CostNote, FilledInTag, OutcomeChip } from '../components/Chips';
+import { CostNote, FallbackTag, FilledInTag, OlderTag, OutcomeChip } from '../components/Chips';
 import CostNotes from '../components/CostNotes';
 import DataNote from '../components/DataNote';
 import OwnerTable from '../components/OwnerTable';
@@ -19,10 +21,10 @@ import { LoadError, Loading } from '../components/PageState';
 import RangeMenu from '../components/RangeMenu';
 import StatTile from '../components/StatTile';
 import WhereItGoes from '../components/WhereItGoes';
-import { cost, count, duration, time, tokens } from '../format';
+import { billed, cost, count, duration, model as modelName, time, tokens } from '../format';
 import { taskLink, useAiSummary, useAiTasks, useProblems } from '../ownerQueries';
 import usePageTitle from '../usePageTitle';
-import useRange, { capital } from '../useRange';
+import useRange from '../useRange';
 
 const SORTS = ['cost', 'tokens', 'duration'];
 
@@ -37,6 +39,47 @@ function everyDay(groups, start, end) {
     days.push({ day: key, value: Number(group?.cost_usd || 0), tasks: group?.tasks || 0, tokens: group?.tokens || 0 });
   }
   return days;
+}
+
+// A task's job, and who did it: "Claude Sonnet 5.6, fallback used 2 times", or "Gemini 3.8 Flash" and the tag "Fallback".
+// Where there is little room, a line breaks between its parts, never inside one (owner-whole).
+function Job({ task }) {
+  return (
+    <>
+      <span className="owner-whole">{task.job_label}</span>
+      {task.more_jobs ? (
+        <>
+          {' '}
+          <span className="owner-dash owner-whole">+ {count(task.more_jobs)} more</span>
+        </>
+      ) : null}
+      {task.older ? <OlderTag /> : null}
+      <span className="owner-sub">
+        {whoLine(task).map((part, n) => (
+          <Fragment key={part}>
+            {n ? ' ' : null}
+            <span className="owner-whole">{part}</span>
+          </Fragment>
+        ))}
+        {task.by_fallback ? <FallbackTag /> : null}
+      </span>
+    </>
+  );
+}
+
+function Cost({ task }) {
+  if (task.cost_usd === null && task.cost_unknown) return <CostNote status="unknown" />;
+  const [amount, ...words] = billed(task).split(' '); // "$0.08" and "of it billed"
+  return (
+    <>
+      {cost(task.cost_usd)}
+      {amount ? (
+        <span className="owner-sub">
+          {amount} <span className="owner-whole">{words.join(' ')}</span>
+        </span>
+      ) : null}
+    </>
+  );
 }
 
 function columns(userLink) {
@@ -55,13 +98,18 @@ function columns(userLink) {
         </span>
       ),
     },
-    { key: 'category', label: 'Category', render: (task) => task.category_label },
+    { key: 'job', label: 'Job', className: 'owner-name-cell owner-fit', render: (task) => <Job task={task} /> },
     {
       key: 'user',
       label: 'User',
       render: (task) =>
         task.user_id ? (
-          <Link className="owner-link" onClick={(event) => event.stopPropagation()} to={userLink(task.user_id)}>
+          <Link
+            className="owner-link"
+            onClick={(event) => event.stopPropagation()}
+            title={task.user_name}
+            to={userLink(task.user_id)}
+          >
             {task.user_name}
           </Link>
         ) : (
@@ -75,8 +123,7 @@ function columns(userLink) {
       label: 'Estimated cost',
       numeric: true,
       sortable: true,
-      render: (task) =>
-        task.cost_usd === null && task.cost_unknown ? <CostNote status="unknown" /> : cost(task.cost_usd),
+      render: (task) => <Cost task={task} />,
     },
     { key: 'outcome', label: 'Outcome', render: (task) => <OutcomeChip outcome={task.outcome} /> },
   ];
@@ -86,27 +133,34 @@ export default function AiUsePage() {
   usePageTitle('AI use');
   const range = useRange();
   const [params, setParams] = useSearchParams();
-  const [by, setBy] = useState('category');
-  const category = params.get('category') || undefined;
+  const [by, setBy] = useState('job');
+  const job = params.get('job') || undefined;
+  const model = params.get('model') || undefined;
+  const fallback = params.get('fallback') ? true : undefined;
   const userId = params.get('user_id') || undefined;
   const sortKey = SORTS.includes(params.get('sort')) ? params.get('sort') : undefined;
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const filters = { ...range.query, category, user_id: userId };
+  const filters = { ...range.query, job, model, fallback, user_id: userId };
   const summary = useAiSummary({ ...filters, group_by: by });
   const days = useAiSummary({ ...filters, group_by: 'day' });
   const list = useAiTasks({ ...filters, sort: sortKey || 'time', page });
   const problems = useProblems({ ...range.query, user_id: userId });
 
-  // Changes the address's filters, sort or page; a new filter or sort starts again at page 1.
-  const set = (changes) => {
+  // The address with other filters, sort or page; a new filter or sort starts again at page 1.
+  const changed = (changes) => {
     const next = new URLSearchParams(params);
     Object.entries(changes).forEach(([key, value]) => (value ? next.set(key, String(value)) : next.delete(key)));
     if (!('page' in changes)) next.delete('page');
-    setParams(next);
+    return next;
   };
+  const set = (changes) => setParams(changed(changes));
 
   const header = (
-    <PageHeader actions={<RangeMenu />} subtitle="Where the AI goes. Costs are estimates." title="AI use" />
+    <PageHeader
+      actions={<RangeMenu />}
+      subtitle="Where the AI goes. Costs are estimates, without VAT."
+      title="AI use"
+    />
   );
   const failed = summary.error || days.error || list.error;
   if (failed || !summary.data || !days.data || !list.data) {
@@ -121,20 +175,30 @@ export default function AiUsePage() {
       </>
     );
   }
-  const total = summary.data.total;
-  const categoryLabel = by === 'category' ? summary.data.groups.find((g) => g.key === category)?.label : null;
+  const { total, job_label: jobLabel, claude_billed: claudeBilled } = summary.data;
   const userName = list.data.items.find((task) => task.user_id === userId)?.user_name;
   const userLink = (id) => range.linkTo(`/owner/users/${id}`);
+  const chips = [
+    job ? [`Job: ${jobLabel || job}`, 'job'] : null,
+    model ? [`Model: ${modelName(model)}`, 'model'] : null,
+    userId ? [`User: ${userName || 'this user'}`, 'user_id'] : null,
+    fallback ? ['Done by the fallback', 'fallback'] : null,
+  ].filter(Boolean);
   return (
     <>
       {header}
       <DataNote completeFrom={summary.data.complete_from} start={range.start} />
-      {category || userId ? (
+      {claudeBilled === false ? (
+        <p className="owner-note" role="note">
+          <InfoOutlined aria-hidden="true" />
+          <span>Test set-up: Claude&apos;s work here isn&apos;t billed. Its costs show what it would cost.</span>
+        </p>
+      ) : null}
+      {chips.length ? (
         <div className="owner-filters">
-          {category ? (
-            <Chip label={`Category: ${categoryLabel || category}`} onDelete={() => set({ category: null })} />
-          ) : null}
-          {userId ? <Chip label={`User: ${userName || 'this user'}`} onDelete={() => set({ user_id: null })} /> : null}
+          {chips.map(([label, key]) => (
+            <Chip key={key} label={label} onDelete={() => set({ [key]: null })} />
+          ))}
         </div>
       ) : null}
       <div
@@ -149,7 +213,12 @@ export default function AiUsePage() {
           label="AI tasks"
           value={count(total.tasks)}
         />
-        <StatTile icon={PaymentsOutlined} label="Estimated cost" value={cost(total.cost_usd ?? 0)} />
+        <StatTile
+          context={billed(total, 'Not billed')}
+          icon={PaymentsOutlined}
+          label="Estimated cost"
+          value={cost(total.cost_usd ?? 0)}
+        />
         <StatTile
           context={`${tokens(total.cached_tokens, { short: true })} cached`}
           icon={TokenOutlined}
@@ -157,9 +226,11 @@ export default function AiUsePage() {
           value={tokens(total.tokens, { short: true })}
         />
         <StatTile
-          context={category ? 'In every category' : capital(range.during)}
+          context={
+            job || model || fallback ? 'In all tasks' : `In ${count(total.tasks)} task${total.tasks === 1 ? '' : 's'}`
+          }
           icon={ReportProblemOutlined}
-          label="Problems"
+          label="Tasks to check"
           to={range.linkTo('/owner/problems', { user_id: userId })}
           tone={problems.data?.total ? 'warn' : undefined}
           value={problems.data ? count(problems.data.total) : '—'}
@@ -172,17 +243,16 @@ export default function AiUsePage() {
             format={cost}
             lines={(point) => [`${count(point.tasks)} AI tasks`, `${tokens(point.tokens, { short: true })} tokens`]}
             points={everyDay(days.data.groups, range.start, range.end)}
-            title={categoryLabel ? `${categoryLabel}: estimated cost per day` : 'Estimated cost per day'}
+            title={jobLabel ? `${jobLabel}: estimated cost per day` : 'Estimated cost per day'}
           />
         </div>
         <div className="owner-span-12" data-refreshing={summary.isPlaceholderData ? 'true' : undefined}>
           <WhereItGoes
             by={by}
             empty={`No AI use ${range.during}.`}
-            groups={summary.data.groups}
+            linkTo={(filter) => `/owner/ai?${changed(filter)}`}
             onBy={setBy}
-            onPick={(group) => set(by === 'category' ? { category: group.key } : { user_id: group.key })}
-            total={total}
+            summary={summary.data}
             userLink={userLink}
           />
         </div>
@@ -199,9 +269,10 @@ export default function AiUsePage() {
         rowTo={(task) => taskLink(task.task_kind, task.task_id)}
         rows={list.data.items}
         sort={sortKey ? { key: sortKey, order: 'desc' } : null}
+        tight
         toolbar={<h2 className="owner-card-title">AI tasks</h2>}
       />
-      <CostNotes />
+      <CostNotes during={range.during} unused={total.unused_usd} />
     </>
   );
 }

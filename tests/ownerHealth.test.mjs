@@ -8,6 +8,7 @@ import {
   connectionShares,
   emailed,
   historyEmpty,
+  isInfo,
   lasted,
   limitRows,
   noProblems,
@@ -112,8 +113,10 @@ test('open problems: chip, line, since when, the effect and what to do; the chec
     state: 'down',
     line: 'The background helper has stopped',
     since: `since 17 Dec, 08:13 (${nb('4 d 1 h')})`,
+    when: `since 17 Dec, 08:13 (${nb('4 d 1 h')})`,
     effect: 'Last sign of life 08:13. Live quizzes can’t move on.',
     todo: 'restart it, then check its log.',
+    link: null,
   });
   assert.equal(problemRow(disk, NOW).state, 'warning');
   // The never-run row, as the Overview and Needs attention list it: no since and no effect.
@@ -126,8 +129,40 @@ test('open problems: chip, line, since when, the effect and what to do; the chec
   assert.deepEqual([never.since, never.effect, never.todo], ['', '', 'check it.'], 'the page adds "What to do:"');
   // With none open: all clear, unless the report is stale or missing.
   assert.deepEqual(noProblems(fresh(), NOW), { clear: true, text: 'All parts working' });
+  // An AI that is off, or silent for less than half an hour, is no problem, but not all parts work (Phase 1.70).
+  for (const state of ['off', 'not_answering', 'partly']) {
+    const parts = [part('App server', 'ok'), part('AI: Claude', state)];
+    assert.deepEqual(noProblems(fresh({ parts }), NOW), { clear: true, text: 'No open problems' }, state);
+  }
   assert.deepEqual(noProblems(stale(), NOW), { clear: false, text: "Couldn't check · last 09:08: none open" });
   assert.deepEqual(noProblems(NEVER, NOW), { clear: false, text: "Couldn't check" });
+});
+
+test("an AI's problem: the action first on the Overview, a link to where to do it, and grey when it asks nothing", () => {
+  const credit = {
+    kind: 'ai_account',
+    part: 'AI: Claude',
+    line: "Claude's account has no credit left, so Gemini is doing its jobs",
+    effect: 'People still get their results, but some take longer.',
+    todo: 'Add credit to your Claude account.',
+    since: at('06:20'),
+    severity: 'warning',
+    action: 'Add credit',
+    link: { label: 'Open Claude billing', address: 'https://platform.claude.com/spending/billing' },
+  };
+  const row = problemRow(credit, NOW);
+  assert.equal(row.when, `Add credit\u00a0· since 21 Dec, 06:20 (${nb('3 h')})`, 'the dot never starts a line');
+  assert.equal(row.since, `since 21 Dec, 06:20 (${nb('3 h')})`, 'System health says the action in its own line');
+  assert.equal(row.todo, 'add credit to your Claude account.');
+  assert.deepEqual(row.link, { ...credit.link, outside: true });
+  const link = { label: 'Change its model', address: '/owner/ai-models?change=quiz_marking' };
+  assert.deepEqual(problemRow({ ...credit, link }, NOW).link, { ...link, outside: false });
+
+  const silent = { ...credit, kind: 'ai_silent', severity: 'info', link: null, action: 'Nothing to do now' };
+  assert.deepEqual([problemRow(silent, NOW).state, problemRow(silent, NOW).link], ['info', null]);
+  assert.deepEqual([credit, silent, stopped].map(isInfo), [false, true, false]);
+  // Words this app doesn't know yet, from a newer server, are a warning: never less than they are.
+  assert.equal(problemRow({ ...credit, severity: 'critical' }, NOW).state, 'warning');
 });
 
 test('parts: chip, since and detail; one the last check missed says "Couldn\'t check" and when it was checked', () => {
@@ -287,6 +322,8 @@ test('the last 30 days: how long each lasted or "Still open", and whether anyone
   const opened = at('07:00');
   assert.deepEqual(lasted({ opened_at: opened, closed_at: null }), { text: 'Still open', tone: 'warn' });
   assert.deepEqual(lasted({ opened_at: opened, closed_at: at('09:14') }), { text: nb('2 h 14 min') });
+  // A date's reminder is told and over in the same minute: "0 s" would say nothing (Phase 1.70).
+  assert.deepEqual(lasted({ kind: 'ai_date', opened_at: opened, closed_at: opened }), { text: '—', tone: 'quiet' });
   const mail = (result, type = 'problem') => ({ emails: [{ type, at: at('07:03'), result }] });
   assert.deepEqual(emailed(mail('sent')), { text: '21 Dec, 07:03' });
   assert.deepEqual(emailed(mail('trying')), { text: 'Trying again', tone: 'quiet' });

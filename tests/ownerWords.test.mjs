@@ -1,11 +1,12 @@
 // The admin panel's dates and range words (Phase 1.44, QA's Section 4 P3-4, P3-5 and P3-9): a year only when it
 // isn't this year, and always on price periods; seconds on calls; the range inside a sentence; dates keep capitals.
 // Phase 1.54, lane F (D21, D23): a tiny share reads "<1%", and a short token count keeps its three digits ("15.0M").
+// Phase 1.70: Claude's models by name, and what was billed beside a cost that counts all work.
 // Area: owner
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { clock, day, fullDay, percent, sentenceCase, time, tokens } from '../src/areas/owner/format.js';
-import { capital, rangeOf } from '../src/areas/owner/useRange.js';
+import { billed, clock, day, fullDay, model, percent, sentenceCase, time, tokens } from '../src/areas/owner/format.js';
+import { rangeOf } from '../src/areas/owner/useRange.js';
 
 const year = new Date().getUTCFullYear();
 
@@ -22,7 +23,7 @@ test('the range reads as part of a sentence', () => {
   assert.equal(rangeOf(params('')).during, 'in the last 30 days');
   assert.equal(rangeOf(params('range=all')).during, 'so far');
   assert.equal(rangeOf(params('range=today')).during, 'today');
-  assert.equal(capital(rangeOf(params('range=7d')).during), 'In the last 7 days');
+  assert.equal(rangeOf(params('range=7d')).during, 'in the last 7 days');
   assert.equal(rangeOf(params(`from=${year}-11-01&to=${year}-11-13`)).during, 'from 1 Nov to 13 Nov');
 });
 
@@ -54,4 +55,22 @@ test('a short token count keeps three digits, so "15.0M" sits beside "18.9M", wh
   assert.equal(short(1500), '1.5K');
   assert.equal(short(999), '999');
   assert.equal(tokens(15000000), '15,000,000', 'a table keeps the exact count');
+});
+
+test("a model reads by its name, Claude's too: a dash is its dot, and the day at the end goes (Phase 1.70)", () => {
+  assert.equal(model('claude-opus-5-6'), 'Claude Opus 5.6');
+  assert.equal(model('claude-haiku-4-5-20251001'), 'Claude Haiku 4.5');
+  assert.equal(model('claude-fable-5'), 'Claude Fable 5');
+  assert.equal(model('gemini-3.8-flash'), 'Gemini 3.8 Flash');
+  assert.equal(model('gemini-3-pro-image'), 'Gemini 3 Pro Image');
+  assert.equal(model(null), '—');
+});
+
+test('what was billed is said only when it is less than the cost (Phase 1.70)', () => {
+  assert.equal(billed({ cost_usd: '15.91', billed_usd: '4.38' }), '$4.38 of it billed');
+  assert.equal(billed({ cost_usd: '11.53', billed_usd: '0.00' }), 'not billed');
+  assert.equal(billed({ cost_usd: '11.53', billed_usd: '0.00' }, 'Not billed'), 'Not billed', 'on a tile');
+  assert.equal(billed({ cost_usd: '15.91', billed_usd: '15.910' }), '', 'all of it, as on live');
+  assert.equal(billed({ cost_usd: '0', billed_usd: '0' }), '', 'nothing was used');
+  assert.equal(billed({ cost_usd: null, billed_usd: null }), '', "a cost that isn't known");
 });
