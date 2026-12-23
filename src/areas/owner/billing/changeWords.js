@@ -152,6 +152,9 @@ export function changeItems(before, after) {
     .map((path) => leafLine(path, was[path], now[path], oneSided));
 }
 
+// "Claude Sonnet 5.6 → Claude Opus 5.6" that can only break after the arrow, never inside a name.
+export const wholeNames = (value) => value.replaceAll(' ', '\u00a0').replaceAll('→\u00a0', '→ ');
+
 // The record's "Before → After": the first `max` lines as { key, from, to }, and how many more there are.
 export function changeLines(before, after, max = 3) {
   const lines = changeItems(before, after);

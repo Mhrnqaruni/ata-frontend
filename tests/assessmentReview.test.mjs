@@ -123,13 +123,12 @@ test('held answers open with an empty mark, and a saved grade shows as typed', (
 });
 
 test('the map: full, part and no marks, held answers pending review, and a dot once the teacher marks', () => {
-  assert.deepEqual(r.mapItem(held, 1), { id: '1.1', label: '1', state: 'waiting', changed: false, needsLook: true });
-  assert.equal(r.mapItem({ ...held, printedLabel: '01.7' }, 1).label, '01.7');
-  assert.equal(r.mapItem({ ...marked, grade: 4 }, 2).state, 'right');
-  assert.equal(r.mapItem({ ...marked, grade: 0 }, 2).state, 'wrong');
-  assert.equal(r.mapItem(marked, 2).state, 'part');
-  assert.equal(r.mapItem({ ...marked, grade: null }, 2).state, 'none');
-  const teacher = r.mapItem({ ...marked, status: 'TEACHER_GRADED' }, 2);
+  assert.deepEqual(r.mapItem(held, '1'), { id: '1.1', label: '1', state: 'waiting', changed: false, needsLook: true });
+  assert.equal(r.mapItem({ ...marked, grade: 4 }, '2').state, 'right');
+  assert.equal(r.mapItem({ ...marked, grade: 0 }, '2').state, 'wrong');
+  assert.equal(r.mapItem(marked, '2').state, 'part');
+  assert.equal(r.mapItem({ ...marked, grade: null }, '2').state, 'none');
+  const teacher = r.mapItem({ ...marked, status: 'TEACHER_GRADED' }, '2');
   assert.equal(teacher.changed, true);
   assert.equal(teacher.needsLook, false);
   assert.equal(r.LEGEND.waiting, 'Pending review'); // the held answer's chip says the same
@@ -147,10 +146,4 @@ test('a refused save: the stale revision is "Changed somewhere else"; the server
   assert.equal(plain.status, null);
   assert.equal(plain.reason, null);
   assert.equal(r.refusal(new Error('The mark is above the maximum.')).reason, 'The mark is above the maximum.');
-});
-
-test('card titles: "Question 4", the paper\'s label, and a label that already says Q', () => {
-  assert.equal(r.titleOf({}, 4), 'Question 4');
-  assert.equal(r.titleOf({ printedLabel: '1.1' }, 4), 'Question 1.1');
-  assert.equal(r.titleOf({ printedLabel: 'Q3b' }, 4), 'Q3b');
 });

@@ -41,12 +41,13 @@ test('the status route is read safely: the six statuses, the stage, kept pages a
     total: 3,
     reason: '',
     hasPaper: true,
-    handwriting: false,
+    handwriting: null,
   });
-  // handwriting: true only when the route says so; missing (an older backend) or anything else reads as false.
-  assert.equal(r.readStatus(READY).handwriting, true);
-  assert.equal(r.readStatus({ ...READY, handwriting: undefined }).handwriting, false);
-  assert.equal(r.readStatus({ ...READY, handwriting: 'yes' }).handwriting, false);
+  // handwriting: what the route says; missing (an older backend) or anything else reads as null, "not known".
+  for (const said of [true, false]) assert.equal(r.readStatus({ ...READY, handwriting: said }).handwriting, said);
+  for (const odd of [undefined, null, 'yes']) {
+    assert.equal(r.readStatus({ ...READY, handwriting: odd }).handwriting, null);
+  }
   assert.equal(r.readStatus({ status: 'odd' }).status, 'unavailable');
   assert.equal(r.readStatus(null).status, 'unavailable');
   assert.equal(r.readStatus({ status: 'preparing', stage: 'drawing' }).stage, null);
@@ -132,6 +133,13 @@ test('ready: every item downloads at once, with the AI line and Redraw the red m
   assert.deepEqual(items({ handwriting: undefined }).again, PREPARES);
   assert.equal(items({ status: 'preparing', stage: 'marking', done: 0, total: 2 }).again, null);
   assert.equal(items({ hasPaper: false }).again, null);
+});
+
+test('ready, but code wrote every page: the commented paper says that it has no written comments', () => {
+  const none = "No written comments on this paper: they're in the report.";
+  assert.deepEqual(items({ handwriting: false }), { ...items({}), comments: { ...OPEN, line: none } });
+  assert.equal(items({ handwriting: undefined }).comments.line, AI, 'a reply that does not say keeps the usual line');
+  assert.equal(items({ status: 'needed', handwriting: false }).comments.line, AI, 'nothing is drawn yet');
 });
 
 test('redrawing asks first, with the words for it', () => {

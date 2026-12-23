@@ -139,7 +139,7 @@ const overview = (extra = {}) => ({
   complete_from: null,
   accounts: { accounts: 9 },
   problem_counts: { ...NO_COUNTS, failed: 2 },
-  categories: [],
+  jobs: [],
   top_users: [],
   activity: [],
   cost_by_day: [],
@@ -192,6 +192,48 @@ test('Overview, only a system problem: the card shows it, and the tile counts it
   assert.deepEqual(tile(markup), { words: 'Needs attention 1 1 system problem', warn: true });
 });
 
+// Phase 1.70 (design.md §3.9): an AI's problem says the action first, and one that asks nothing comes last, uncounted.
+const AI = {
+  kind: 'ai_silent',
+  part: 'AI: Claude',
+  line: "Claude isn't answering, so Gemini is doing its jobs",
+  effect: 'People still get their results, but some take longer.',
+  todo: 'Nothing now. MST goes back to Claude by itself.',
+  since: ago(45 * 60),
+  severity: 'info',
+  action: 'Nothing to do now',
+  link: null,
+};
+const OFTEN = {
+  ...AI,
+  kind: 'ai_often',
+  line: '"Mark quiz answers" often needs its fallback',
+  todo: 'Choose another model for this job.',
+  since: ago(3 * 3600),
+  severity: 'warning',
+  action: 'Choose another model',
+  link: { label: 'Change its model', address: '/owner/ai-models?change=quiz_marking' },
+};
+
+test('Overview, an AI needs the owner and another does not: the action first, and info last and not counted', () => {
+  const markup = render(OverviewPage, '/owner', 'overview', overview({ system_problems: [OFTEN, AI] }));
+  const card = section(markup, 'owner-attention-first');
+  assert.match(
+    text(card),
+    /often needs its fallback Warning Choose another model · since .+ \(3 h\) 2 emails waiting .+ Marking failed \(2\) .+ Claude isn't answering, so Gemini is doing its jobs Info Nothing to do now · since .+ \(45 min\)$/
+  );
+  assert.match(card, /Choose another model\u00a0· since/, 'the dot never starts a line');
+  assert.equal(count(card, /href="\/owner\/health"/g), 2, 'each opens System health, which has the link');
+  assert.deepEqual(tile(markup), { words: 'Needs attention 3 1 system problem · 2 failed', warn: true });
+});
+
+test('Overview, only a problem that asks nothing: the card tells it, and the tile says the same', () => {
+  const quiet = { problem_counts: NO_COUNTS, latest_problems: [], emails_waiting: null };
+  const markup = render(OverviewPage, '/owner', 'overview', overview({ ...quiet, system_problems: [AI] }));
+  assert.equal(count(section(markup, 'owner-attention-first'), /data-mst="system-problem"/g), 1);
+  assert.deepEqual(tile(markup), { words: 'Needs attention 0 Nothing to do now', warn: false });
+});
+
 test('Overview, the system healthy: no system rows, and the card and tile as before', () => {
   const reply = overview();
   const markup = render(OverviewPage, '/owner', 'overview', reply);
@@ -218,8 +260,8 @@ test('Needs attention, system problems open: a card above the kind switch, each 
   );
   assert.equal(count(card, /href="\/owner\/health"/g), 2);
   // Each row ends with the table's chevron, after its chip, as the task rows below (S2.2's page check, finding 8).
-  // Each row carries data-chevron="true": the chevron's column and the 3-line clamp at 390 px key off it.
-  assert.equal(count(card, /<a [^>]*data-chevron="true"[^>]*>/g), 2);
+  // Each row carries data-chevron="true": the chevron's column keys off it. Its line is never cut (owner-system-row).
+  assert.equal(count(card, /<a [^>]*class="owner-problem-row owner-system-row"[^>]*data-chevron="true"[^>]*>/g), 2);
   const rows = systemRows(card);
   assert.equal(rows.length, 2);
   for (const row of rows) {
@@ -229,6 +271,14 @@ test('Needs attention, system problems open: a card above the kind switch, each 
   assert.match(text(markup), /All 3 Failed 2 Partly failed 1 Slow 0 Data gaps 0/);
   assert.equal(count(markup, /href="\/owner\/assessments\/t\d"/g), 0, 'table rows open by click, as before');
   assert.equal(count(markup, /Marking failed \(\d\)/g), 3);
+});
+
+test("Needs attention lists the AIs' problems with their action too", () => {
+  const markup = render(ProblemsPage, '/owner/problems', 'problems', problems({ system_problems: [OFTEN, AI] }));
+  assert.match(
+    text(section(markup, 'data-mst="system-problems"')),
+    /Warning Choose another model · since .+ Info Nothing to do now · since .+ \(45 min\)$/
+  );
 });
 
 test('Overview: the New sign-ups tile says "1 teacher", choosing each word by its count (S2.2 check, 12)', () => {

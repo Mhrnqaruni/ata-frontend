@@ -1,5 +1,5 @@
 // A ranked list: each row's name, a bar for its share, its value and share; rows open what they name (§3.13).
-// An "Other" row makes the list add up to its total (design §10, A8); a muted row opens nothing.
+// An "Other" row makes the list add up to its total (design §10, A8); a muted row opens nothing; a note is a small line.
 // Area: owner
 
 import { Link } from 'react-router-dom';
@@ -11,6 +11,7 @@ function Row({ row }) {
     <>
       <span className="owner-rank-name" title={row.label}>
         {row.label}
+        {row.note ? <span className="owner-sub">{row.note}</span> : null}
       </span>
       <span aria-hidden="true" className="owner-rank-track">
         <span className="owner-rank-bar" style={{ width: `${Math.min(100, Math.max(0, (row.share || 0) * 100))}%` }} />

@@ -6,8 +6,10 @@
 .owner-health-list > li + li { border-top: 1px solid var(--mst-edge); }
 .owner-health-quiet { color: var(--mst-ink-3); }
 
-/* a problem: its chip, then the bold line with since when, then the effect and what to do in ink-2 */
-.owner-health-problem { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px; }
+/* a problem: its chip, then the bold line with since when, then the effect and what to do in ink-2; the chips' column
+   fits "Warning", so Down, Warning and Info leave the words one left edge (Phase 1.70) */
+.owner-health-problem { display: grid; grid-template-columns: 88px minmax(0, 1fr); align-items: start; gap: 12px; padding: 12px; }
+.owner-health-problem > .owner-chip { justify-self: start; }
 .owner-health-text { display: grid; gap: 2px; min-width: 0; }
 .owner-health-text p { margin: 0; }
 .owner-health-line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 10px; font-size: 14px; line-height: 20px; }
@@ -15,6 +17,7 @@
 .owner-health-since { color: var(--mst-ink-3); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 .owner-health-detail { color: var(--mst-ink-2); font-size: 14px; line-height: 20px; overflow-wrap: anywhere; }
 .owner-health-todo { color: var(--mst-ink); font-weight: 600; } /* "What to do:", so the action stands out */
+.owner-health-detail .owner-link { white-space: nowrap; } /* its icon never stands alone on a line */
 
 /* a part: name, chip, since and detail on one line; the chip column fits "Couldn't check" */
 .owner-health-part { display: grid; grid-template-columns: 168px 140px 172px minmax(0, 1fr); align-items: center; gap: 4px 12px; min-height: 48px; padding: 6px 12px; font-size: 14px; line-height: 20px; }
@@ -49,5 +52,4 @@
 /* below 600 px a problem's chip sits on its own line above its words, so they get the row's width */
 @media (max-width: 599px) {
   .owner-health-problem { grid-template-columns: minmax(0, 1fr); gap: 4px; }
-  .owner-health-problem > .owner-chip { justify-self: start; }
 }

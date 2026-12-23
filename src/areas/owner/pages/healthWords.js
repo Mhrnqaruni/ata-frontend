@@ -65,25 +65,39 @@ export function banner(health, now = Date.now()) {
   return `The health checker hasn't reported since ${when}, so this page may be out of date. ${STALE_TODO}`;
 }
 
+const LEVELS = ['down', 'warning', 'info'];
+
 // One open problem: its chip, its line, "since 17 Dec, 09:13 (4 d)", its effect and what to do, which the page shows
-// after its own "What to do:" label (design §3.2, §3.3).
+// after its own "What to do:" label (design §3.2, §3.3). An AI's problem also has a link to where to do it, and `when`,
+// the Overview's second line, says the action first: "Add credit · since 22 Dec, 00:31 (3 h)" (Phase 1.70, §3.9, §5.7).
 export function problemRow(problem, now = Date.now()) {
+  const since = problem.since ? `since ${time(problem.since)} (${span(secondsSince(problem.since, now))})` : '';
+  const { label, address } = problem.link || {};
   return {
     key: `${problem.kind}/${problem.part}/${problem.line}`,
-    state: problem.severity === 'down' ? 'down' : 'warning',
+    state: LEVELS.includes(problem.severity) ? problem.severity : 'warning',
     line: problem.line,
-    since: problem.since ? `since ${time(problem.since)} (${span(secondsSince(problem.since, now))})` : '',
+    since,
+    when: [problem.action, since].filter(Boolean).join(`${NB}· `),
     effect: problem.effect || '',
     todo: problem.todo ? sentenceCase(problem.todo) : '',
+    link: address ? { label, address, outside: !address.startsWith('/') } : null,
   };
 }
+
+// Info asks nothing of anybody: it's listed last, and the Needs attention tile doesn't count it (Phase 1.70, §3.9).
+export const isInfo = (problem) => problem.severity === 'info';
 
 // On this page the checker's own problem is the banner only; the Overview and Needs attention list it (§3.2, item 2).
 export const pageProblems = (health) => (health?.problems || []).filter((problem) => problem.kind !== 'checker');
 
-// Open problems with none: all clear, unless the report is stale or missing, when no one can say.
+// Open problems with none: all clear, unless the report is stale or missing, when no one can say. An AI that has just
+// fallen silent, or that the owner has switched off, is no problem, but then not all parts work (Phase 1.70, §3.9).
 export function noProblems(health, now = Date.now()) {
-  if (!health?.stale) return { clear: true, text: 'All parts working' };
+  if (!health?.stale) {
+    const working = partRows(health, now).every((part) => part.state === 'ok');
+    return { clear: true, text: working ? 'All parts working' : 'No open problems' };
+  }
   return {
     clear: false,
     text: health.checked_at ? `${COULDNT} · last ${at(health.checked_at, now)}: none open` : COULDNT,
@@ -204,9 +218,11 @@ export function connectionShares(byProcess) {
     .join(' · ');
 }
 
-// The history's Lasted: how long it lasted, or "Still open" in warn ink (design §3.2, item 6).
+// The history's Lasted: how long it lasted, or "Still open" in warn ink (design §3.2, item 6). A date's reminder is over
+// once it's told, so it has no length (Phase 1.70).
 export function lasted(incident) {
   if (!incident.closed_at) return { text: 'Still open', tone: 'warn' };
+  if (incident.kind === 'ai_date') return { text: '—', tone: 'quiet' };
   return { text: span((Date.parse(incident.closed_at) - Date.parse(incident.opened_at)) / 1000) };
 }
 

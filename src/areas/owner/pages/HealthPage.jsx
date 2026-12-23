@@ -7,6 +7,7 @@ import { Link } from 'react-router-dom';
 import { Alert } from '@mui/material';
 import CheckCircleOutlineRounded from '@mui/icons-material/CheckCircleOutlineRounded';
 import ChevronRightRounded from '@mui/icons-material/ChevronRightRounded';
+import OpenInNewRounded from '@mui/icons-material/OpenInNewRounded';
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import PageHeader from '../../../components/common/PageHeader';
 import { PartChip } from '../components/Chips';
@@ -45,7 +46,23 @@ function Card({ title, className, children }) {
   );
 }
 
-// Down before Warning, then oldest first, as the checker writes them; the checker's own problem is the banner.
+// Where the owner can do it: a page of this panel, or an AI company's billing page, in a new tab (Phase 1.70, §5.7).
+function TodoLink({ link }) {
+  if (!link.outside) {
+    return (
+      <Link className="owner-link" to={link.address}>
+        {link.label}
+      </Link>
+    );
+  }
+  return (
+    <a className="owner-link" href={link.address} rel="noopener noreferrer" target="_blank">
+      {link.label} <OpenInNewRounded aria-hidden="true" fontSize="inherit" />
+    </a>
+  );
+}
+
+// Down, Warning, then Info, each oldest first, as the checker writes them; the checker's own problem is the banner.
 function OpenProblems({ health }) {
   const rows = pageProblems(health).map((problem) => problemRow(problem));
   const none = noProblems(health);
@@ -65,6 +82,12 @@ function OpenProblems({ health }) {
               {row.todo ? (
                 <p className="owner-health-detail">
                   <span className="owner-health-todo">What to do:</span> {row.todo}
+                  {row.link ? (
+                    <>
+                      {' '}
+                      <TodoLink link={row.link} />
+                    </>
+                  ) : null}
                 </p>
               ) : null}
             </div>

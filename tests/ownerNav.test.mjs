@@ -53,9 +53,11 @@ test('Needs attention sits under Overview, and Billing has no Plan settings item
   );
 });
 
-test('the scrolling nav is thirteen items: eleven after the fix, Vouchers (Phase 1.67) and System health (1.69)', () => {
-  assert.equal(all.length, 13);
-  assert.equal(new Set(all.map((item) => item.path)).size, 13, 'no two items share an address');
+test('the scrolling nav is fourteen items: eleven after the fix, Vouchers, System health and AI models (Phase 1.70)', () => {
+  assert.equal(all.length, 14);
+  assert.equal(new Set(all.map((item) => item.path)).size, 14, 'no two items share an address');
+  const usage = OWNER_SECTIONS.find((group) => group.label === 'Usage');
+  assert.deepEqual(texts(usage), ['Assessments', 'AI use', 'AI models']);
 });
 
 test('Plans is the current item on its own pages and on Plan settings, and nothing else is', () => {
@@ -69,6 +71,8 @@ test('Plans is the current item on its own pages and on Plan settings, and nothi
   assert.deepEqual(current('/owner'), ['Overview'], 'Overview only on its own address');
   assert.deepEqual(current('/owner/problems'), ['Needs attention']);
   assert.deepEqual(current('/owner/health'), ['System health']);
+  assert.deepEqual(current('/owner/ai/tasks/quiz_ai/1'), ['AI use']);
+  assert.deepEqual(current('/owner/ai-models'), ['AI models'], "it isn't a page under AI use");
   assert.deepEqual(current('/owner/users/abc'), ['Users']);
   assert.deepEqual(current('/owner/organizations/org-1'), ['Organizations']);
   assert.deepEqual(current('/owner/over-fair-use'), ['Low on credits'], 'the old address, renamed (design §3.19)');

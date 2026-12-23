@@ -11,6 +11,7 @@ export const PAGES = [
   { path: '/owner', name: 'owner.overview' },
   { path: '/owner/ai', name: 'owner.ai' },
   { path: '/owner/ai/tasks/:task_kind/:task_id', name: 'owner.ai.task' },
+  { path: '/owner/ai-models', name: 'owner.ai_models' },
   { path: '/owner/users', name: 'owner.users' },
   { path: '/owner/users/:user_id', name: 'owner.user' },
   { path: '/owner/assessments', name: 'owner.assessments' },

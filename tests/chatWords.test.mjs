@@ -58,16 +58,16 @@ function render(type, props) {
 }
 const text = (node) => (typeof node === 'string' ? node : node.children.map(text).join(''));
 
-test('the empty Assistant page greets with "How can I help?" alone; the floating chat keeps its welcome', () => {
+test('both chats say at their start that an AI answers; the floating one offers an overview too', () => {
   const page = render(ChatWelcome, { greetingOnly: true });
   assert.equal(text(page.findByType('h2')), 'How can I help?');
-  assert.equal(page.findAllByType('p').length, 0, 'no text line under the greeting');
+  assert.equal(text(page.findByType('p')), 'Answers by AI');
   assert.equal(page.findAllByType('Button').length, 0, 'the examples sit under the box instead');
 
   const asked = [];
   const floating = render(ChatWelcome, { entityName: 'Year 6 Maple', onSend: (question) => asked.push(question) });
   assert.equal(text(floating.findByType('h2')), 'Ask about Year 6 Maple');
-  assert.equal(text(floating.findByType('p')), 'Or start with a full overview.');
+  assert.equal(text(floating.findByType('p')), 'Answers by AI, from your own data. Or start with a full overview.');
   act(() => floating.findByType('Button').props.onClick());
   assert.deepEqual(asked, ['Give me a comprehensive overview of Year 6 Maple.']);
 });

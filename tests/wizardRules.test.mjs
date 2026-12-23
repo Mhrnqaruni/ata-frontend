@@ -193,6 +193,12 @@ test('Define after a reading names the questions that lack their text or marks, 
     '2 questions need their text or marks: 1 and 2.'
   );
   assert.equal(blocker([question({ printedLabel: '.', text: '' })]), 'Question 1 needs its text.');
+  // The word "Question" once only, and two sections that both start at 1 count on (Phase 1.70's follow-up, A2).
+  assert.equal(blocker([question({ printedLabel: 'Question 4', maxScore: 0 })]), 'Question 4 needs its marks.');
+  assert.equal(
+    blocker([question({ printedLabel: 'A/Q1' }), question({ printedLabel: 'B/Q1', maxScore: 0 })]),
+    'Question 2 needs its marks.'
+  );
 });
 
 test('defineReady is the button rule: a reading, and every question with its text and marks', () => {

@@ -16,6 +16,7 @@ import ReceiptLongOutlined from '@mui/icons-material/ReceiptLongOutlined';
 import ManageHistoryOutlined from '@mui/icons-material/ManageHistoryOutlined';
 import ConfirmationNumberOutlined from '@mui/icons-material/ConfirmationNumberOutlined';
 import MonitorHeartOutlined from '@mui/icons-material/MonitorHeartOutlined';
+import TuneOutlined from '@mui/icons-material/TuneOutlined';
 
 export const OWNER_SECTIONS = [
   {
@@ -39,6 +40,7 @@ export const OWNER_SECTIONS = [
     items: [
       { text: 'Assessments', icon: GradingOutlined, path: '/owner/assessments' },
       { text: 'AI use', icon: DataUsageOutlined, path: '/owner/ai' },
+      { text: 'AI models', icon: TuneOutlined, path: '/owner/ai-models' }, // Phase 1.70 (design.md §3.1)
     ],
   },
   {

@@ -9,7 +9,9 @@ const STATES = ['right', 'wrong', 'part', 'none', 'waiting', 'needs'];
 // items: { id, label, state, changed }; active: the card in view; filter: 'all' or 'needs'; legend: the page's words.
 export default function QuestionMap({ items, active, filter, needsCount, onFilter, onJump, legend }) {
   const words = { ...REVIEW.legend, ...legend };
-  const wide = items.some((item) => String(item.label).length > 2); // "1.1" and longer get 44 px squares
+  // "1.1" and longer get 44 px squares, four to a row; "7(b)(ii)" and longer 102 px, two to a row.
+  const longest = Math.max(0, ...items.map((item) => String(item.label).length));
+  const wide = longest > 5 ? 'two' : longest > 2 ? 'true' : undefined;
   const shown = STATES.filter((state) => items.some((item) => item.state === state));
   const describe = (item) =>
     [REVIEW.question(item.label), words[item.state], item.changed ? words.changed : null].filter(Boolean).join(', ');
@@ -28,7 +30,7 @@ export default function QuestionMap({ items, active, filter, needsCount, onFilte
           {REVIEW.needsLook} ({needsCount})
         </button>
       </div>
-      <ol className="mst-rv-grid" data-wide={wide ? 'true' : undefined}>
+      <ol className="mst-rv-grid" data-wide={wide}>
         {items.map((item) => (
           <li key={item.id}>
             <button

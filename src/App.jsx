@@ -53,6 +53,7 @@ const OwnerSignIn = lazyPage(() => import('./areas/owner/pages/SignInPage'));
 const OwnerOverview = lazyPage(() => import('./areas/owner/pages/OverviewPage'));
 const OwnerAiUse = lazyPage(() => import('./areas/owner/pages/AiUsePage'));
 const OwnerAiTask = lazyPage(() => import('./areas/owner/pages/AiTaskPage'));
+const OwnerAiModels = lazyPage(() => import('./areas/owner/pages/AiModelsPage'));
 const OwnerUsers = lazyPage(() => import('./areas/owner/pages/UsersPage'));
 const OwnerUser = lazyPage(() => import('./areas/owner/pages/UserPage'));
 const OwnerAssessments = lazyPage(() => import('./areas/owner/pages/AssessmentsPage'));
@@ -208,6 +209,7 @@ const ThemedApp = () => {
               <Route path="/owner" element={<OwnerOverview />} />
               <Route path="/owner/ai" element={<OwnerAiUse />} />
               <Route path="/owner/ai/tasks/:task_kind/:task_id" element={<OwnerAiTask />} />
+              <Route path="/owner/ai-models" element={<OwnerAiModels />} />
               <Route path="/owner/users" element={<OwnerUsers />} />
               <Route path="/owner/users/:user_id" element={<OwnerUser />} />
               <Route path="/owner/assessments" element={<OwnerAssessments />} />

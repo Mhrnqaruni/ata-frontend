@@ -14,7 +14,7 @@ import StatusChip from '../../../components/assessments/StatusChip';
 import { FirstTile } from '../billing/CreditParts';
 import UserPlan from '../billing/UserPlan';
 import ChartCard from '../components/ChartCard';
-import { KindChip, OutcomeChip, Tag } from '../components/Chips';
+import { KindChip, OLDER, OutcomeChip, Tag } from '../components/Chips';
 import DataNote from '../components/DataNote';
 import OwnerTable from '../components/OwnerTable';
 import { LoadError, Loading } from '../components/PageState';
@@ -253,14 +253,15 @@ export default function UserPage() {
             <div className="owner-span-6">
               <RankedList
                 empty={`No AI use ${range.during}.`}
-                rows={user.ai_by_category.map((g) => ({
+                rows={user.ai_by_job.map((g) => ({
                   key: g.key,
                   label: g.label,
+                  note: g.older ? OLDER : null,
                   figure: cost(g.cost_usd),
                   share: g.share,
-                  to: range.linkTo('/owner/ai', { user_id: user.user_id, category: g.key }),
+                  to: range.linkTo('/owner/ai', { user_id: user.user_id, job: g.key }),
                 }))}
-                title="By category"
+                title="By job"
               />
             </div>
           </div>

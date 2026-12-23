@@ -12,6 +12,7 @@ The owner's admin panel at `/owner` (Phase 1.44): the screens say "Admin", the c
 | `format.js` | Design §5's numbers: tokens, cost, durations, UTC times and model names. |
 | `components/` | The shared parts below. |
 | `billing/` | Plans, plan settings, an account's Plan section and the owner's actions (Phase 1.53): see below. |
+| `aiModels/` | AI models' parts (Phase 1.70): the two AIs' cards, the table of jobs, and the dialogs Change model and Switch off Claude. `SignInDialog` shows how the owner connects Claude, by signing in or with a key, both in their own terminal; the page asks for nothing secret, and the command comes from the server, because this code is public. `modelWords` (every sentence on the page) and `modelRules` (what the dialog offers, warns about and sends) are tested in `tests/ownerAiModels.test.mjs`. The jobs' own words come from the server. The page is `pages/AiModelsPage.jsx`. `fallbackWords` says which AI did a task and why the fallback stepped in, for AI use and a task's page: tested in `tests/ownerFallbackWords.test.mjs`, and the pages in `tests/ownerAiUse.test.mjs`. |
 | `vouchers/` | The Vouchers tab's parts (Phase 1.67): New voucher, Edit, Send by email, the copy button and the state chip. `voucherRules` (the forms' defaults, checks and bodies) and `voucherWords` (the tab's words, design.md §5.3) are tested in `tests/ownerVouchers.test.mjs`; `voucherSend` (Send's words, the addresses, the daily cap's room) in `tests/ownerVoucherSend.test.mjs`. The pages are `pages/VouchersPage.jsx` and `pages/VoucherPage.jsx`. |
 | `pages/` | One file per page. |
 
@@ -33,7 +34,7 @@ Colours come only from the theme's tokens; charts draw one series in `--mst-acce
 ## The billing part (Phase 1.53, `billing/`)
 - **Pages:** Plans, Edit plan, Plan settings, Business, Sign-ups to check, Over fair use, Billing problems, Owner actions, and an organization's page. Users and Organizations gained the plan columns and filters, and a teacher's page gained a Plan section.
 - **Pure logic, tested in `tests/owner*.test.mjs`:** `ukTime` (UK dates and the field that types them), `planRules`, `settingsRules`, `actionRules` (which actions fit an account, their fields, checks and bodies), `listState` (filters and the cursor in the address), `months`, `links`, `changeWords`, `planWords`, `businessRules`, `reasonRule`.
-- **`ReasonDialog`:** the one dialog for a change: its fields, a required Reason (5 to 500 characters) and the verb as its button. A refusal shows inside it.
+- **`ReasonDialog`:** the one dialog for a change: its fields, a required Reason (5 to 500 characters) and the verb as its button. A refusal shows inside it, scrolled into view. `width` makes room for a table.
 - **`PlanSection`:** an account's Plan section, with the action buttons. A new action is one entry in `actionRules.js` (its button, fields and body), not a new dialog.
 - **End access and Restore early access** (Phase 1.67, `access/`): two entries in `actionRules.js`, from `access/accessRules.js`, each with a dialog of its own. End access has steps (check, end, results) and also takes a pasted list; Restore says until when, from Plan settings.
 - **Lists page by cursor** (`OwnerTable`'s `pager`, from `listState.pagerFor()`): Previous needs no stored state, because the cursors before the page are in the address.
@@ -43,7 +44,8 @@ Colours come only from the theme's tokens; charts draw one series in `--mst-acce
 ## Adding to the panel (design §3.15)
 Nothing new is drawn for a new feature: it reuses the parts above.
 - **A new page:** one entry in `sections.js` (label, icon, group, path), its literal route in `App.jsx`, its page name in `services/pages.js`, and a page in `pages/` built from the parts, with a `PageHeader`. It shows the range only if its data has dates. Its route comes first, as the backend's README says ("Adding a panel section").
-- **A new AI feature:** nothing here. It's one line in the backend's category registry, and then it shows up in Where the AI goes, the AI use filters and task titles, a user's By category list and Needs attention. A call without a category shows as "No category" under Data gaps.
+- **A new AI job:** nothing here. It's one line in the backend's `ai_jobs.JOBS` with its words, and then it shows up on AI models, in Where the AI goes, AI use's filters and a user's By job list (Phase 1.70). Its task's title comes from the backend's category registry; a call without a category shows as "No category" under Data gaps.
+- **A new reason why an AI couldn't do its work** (the backend's `ai_failure.py`): one line in `aiModels/fallbackWords.js`, with its words for the sentence and for the call's chip.
 - **A new kind of record users make:** nothing here either. It's one entry in the backend's `TEACHING` or `PARENT` list, and it becomes one more mini on the user page.
 - **A new owner action:** one entry in `billing/actionRules.js`: its label, where it applies, its fields and its body. The dialog, the reason and the record come with it.
 - **A new section on the user page:** one entry in the page's sections, from the backend's `sections`; the section bar picks it up.

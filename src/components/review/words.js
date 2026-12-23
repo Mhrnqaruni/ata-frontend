@@ -2,6 +2,8 @@
 // page keeps its own words for the rest ("pupil" for quizzes, "student" for assessments).
 // Area: platform
 
+import { questionName } from '../../utils/questionLabels.js';
+
 export const REVIEW = {
   map: 'Questions',
   filter: 'Show questions',
@@ -17,7 +19,7 @@ export const REVIEW = {
     waiting: 'Waiting for a mark',
     changed: 'Changed by you',
   },
-  question: (label) => `Question ${label}`,
+  question: questionName,
   mark: 'Mark',
   outOf: (max) => `out of ${max}`,
   addMark: 'Add a mark to save',

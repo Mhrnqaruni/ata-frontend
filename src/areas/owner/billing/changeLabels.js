@@ -46,6 +46,7 @@ export const SETTING_LABELS = {
   terms_version: { label: 'Terms version', kind: 'text' },
   org_terms_version: { label: 'Organization terms version', kind: 'text' },
   support_contact: { label: 'Support contact', kind: 'text' },
+  claude: { label: 'Claude', kind: 'flag' }, // Phase 1.70: AI models' switch
 };
 
 // The credit amounts (`credit_amounts.<key>`, SOT-2's fields), in the form's order, with their full words.
@@ -98,6 +99,9 @@ export function limitLabel(unit, period) {
   return `${unitLabel(unit)} ${PERIOD_WORDS[period] || humanise(String(period))}`;
 }
 
+// A job's change on AI models (Phase 1.70): the record holds the job's words, so its path is "ai_model.Mark students' work".
+const AI_WORDS = { ai_model: 'AI model', ai_fallback: 'AI fallback' };
+
 const creditRowLabel = (unit) => CREDIT_ROWS.find((row) => row.key === unit)?.label || humanise(unit);
 const TABLES = [SETTING_LABELS, PLAN_LABELS, ACTION_LABELS];
 
@@ -110,6 +114,7 @@ export function labelOf(path) {
     const known = TABLES.find((table) => head in table);
     if (known) return known[head];
   }
+  if (AI_WORDS[head]) return { label: `${AI_WORDS[head]}: ${parts.slice(1).join('.')}`, kind: 'text' };
   if (head === 'credit_amounts' && parts.length === 2) {
     return AMOUNT_LABELS[inner] || { label: humanise(inner), kind: 'credits' };
   }

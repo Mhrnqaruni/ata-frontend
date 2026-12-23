@@ -1,5 +1,5 @@
-// The open system problems as rows that open System health (Phase 1.69, design.md §3.3): the part's chip, the problem
-// line and since when. They lead the Overview's Needs attention card, and sit in a card above Needs attention's table.
+// The open system problems as rows that open System health (design.md §3.3): line, chip, what to do and since when.
+// They lead the Overview's Needs attention card, and sit in a card above Needs attention's table.
 // Area: owner
 
 import { Link } from 'react-router-dom';
@@ -15,14 +15,14 @@ export function SystemProblemItems({ problems, chevron = false }) {
     return (
       <li key={row.key}>
         <Link
-          className="owner-problem-row"
+          className="owner-problem-row owner-system-row"
           data-chevron={chevron ? 'true' : undefined}
           data-mst="system-problem"
           to="/owner/health"
         >
           <span className="owner-problem-reason">{row.line}</span>
           <PartChip state={row.state} />
-          <span className="owner-problem-when">{row.since}</span>
+          <span className="owner-problem-when">{row.when}</span>
           {chevron ? <ChevronRightRounded aria-hidden="true" className="owner-problem-chevron" /> : null}
         </Link>
       </li>

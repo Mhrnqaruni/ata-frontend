@@ -105,6 +105,7 @@ function Head({ columns, groups, sort, onSort, linked }) {
   );
 }
 
+// `tight`: a table of many columns, which stand closer in a laptop's window (parts.css).
 export default function OwnerTable({
   label,
   columns,
@@ -122,6 +123,7 @@ export default function OwnerTable({
   empty,
   loading,
   refreshing,
+  tight,
 }) {
   const navigate = useNavigate();
   const width = columns.length + (rowTo ? 1 : 0);
@@ -189,7 +191,12 @@ export default function OwnerTable({
       {toolbar ? <div className="owner-table-toolbar">{toolbar}</div> : null}
       {caption ? <p className="owner-table-caption">{caption}</p> : null}
       <TableContainer className="owner-table-scroll">
-        <Table aria-label={label} className="mst-table owner-table" size="small" stickyHeader>
+        <Table
+          aria-label={label}
+          className={tight ? 'mst-table owner-table owner-table-tight' : 'mst-table owner-table'}
+          size="small"
+          stickyHeader
+        >
           <Head columns={columns} groups={groups} linked={Boolean(rowTo)} onSort={onSort} sort={sort} />
           <TableBody>{body}</TableBody>
         </Table>

@@ -3,7 +3,6 @@
 // Area: assessments
 
 import { validMark } from '../../components/review/cardSaver';
-import { REVIEW } from '../../components/review/words';
 
 // The map's legend in assessment words, matching the cards' chips ("Pending review", "Teacher graded").
 export const LEGEND = {
@@ -28,21 +27,14 @@ export const isValid = (values, q) => validMark(values.mark, maxOf(q));
 // Undo sends the earlier mark again, and the save needs a number, so a held answer's first mark has no Undo.
 export const canUndo = (before) => isValid(valuesOf(before), before);
 
-// The card's title: "Question 4", or with the paper's own label, "Question 1.1".
-export function titleOf(q, number) {
-  const label = q.printedLabel || String(number);
-  return /^q/i.test(label) ? label : REVIEW.question(label);
-}
-
 // A question's square: full, part or no marks once it has a mark, held answers pending review, and a dot once the
 // teacher has marked it. "Needs a look" shows what today's "Needs review" showed: the held answers.
-export function mapItem(q, number) {
+export function mapItem(q, label) {
   const grade = gradeOf(q);
   let state = 'part';
   if (grade === null) state = isHeld(q) ? 'waiting' : 'none';
   else if (grade >= maxOf(q)) state = 'right';
   else if (grade <= 0) state = 'wrong';
-  const label = q.printedLabel || String(number);
   return { id: idOf(q), label, state, changed: q.status === 'TEACHER_GRADED', needsLook: isHeld(q) };
 }
 
