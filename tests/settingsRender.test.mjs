@@ -81,7 +81,7 @@ const lit = (html, id) =>
     `aria-current="page"[^>]*data-mst="settings-${id}"|data-mst="settings-${id}"[^>]*aria-current="page"`
   ).test(html);
 
-test('Personal: Back to app, one group "Personal" and four rows, the open one marked, no school items', () => {
+test('Personal: Back to app, one group "Personal" and five rows, the open one marked, no school items', () => {
   globalThis.__shell = personal;
   globalThis.__plan = launched;
   const html = r.sidebar('/settings/usage');
@@ -89,7 +89,14 @@ test('Personal: Back to app, one group "Personal" and four rows, the open one ma
     html,
     /<nav aria-label="Settings"[^>]*data-mst="settings-nav"|data-mst="settings-nav"[^>]*aria-label="Settings"/
   );
-  assert.deepEqual(labels(html), ['Back to app', 'Account', 'Plan and billing', 'Usage', 'Appearance']);
+  assert.deepEqual(labels(html), [
+    'Back to app',
+    'Account',
+    'Plan and billing',
+    'Usage',
+    'Appearance',
+    'Switch to parent',
+  ]);
   assert.match(html, /mst-set-group-label"[^>]*>Personal</);
   assert.match(html, /href="\/"[^>]*data-mst="settings-back-to-app"|data-mst="settings-back-to-app"[^>]*href="\/"/);
   assert.equal(lit(html, 'usage'), true);
@@ -97,11 +104,19 @@ test('Personal: Back to app, one group "Personal" and four rows, the open one ma
   for (const absent of ['Members', 'Organisation', 'Your account']) assert.equal(html.includes(absent), false, absent);
 });
 
-test("an organisation's admin sees Your account (three rows) and the school's group with Members and Organisation", () => {
+test("an organisation's admin sees Your account (four rows) and the school's group with Members and Organisation", () => {
   globalThis.__shell = school('admin');
   globalThis.__plan = launched;
   const html = r.sidebar('/settings/members');
-  assert.deepEqual(labels(html), ['Back to app', 'Account', 'Usage', 'Appearance', 'Members', 'Organisation']);
+  assert.deepEqual(labels(html), [
+    'Back to app',
+    'Account',
+    'Usage',
+    'Appearance',
+    'Switch to parent',
+    'Members',
+    'Organisation',
+  ]);
   assert.match(html, /mst-set-group-label"[^>]*>Your account</);
   assert.match(html, /mst-set-group-label"[^>]*>Oak Hill Academy</);
   assert.equal(html.includes('Plan and billing'), false, "the school's plan shows once, in Organisation");
@@ -118,6 +133,7 @@ test('a member sees Organisation only in the school group', () => {
     'Account',
     'Usage',
     'Appearance',
+    'Switch to parent',
     'Organisation',
   ]);
 });
@@ -127,7 +143,7 @@ test('collapsed, the back arrow comes first and every row is an icon named by it
   globalThis.__plan = launched;
   const html = r.sidebar('/settings/usage', true);
   assert.ok(html.indexOf('aria-label="Back to app"') < html.indexOf('aria-label="Account"'));
-  for (const name of ['Account', 'Usage', 'Appearance', 'Members', 'Organisation']) {
+  for (const name of ['Account', 'Usage', 'Appearance', 'Switch to parent', 'Members', 'Organisation']) {
     assert.match(html, new RegExp(`aria-label="${name}"`));
   }
   assert.equal((html.match(/mst-side-rule/g) ?? []).length, 2);
@@ -149,7 +165,7 @@ test("the phone's list has a card for each group under its label", () => {
     [...html.matchAll(/<h2[^>]*>([^<]*)</g)].map((match) => match[1]),
     ['Your account', 'Oak Hill Academy']
   );
-  assert.equal((html.match(/mst-set-chevron/g) ?? []).length, 5);
+  assert.equal((html.match(/mst-set-chevron/g) ?? []).length, 6);
   assert.equal(r.phoneList({ launched: true, inOrganisation: false }).includes('Personal'), true);
 });
 

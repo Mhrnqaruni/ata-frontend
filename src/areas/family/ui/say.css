@@ -1,0 +1,16 @@
+/* The yellow box's name beside "Listen" (Say.jsx): a long name takes a second line instead of running under the button. */
+/* Area: family */
+.pa-say[data-listen] > .pa-say-name {
+  max-width: calc(100% - 104px);
+  overflow-wrap: anywhere;
+}
+/* with the phone's biggest letters "Listen" takes a line of its own, under the name */
+:root[data-letters='big'] .pa-say[data-listen] > .pa-say-name {
+  max-width: 100%;
+}
+:root[data-letters='big'] .pa-say[data-listen] > .pa-listen {
+  position: static;
+  display: flex;
+  width: fit-content;
+  margin: -4px -10px 6px auto;
+}

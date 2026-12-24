@@ -1,6 +1,27 @@
 // Microphone recording for dictation: captures mono audio with an AudioWorklet and encodes it as a WAV file.
 // Area: family
 
+const FOR_SPEECH = 16000; // samples a second: enough for every word that is spoken
+
+/**
+ * A recording with only as many samples as speech needs: each is the mean of two, three or more. A phone records 48,000
+ * a second, so 15 seconds were 1.4 MB, and on a slow phone line the sending alone took as long as the speaking.
+ */
+export function forSpeech(chunks, rate) {
+  const step = Math.floor(rate / FOR_SPEECH);
+  if (step < 2) return { chunks, rate };
+  const count = chunks.reduce((sum, part) => sum + part.length, 0);
+  const small = new Float32Array(Math.floor(count / step));
+  let at = 0;
+  for (const chunk of chunks)
+    for (const value of chunk) {
+      const place = Math.floor(at / step);
+      if (place < small.length) small[place] += value / step;
+      at += 1;
+    }
+  return { chunks: [small], rate: Math.round(rate / step) };
+}
+
 /** Encode mono PCM at the ACTUAL context rate, never a guessed device rate. */
 export function encodeWav(chunks, rate) {
   const count = chunks.reduce((sum, part) => sum + part.length, 0);
@@ -99,7 +120,8 @@ export async function recordAudio(signal, onLimit) {
         });
         finished = true;
         release();
-        return encodeWav(chunks, context.sampleRate);
+        const small = forSpeech(chunks, context.sampleRate);
+        return encodeWav(small.chunks, small.rate);
       },
     };
   } catch (error) {

@@ -1,0 +1,269 @@
+/* The page "Books", or "Topics", and its chapters in the card (follow-up, design C12). */
+/* Area: family */
+
+.pa-lib-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* the year as a button; the phone's own list lies over it, unseen */
+.pa-year {
+  position: relative;
+}
+.pa .pa-year > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px 0 14px;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 12px;
+  background: var(--pa-card);
+  font-size: 16px;
+  font-weight: 600;
+}
+.pa .pa-year svg {
+  width: 22px;
+  height: 22px;
+  fill: var(--pa-ink-2);
+}
+.pa .pa-year select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.pa .pa-year:focus-within > span {
+  outline: 3px solid var(--pa-blue-ink);
+  outline-offset: 3px;
+}
+
+/* equally wide in one line, three at most and four two by two; where a word gets no room (320 px, big letters) it
+   goes to the next line */
+.pa .pa-pick.pa-subjects {
+  gap: 6px;
+  margin: 0;
+}
+.pa .pa-subjects button {
+  flex: 1 1 calc((100% - 12px) / 3);
+  min-height: 48px;
+  padding: 4px 6px;
+  line-height: 1.25;
+}
+.pa .pa-subjects:is([data-n='2'], [data-n='4']) button {
+  flex-basis: calc(50% - 3px);
+}
+
+/* a book is drawn by us: a cover with its spine, never the publisher's picture */
+.pa-book {
+  position: relative;
+  display: grid;
+  place-items: center;
+  justify-self: center;
+  flex: none;
+  width: 44px;
+  height: 56px;
+  padding-left: 6px;
+  border-radius: 4px 9px 9px 4px;
+  background: var(--pa-blue-tint);
+  box-shadow:
+    inset 7px 0 0 var(--pa-blue),
+    inset 0 0 0 1.5px var(--pa-blue);
+}
+.pa .pa-book svg {
+  width: 24px;
+  height: 24px;
+  fill: var(--pa-blue-ink);
+}
+.pa-book[data-big] {
+  width: 60px;
+  height: 76px;
+  padding-left: 8px;
+  border-radius: 5px 12px 12px 5px;
+  box-shadow:
+    inset 10px 0 0 var(--pa-blue),
+    inset 0 0 0 1.5px var(--pa-blue);
+}
+.pa .pa-book[data-big] svg {
+  width: 32px;
+  height: 32px;
+}
+.pa .pa-work .pa-book {
+  margin-inline: 5px;
+}
+/* a book's row, as a kind's: where its longest word has no room beside the cover, the words go under it, and the
+   arrow stays at the right */
+.pa .pa-row.pa-work[data-book] {
+  position: relative;
+  padding-right: 30px;
+}
+.pa .pa-work[data-book] > svg:last-child {
+  position: absolute;
+  top: calc(50% - 13px);
+  right: 0;
+}
+.pa .pa-work[data-book] > span + span {
+  min-width: auto;
+  max-width: 100%;
+}
+.pa .pa-work[data-book] b {
+  overflow-wrap: break-word;
+}
+
+/* the cover or the list's picture and beside it the words; where a long word has no room there, they go under it */
+.pa-book-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: center;
+}
+.pa .pa-book-head > div {
+  display: grid;
+  flex: 1 1 130px;
+  min-width: auto;
+  max-width: 100%;
+}
+
+.pa-part {
+  display: grid;
+  gap: 10px;
+}
+.pa .pa-chapters {
+  display: block;
+  padding-block: 4px;
+}
+/* the box stands beside the first line, also where a second one follows */
+.pa .pa-chapters .pa-tick {
+  align-items: start;
+  padding: 10px 0;
+}
+.pa .pa-chapters .pa-tick > span {
+  padding-top: 2px;
+}
+.pa-chapters .pa-tick + .pa-tick {
+  border-top: 1px solid var(--pa-line);
+}
+.pa-chapters .pa-small {
+  display: block;
+}
+.pa-chapters b {
+  font-weight: 600;
+}
+/* a long word ("electromagnetism") is divided when the letters are big, never pushed out of the page */
+.pa .pa-tick > span,
+.pa-chapter > span,
+.pa-book-head > div {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+/* a list's round sign is blue here as it is in the row that leads to it */
+.pa :is(.pa-book-head, .pa-chosen-rows) .pa-kind svg {
+  fill: var(--pa-blue-ink);
+}
+/* the number has its own column and is never divided; where a name's longest word has no room beside it, the name goes
+   under it */
+.pa-chapter {
+  display: flex;
+  flex-wrap: wrap;
+}
+.pa-chapter > span:first-child {
+  flex: none;
+  min-width: 1.75rem;
+  white-space: nowrap;
+  color: var(--pa-ink-2);
+  font-variant-numeric: tabular-nums;
+}
+/* a space in the letters themselves: it grows with them, also where the phone enlarges the text alone */
+.pa-chapter > span:first-child::after {
+  content: '\00a0';
+}
+.pa-chapters[data-parts] .pa-chapter > span:first-child {
+  min-width: 2.75rem; /* "18.3" */
+}
+.pa .pa-chapter > span:last-child {
+  flex: 1 1 0;
+  min-width: auto;
+  max-width: 100%;
+}
+.pa .pa-book-head .pa-link,
+.pa .pa-missing .pa-link {
+  justify-self: start;
+  justify-content: flex-start;
+  text-align: start;
+}
+
+/* one line at the foot: the ticks and the number in the button say the rest; the sentence for a sixth may take two */
+.pa .pa-chosen {
+  width: 100%;
+  max-width: 640px;
+  margin: 0 auto;
+  overflow: hidden;
+  font-weight: 500;
+  text-align: center;
+  white-space: nowrap;
+  text-wrap: nowrap;
+  text-overflow: ellipsis;
+}
+.pa .pa-chosen[data-full] {
+  white-space: normal;
+  text-wrap: balance;
+}
+
+.pa-nothing {
+  display: grid;
+  gap: 14px;
+  text-align: center;
+}
+/* the end of a list: what isn't here, and the one small line about where the names come from */
+.pa-missing {
+  display: grid;
+  gap: 4px;
+  justify-items: start;
+}
+.pa .pa-small[data-end] a {
+  color: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* in the card: one row for each book, its names in three lines at most */
+.pa-chosen-rows {
+  display: grid;
+  gap: 8px;
+}
+/* the cross stands at the right; where a long word has no room beside the cover, the words go under it */
+.pa .pa-chosen-rows .pa-file {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.pa .pa-chosen-rows .pa-file > a {
+  flex: 1 1 130px;
+  min-width: auto;
+  max-width: 100%;
+  padding-right: 44px;
+  overflow-wrap: break-word;
+}
+.pa .pa-chosen-rows .pa-file > button {
+  position: absolute;
+  top: calc(50% - 22px);
+  right: -6px;
+}
+.pa .pa-chosen-rows .pa-file b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.pa .pa-file > a {
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}

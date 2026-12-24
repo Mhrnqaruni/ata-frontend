@@ -1,0 +1,87 @@
+/* Home and "Who needs help?" (Phase 1.71): the few things parent.css has no part for. */
+/* Area: family */
+
+/* the title gives way a little, so that it stays on one line with an ordinary name: the card under it is tall, and the first
+   two of the three ways are to be seen whole */
+.pa-need {
+  display: block;
+  font-size: clamp(24px, calc((100vw - 40px) / (var(--letters) * 0.52)), 32px);
+  line-height: 1.19;
+}
+.pa-next {
+  align-content: center; /* a card that keeps its height holds its fewer words in the middle */
+  gap: 16px;
+}
+/* its short path (follow-up, C10): two circles joined by a line, what was and what comes next */
+.pa-path {
+  display: grid;
+  gap: 22px;
+}
+.pa-path > li {
+  display: flex;
+  flex-wrap: wrap; /* where the letters are so big that the words get no room, they go under the circle */
+  gap: 12px 16px;
+}
+.pa-path > li > div {
+  display: grid;
+  flex: 1 1 140px;
+  gap: 2px;
+  align-self: center;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+.pa-path h2 ~ p {
+  font-size: 16px;
+  line-height: 24px;
+}
+.pa-path-pic {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+/* the line goes on from under this circle to right above the next one, however big they are */
+.pa-path > li:not(:last-child) > .pa-path-pic::after {
+  content: '';
+  flex: 1;
+  width: 3px;
+  margin: 5px 0 -17px;
+  border-radius: 2px;
+  background: var(--pa-ring-rest);
+}
+.pa .pa-path .pa-kind svg {
+  width: 26px;
+  height: 26px;
+  fill: var(--pa-blue-ink);
+}
+.pa-path > li[data-now] .pa-kind {
+  background: var(--pa-blue);
+}
+.pa .pa-path > li[data-now] .pa-kind svg {
+  fill: #fff;
+}
+/* "A computer (AI) wrote this." at the left, "Later" at the right, always at the same place */
+.pa-next-end {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0 16px;
+}
+.pa-next-end .pa-link {
+  margin: -6px 0 -8px auto; /* its height is for the finger, not for the eye */
+}
+.pa h2.pa-gap {
+  margin-top: 12px;
+}
+/* a child's letter in place of a big choice's picture */
+.pa .pa-choice .pa-face {
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
+}
+/* the child that's on is marked, not shouted: the others are what a parent comes for */
+.pa .pa-choice[data-on] {
+  padding: 15px;
+  border: 2.5px solid var(--pa-blue);
+  background: var(--pa-blue-tint);
+}

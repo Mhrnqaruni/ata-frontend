@@ -5,7 +5,7 @@
 import { SET } from './words';
 
 /** Every section the page can open, in the order the Personal list shows them. */
-export const SECTION_IDS = ['account', 'plan', 'usage', 'members', 'organisation', 'appearance'];
+export const SECTION_IDS = ['account', 'plan', 'usage', 'members', 'organisation', 'appearance', 'switch'];
 
 export const SETTINGS_PATH = '/settings';
 export const sectionPath = (id) => `${SETTINGS_PATH}/${id}`;
@@ -18,6 +18,7 @@ export const inSettings = (pathname) => pathname === SETTINGS_PATH || pathname.s
  * - Personal: one group, "Personal": Account, Plan and billing, Usage, Appearance (the plan and usage after launch);
  * - an organisation: "Your account" (Account, Usage, Appearance, with no Plan and billing: the plan belongs to the
  *   school and shows once, in Organisation) and then the school's group.
+ * The first group ends with "Switch to parent" (Phase 1.71, design A10).
  * `inOrganisation` means this tab works in the organisation, not just that the teacher belongs to one.
  */
 export function settingsGroups({ launched, inOrganisation, admin = false, schoolName = '' }) {
@@ -27,12 +28,12 @@ export function settingsGroups({ launched, inOrganisation, admin = false, school
       {
         key: 'personal',
         label: SET.groups.personal,
-        ids: ['account', ...(launched ? ['plan'] : []), ...usage, 'appearance'],
+        ids: ['account', ...(launched ? ['plan'] : []), ...usage, 'appearance', 'switch'],
       },
     ];
   }
   return [
-    { key: 'account', label: SET.groups.account, ids: ['account', ...usage, 'appearance'] },
+    { key: 'account', label: SET.groups.account, ids: ['account', ...usage, 'appearance', 'switch'] },
     { key: 'school', label: schoolName, ids: [...(admin ? ['members'] : []), 'organisation'] },
   ];
 }

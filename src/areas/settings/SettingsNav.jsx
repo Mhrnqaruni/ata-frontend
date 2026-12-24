@@ -10,6 +10,7 @@ import CreditCardOutlined from '@mui/icons-material/CreditCardOutlined';
 import DataUsageOutlined from '@mui/icons-material/DataUsageOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
+import SwapHorizRounded from '@mui/icons-material/SwapHorizRounded';
 import { sectionPath } from './sections';
 import { SET } from './words';
 import './settings.css';
@@ -22,6 +23,7 @@ export const SECTION_ICONS = {
   members: GroupsOutlined,
   organisation: ApartmentOutlined,
   appearance: ContrastOutlined,
+  switch: SwapHorizRounded,
 };
 
 /** `groups` are the visible groups (see sections.js), each `{ key, label, ids }`. */

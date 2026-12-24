@@ -1,0 +1,109 @@
+/* The result's and the waiting page's own small rules (Phase 1.71, design B5, B6). */
+/* Area: family */
+
+/* several sentences in one place: the longest keeps the space, so nothing moves when another one stands there */
+.rs-changing {
+  display: grid;
+}
+.rs-changing > * {
+  grid-area: 1 / 1;
+}
+.rs-changing > [data-off] {
+  visibility: hidden;
+}
+.pa .rs-quiet {
+  text-align: center;
+}
+/* a photo's place while it loads */
+.rs-photo {
+  display: grid;
+  place-items: center;
+  height: 220px;
+}
+.rs-photo > .pa-photo {
+  width: 100%;
+  height: 220px;
+}
+.rs-photo > .ph-doc {
+  width: 180px;
+  height: 220px;
+}
+
+/* the result */
+.rs-cards {
+  display: grid;
+  gap: 12px;
+}
+.rs-cards > p + p {
+  padding-top: 12px;
+  border-top: 1px solid var(--pa-line);
+}
+.pa .rs-h2 {
+  margin-top: 12px;
+}
+/* the questions of one photo: "Photo 2", quiet, over their card */
+.rs-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.pa .rs-sheet > h3 {
+  color: var(--pa-ink-2);
+  font: 600 16px/24px var(--font-ui);
+}
+.pa-task-two[data-stack],
+:root[data-letters='big'] .pa .pa-task-two {
+  grid-template-columns: 1fr;
+}
+.rs-row-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 24px;
+}
+.pa .rs-foot {
+  text-align: center;
+}
+.rs-needs {
+  display: grid;
+  justify-items: start;
+}
+/* a sentence of writing has no mark: the arrow stays beside it */
+.pa-task-top[data-writing] > b {
+  flex: 1 1 0;
+  min-width: 0;
+}
+/* both columns begin at the same height, and an old answer keeps its lines */
+.pa-task-two > span {
+  align-content: start;
+}
+.pa-task-two span[dir],
+.pa-more-in > p {
+  white-space: pre-line;
+}
+/* what the parent said about a question */
+.pa .pa-you {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pa-ink-2);
+}
+.pa-you svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+/* one formula wider than the page, as a long equation at the biggest letters, moves by itself; the page never does */
+.pa-task,
+.pa-more-in,
+.tr-unsure {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pa-task .katex,
+.pa-more-in .katex,
+.tr-unsure .katex {
+  display: inline-block;
+  max-width: 100%;
+  overflow: auto hidden;
+  vertical-align: middle;
+}

@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import React, { Suspense } from 'react';
 import Renderer, { act } from 'react-test-renderer';
 import { lazyPage } from '../src/services/pageViews.js';
-import { preloadWhenIdle } from '../src/services/preloadPages.js';
+import { preloadNext, preloadWhenIdle } from '../src/services/preloadPages.js';
 
 // A clock the test moves, and idle time on demand.
 mock.timers.enable({ apis: ['setTimeout'] });
@@ -75,6 +75,28 @@ test('loads nothing with data saver on, or on a slow-2g, 2g or 3g connection', a
     assert.equal(await wait(1000), 1);
     assert.equal(await wait(5000), 0, JSON.stringify(connection)); // stopped for good
     assert.deepEqual(started, []);
+  }
+  connect({ effectiveType: '4g', saveData: false });
+});
+
+test('what the next press needs loads together once the open page stands, on a slow line and with data saver, too', async () => {
+  for (const connection of [{ effectiveType: '4g' }, { saveData: true }, { effectiveType: '3g' }]) {
+    connect(connection);
+    const started = [];
+    let stands = false;
+    const failing = { preload: () => (started.push('a'), Promise.reject(new Error('network blip'))) };
+    preloadNext([failing, page('b', started), page('c', started)], () => stands);
+    await wait(1000);
+    assert.deepEqual(started, []);
+    stands = true;
+    await wait(200);
+    assert.deepEqual(started, ['a', 'b', 'c']);
+    await wait(1000);
+    assert.equal(started.length, 3); // once
+    const stop = preloadNext([page('d', started)], () => true);
+    stop();
+    await wait(1000);
+    assert.equal(started.length, 3);
   }
   connect({ effectiveType: '4g', saveData: false });
 });

@@ -1,86 +1,41 @@
-// Guards private routes: waits for the session, sends signed-out users to sign in, checks the required role.
+// Guards private pages: waits for the session, sends signed-out people to sign in, and somebody without the page's side to
+// that side's short form (Phase 1.71). "/", typed or bookmarked, opens the parents' Home for whoever used that side last.
 // Area: identity
 
-// --- Core React & Router Imports ---
 import React from 'react';
 import { Navigate, useLocation } from 'react-router-dom';
-
-// --- MUI Component Imports for Loading State ---
 import { Box, CircularProgress } from '@mui/material';
-
-// --- Custom Hook Import for Authentication State ---
-// This is the critical link to our global authentication context.
 import { useAuth } from '../../hooks/useAuth';
 import { hasMode } from '../../services/accountModes';
+import { pageFor } from '../../services/pages';
+import { sideHome, startsAsParent, switchPath } from '../../services/sides';
 
-/**
- * A wrapper component that acts as a security checkpoint for private routes.
- *
- * It performs three essential checks:
- * 1. Checks if the initial authentication status is still being determined.
- * 2. If not loading, it checks if the user is authenticated.
- * 3. If authenticated, it renders the requested child component (the page).
- * 4. If not authenticated, it redirects the user to the login page.
- *
- * @param {object} props
- * @param {React.ReactNode} props.children - The component/page to render if the user is authenticated.
- * @param {string} [props.requiredRole] - Optional role required to render the route.
- * @param {string} [props.redirectTo] - Optional override for the unauthorized redirect path.
- */
-const ProtectedRoute = ({ children, requiredRole, redirectTo }) => {
-  // --- Consume Global Authentication State ---
-  // We get both the authentication status and the initial loading status from our context.
+// What opened this page load: a page of ours (a new tab, a reload) isn't somebody typing the address.
+const opened = () => ({ cameFrom: globalThis.document?.referrer ?? '', origin: globalThis.location?.origin ?? '' });
+
+/** `requiredRole`: 'teacher' or 'parent', the side that the pages inside belong to; none for the two short forms. */
+const ProtectedRoute = ({ children, requiredRole }) => {
   const { isAuthenticated, isAuthLoading, user } = useAuth();
-
-  // The `useLocation` hook from React Router gives us information about the current URL.
-  // We need this to remember where the user was trying to go before we redirected them.
   const location = useLocation();
 
-  // --- 1. Handle the Initial Loading State ---
-  // This is a crucial UX feature. While the `useAuth` hook is performing its initial
-  // check (e.g., verifying a token from localStorage with the backend), we show a
-  // full-page loading spinner. This prevents a "flash of unauthenticated content"
-  // and provides clear feedback to the user that the application is loading.
+  // A spinner while the kept sign-in is read, so nobody sees the sign-in page flash by.
   if (isAuthLoading) {
     return (
-      <Box
-        sx={{
-          display: 'flex',
-          justifyContent: 'center',
-          alignItems: 'center',
-          height: '100vh', // Take up the full viewport height
-        }}
-      >
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
         <CircularProgress aria-label="Loading session" />
       </Box>
     );
   }
-
-  // --- 2. Handle the Unauthenticated State ---
-  // If the initial loading is finished AND the user is NOT authenticated,
-  // we must redirect them to the login page.
-  if (!isAuthenticated) {
-    // The `<Navigate>` component from React Router is the declarative way to
-    // perform a redirect.
-    // - `to="/login"`: The destination path.
-    // - `replace`: This replaces the current entry in the history stack instead of
-    //   pushing a new one. This means the user won't be able to click the "back"
-    //   button to get back to the protected page they were just redirected from.
-    // - `state={{ from: location }}`: This is a critical piece of UX. We pass the
-    //   current `location` object along with the redirect. The Login page can
-    //   then access this state to redirect the user back to their original
-    //   destination after they successfully log in.
-    return <Navigate to="/login" replace state={{ from: location }} />;
+  // The page goes along, so that signing in comes back to it.
+  if (!isAuthenticated) return <Navigate to="/login" replace state={{ from: location }} />;
+  if (requiredRole === 'teacher' && startsAsParent(user, location, opened())) {
+    return <Navigate to={sideHome('parent')} replace />;
   }
-
   if (requiredRole && !hasMode(user, requiredRole)) {
-    const fallbackPath = redirectTo ?? (user?.role === 'parent' ? '/family' : '/login');
-    return <Navigate to={fallbackPath} replace />;
+    // An address that never was isn't a wish for the school side: the parents' own page says that we can't find it.
+    if (pageFor(location.pathname).route === '*') return <Navigate to="/family/not-found" replace />;
+    return <Navigate to={switchPath(requiredRole)} replace state={{ from: location }} />;
   }
-
-  // --- 3. Handle the Authenticated State ---
-  // If the loading is finished AND the user is authenticated, we simply render
-  // the child components that were passed into this ProtectedRoute.
   return children;
 };
 

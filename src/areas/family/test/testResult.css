@@ -1,0 +1,83 @@
+/* A test's result: the answers that wait for the parent, and each question's marks (follow-up, C7). */
+/* Area: family */
+
+.pa .tr-unsure {
+  gap: 14px;
+  border-color: var(--pa-edge);
+}
+.tr-unsure-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 12px;
+}
+.pa .tr-unsure-top h2 {
+  outline: none; /* it takes the focus when the next one comes */
+  scroll-margin-top: 90px;
+}
+.tr-two {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(130px, 100%), 1fr));
+  gap: 10px;
+}
+.pa .tr-two .pa-btn {
+  min-height: 52px;
+  padding-inline: 8px;
+}
+.pa .tr-marks {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.tr-marks legend {
+  padding: 0;
+  font-weight: 600;
+}
+.tr-marks > div:first-of-type {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(44px, 1fr));
+  gap: 8px;
+  margin: 8px 0;
+}
+.pa .tr-marks button {
+  min-height: 52px;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 14px;
+  background: var(--pa-card);
+  color: var(--pa-blue-ink);
+  font-weight: 600;
+  font-size: 19px;
+  cursor: pointer;
+}
+.pa .tr-marks button:active {
+  background: var(--pa-blue-tint);
+}
+.pa .tr-marks button[aria-disabled] {
+  opacity: 0.6;
+}
+.pa .tr-marks ul {
+  display: grid;
+  gap: 4px;
+  margin-top: 4px;
+  padding-inline-start: 20px;
+  list-style: disc;
+}
+.pa .pa-mark[data-half] {
+  color: var(--pa-blue-ink);
+}
+.pa .pa-mark[data-half] svg {
+  fill: none;
+  transform: rotate(-90deg);
+}
+.pa-mark[data-half] circle {
+  stroke: var(--pa-ring-rest);
+  stroke-width: 4;
+}
+.pa-mark[data-half] circle + circle {
+  stroke: var(--pa-blue-ink);
+}
+.pa .pa-mark[data-unsure] svg {
+  fill: var(--pa-ink-2);
+}

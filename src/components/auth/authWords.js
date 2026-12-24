@@ -50,8 +50,8 @@ export const CODE = {
 export const FORM = {
   continue: 'Continue',
   create: 'Create account',
-  name: 'Full name must be at least 3 characters.',
+  name: 'Type your name.',
   email: 'Please enter a valid email address.',
   password: 'Password must be at least 8 characters.',
-  terms: 'Tick the box to accept the terms',
+  terms: 'Tick the box to accept the terms.',
 };

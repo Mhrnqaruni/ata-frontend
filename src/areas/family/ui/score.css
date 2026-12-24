@@ -1,0 +1,104 @@
+/* The score as a circle, and the round picture of the same size where there's no score (follow-up, C5, C7). */
+/* Area: family */
+
+:root[data-space='family'] {
+  --pa-ring: var(--pa-blue);
+  --pa-ring-rest: #dfe5f4;
+  --pa-ring-all: #2c8a48;
+}
+:root[data-space='family'][data-theme-mode='dark'] {
+  --pa-ring: #8ea6ff;
+  --pa-ring-rest: #3a524b;
+  --pa-ring-all: #5fcf9d;
+}
+.pa-ring,
+.pa-kind {
+  position: relative;
+  display: grid;
+  place-items: center;
+  flex: none;
+  min-width: 54px;
+  aspect-ratio: 1;
+  border-radius: 50%;
+}
+.pa-kind {
+  background: var(--pa-blue-tint);
+}
+/* a hidden word as wide as the circle: so it grows with the letters, whatever makes them bigger */
+.pa-ring::before,
+.pa-kind::before {
+  content: '100%00';
+  grid-area: 1 / 1;
+  visibility: hidden;
+  font: 600 14px/1 var(--font-ui);
+  letter-spacing: -0.05em;
+}
+.pa-ring > *,
+.pa-kind > * {
+  grid-area: 1 / 1;
+}
+.pa .pa-ring svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  fill: none;
+  transform: rotate(-90deg); /* it begins at the top */
+}
+.pa-ring circle {
+  stroke: var(--pa-ring-rest);
+  stroke-width: 4;
+}
+.pa-ring circle + circle {
+  stroke: var(--pa-ring);
+  stroke-linecap: round;
+}
+.pa-ring[data-all] circle + circle {
+  stroke: var(--pa-ring-all);
+}
+.pa .pa-ring b {
+  position: relative;
+  font-size: 15px;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+.pa .pa-ring[data-all] b {
+  letter-spacing: -0.05em;
+}
+/* the big one, at the head of a result; it grows with the letters, too */
+.pa-ring[data-big],
+.pa-kind[data-big] {
+  min-width: 96px;
+}
+.pa-ring[data-big]::before,
+.pa-kind[data-big]::before {
+  font-size: 24px;
+}
+.pa .pa-ring[data-big] b {
+  font: 600 26px/1 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.pa .pa-kind[data-big] svg {
+  width: 44%;
+  height: 44%;
+  fill: var(--pa-blue-ink);
+}
+/* a row with one of them; where the letters are so big that the words get no room beside it, they go under it */
+.pa .pa-row.pa-work {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+  min-height: 80px;
+  padding: 12px 0;
+}
+.pa-work > span + span {
+  flex: 1 1 130px;
+  min-width: 0;
+}
+.pa-work b {
+  overflow-wrap: anywhere;
+}
+.pa .pa-work .pa-small {
+  display: block;
+}

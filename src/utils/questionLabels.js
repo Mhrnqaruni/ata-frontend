@@ -2,15 +2,23 @@
 // or the square beside it, so that it never covers anything, and the same name in every title and sentence.
 // Area: platform
 
+import { pattern } from './oldPhones.js';
 import { shortList } from './shortList.js';
 
 const LONGEST = 12; // characters: "12(b)(viii)", "Exercise 12" and "Problem 4(a)" still fit
 // A question's number with its parts: 4, 01.1, 7(b)(ii), 12a; never the start of a word ("1st").
 const NUMBER = String.raw`\p{Nd}+[a-z]?(?:\.\p{Nd}+[a-z]?)*(?:\([a-z0-9]{1,5}\))*(?!\p{L})`;
 const START = new RegExp(`^\\*?${NUMBER}`, 'iu');
-const INSIDE = new RegExp(`(?<![\\p{L}\\p{Nd}.])${NUMBER}`, 'giu'); // "Year 9 Exercise 12"
+// "Year 9 Exercise 12"
+const INSIDE = pattern(
+  () => new RegExp(`(?<![\\p{L}\\p{Nd}.])${NUMBER}`, 'giu'),
+  () => new RegExp(NUMBER, 'giu')
+);
 // "Question 4" and "Q4", with what stands before them: "Main/Q1", "Section A Question 3".
-const WORD = /^.*?(?<![a-z])(?:questions?(?![a-z])|q(?=[\s.:#-]*[\d(]))[\s.:#-]*/i;
+const WORD = pattern(
+  () => /^.*?(?<![a-z])(?:questions?(?![a-z])|q(?=[\s.:#-]*[\d(]))[\s.:#-]*/i,
+  () => /^.*?(?:questions?(?![a-z])|q(?=[\s.:#-]*[\d(]))[\s.:#-]*/i
+);
 
 /** The paper's own label for a question, short enough for its box, or its place in the list when the paper gives none. */
 export function shortLabel(printed, place) {

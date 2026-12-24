@@ -1,8 +1,7 @@
-// The signed-in user's account menu: switch space or create an organisation, light or dark theme, open settings (the
-// Settings page for a teacher, the small window in parent mode), switch teacher or parent mode, sign out.
+// The signed-in user's account menu: switch space or create an organisation, light or dark theme, open Settings, sign out.
+// The way to the other side is in Settings (Phase 1.71, want 4).
 // Area: identity
 
-import AccountSettings from './AccountSettings';
 import { accountSpace } from '../../areas/organizations/accountSpace';
 import AccountSpaces from '../../areas/organizations/AccountSpaces';
 import CreateOrganizationDialog from '../../areas/organizations/CreateOrganizationDialog';
@@ -34,8 +33,6 @@ import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import { useAuth } from '../../hooks/useAuth';
 import { useThemeMode } from '../../hooks/useThemeMode';
-import ModeSwitch from './ModeSwitch';
-import { inParentSpace } from './useModeSwitch';
 import './AccountMenu.css';
 
 // The menu opens on its first row (a space, or Light in parent mode), so the arrows, Home and End move from there. MUI's own
@@ -72,9 +69,7 @@ export default function AccountMenu({ compact = false, renderButton }) {
   const { mode, toggleThemeMode } = useThemeMode();
   const navigate = useNavigate();
   const planLine = usePlanLine(); // after launch, in a teacher's space only; null otherwise
-  // The parent space keeps today's small window; a teacher's Settings is a page (Phase 1.53, design §3.1, SOT-21.7).
-  const parentSpace = inParentSpace(useLocation().pathname);
-  const [settings, setSettings] = useState(false);
+  const parentSpace = useLocation().pathname.startsWith('/family');
   const [creating, setCreating] = useState(false);
   const [anchor, setAnchor] = useState(null);
   const name = user?.fullName || user?.full_name || user?.email || 'Your account';
@@ -220,23 +215,14 @@ export default function AccountMenu({ compact = false, renderButton }) {
           data-mst="settings"
           onClick={() => {
             setAnchor(null);
-            if (parentSpace) setSettings(true);
-            else navigate(SETTINGS_PATH);
+            navigate(parentSpace ? '/family/settings' : SETTINGS_PATH);
           }}
         >
-          {parentSpace ? (
-            SET.parentMenu
-          ) : (
-            <>
-              <ListItemIcon>
-                <SettingsOutlined fontSize="small" />
-              </ListItemIcon>
-              {SET.menu}
-            </>
-          )}
+          <ListItemIcon>
+            <SettingsOutlined fontSize="small" />
+          </ListItemIcon>
+          {SET.menu}
         </MenuItem>
-        {/* Parent mode sits next to Settings, below the space rows (design §3.5). */}
-        <ModeSwitch onSelected={() => setAnchor(null)} />
         <MenuItem
           data-mst="sign-out"
           onClick={() => {
@@ -250,7 +236,6 @@ export default function AccountMenu({ compact = false, renderButton }) {
           Sign out
         </MenuItem>
       </Menu>
-      {settings && <AccountSettings open onClose={() => setSettings(false)} />}
       {creating && <CreateOrganizationDialog onClose={() => setCreating(false)} />}
     </>
   );

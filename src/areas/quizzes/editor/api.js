@@ -6,6 +6,7 @@ import api from '../../../services/api';
 import tagService from '../../../services/tagService';
 import { isPlanLimit } from '../../settings/planLimit';
 import { cacheFamilies, invalidateTeacher } from '../../../services/queryCache';
+import { QUIZ_MAKING_MS } from '../../../services/waits';
 
 const MULTIPART = { headers: { 'Content-Type': 'multipart/form-data' } };
 // The library's states, every one, so a lookup finds an archived quiz too.
@@ -63,7 +64,10 @@ export function uploadPicture(questionId, file) {
 
 // Import with AI: the file or pasted text in, questions out. It uses AI, so only the teacher's own press calls it.
 export const readWithAI = (form) =>
-  call(() => api.post('/api/quizzes/ai/parse', form, MULTIPART), "Couldn't read that. Try again in a minute.");
+  call(
+    () => api.post('/api/quizzes/ai/parse', form, { ...MULTIPART, timeout: QUIZ_MAKING_MS }),
+    "Couldn't read that. Try again in a minute."
+  );
 
 // The finished 'before' quizzes a post quiz can follow: the same mode, and the same class when it has one.
 export const beforeQuizzes = ({ mode, classId }) =>

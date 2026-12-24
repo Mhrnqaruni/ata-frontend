@@ -85,13 +85,13 @@ test("each space's attribute clears only its own value, so leaving parent mode k
     /useLayoutEffect\(\(\) => \{\n\s+const root = document\.documentElement;/,
     'a layout effect, before the first paint'
   );
-  const family = await read('areas/family/FamilyArea.jsx');
-  assert.match(family, /getAttribute\('data-space'\) === 'family'\) root\.removeAttribute/);
-  assert.doesNotMatch(family, /return \(\) => root\.removeAttribute/);
+  // the parent side's value is set and cleared with its look (Phase 1.71)
+  const look = await read('hooks/useThemeMode.jsx');
+  assert.match(look, /getAttribute\('data-space'\) === 'family'\) root\.removeAttribute/);
 });
 
 test("OrgTheme wraps all of the space provider's children, the dialogs and the terms gate included", async () => {
-  const app = await read('App.jsx');
+  const app = await read('components/common/TeacherShell.jsx');
   assert.match(app, /<SpaceProvider>\s*<OrgTheme>\s*<Layout>/);
   assert.match(app, /<LimitDialogHost \/>\s*<TermsGate \/>\s*<\/OrgTheme>\s*<\/SpaceProvider>/);
 });

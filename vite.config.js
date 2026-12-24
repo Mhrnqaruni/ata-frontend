@@ -3,12 +3,13 @@
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
+import { schoolFile } from './scripts/schoolFile.mjs';
 
 const userHome = process.env.USERPROFILE || process.env.HOME;
 
 // https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), schoolFile()],
 
   // --- SERVER CONFIGURATION ---
   // This section configures the Vite development server.

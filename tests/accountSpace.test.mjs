@@ -52,14 +52,13 @@ test('"Working in" lists Personal, and the organisation when the teacher is in o
   );
 });
 
-test("the menu's order is who, Working in, Appearance, Settings, Parent mode, Sign out (design §3.5)", async () => {
+test("the menu's order is who, Working in, Appearance, Settings, Sign out; the other side is in Settings (Phase 1.71)", async () => {
   const menu = await read('components/common/AccountMenu.jsx');
   const order = [
     'mst-account-who',
     '<AccountSpaces',
     '>\n          Appearance',
     'data-mst="settings"',
-    '<ModeSwitch',
     'data-mst="sign-out"',
   ];
   const at = order.map((marker) => menu.indexOf(marker));
@@ -72,6 +71,7 @@ test("the menu's order is who, Working in, Appearance, Settings, Parent mode, Si
     at,
     'the menu is out of order'
   );
+  assert.doesNotMatch(menu, /ModeSwitch|Switch to/);
   // Working in is a subheader above radio rows, in the shared Spaces group
   const spaces = await read('areas/organizations/AccountSpaces.jsx');
   assert.match(spaces, /SPACES\.workingIn/);

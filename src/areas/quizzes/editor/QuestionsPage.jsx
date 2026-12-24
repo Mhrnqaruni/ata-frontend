@@ -124,10 +124,10 @@ export default function QuestionsPage({ editor, open, setOpen, focus, setFocus, 
   };
 
   // Imported questions join the draft the same way from a worksheet and from the shared library.
-  const addImported = (added) => {
+  const addImported = (added, asked) => {
     dispatch({ type: 'append', questions: added });
     setDialog(null);
-    say(IMPORT.added(added.length));
+    say(IMPORT.added(added.length, asked));
   };
 
   const more = {

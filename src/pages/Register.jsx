@@ -1,389 +1,204 @@
-// The create-account page: teacher or parent, name, email and password, and the terms; while email is on, the 6-digit code
-// step comes before the account (Phase 1.65). A new account is signed in and opens Home; from an invite link, it joins.
+// The school's sign-up form (Phase 1.71, design A7): full name, email, the first class (may stay empty) and the terms; the
+// code and the password come on the next page. From an invitation it names the school, and its link may skip the code.
 // Area: identity
 
-// --- Core React & Router Imports ---
-import React, { useEffect, useRef, useState } from 'react';
-import { useNavigate, Link as RouterLink } from 'react-router-dom';
-
-// --- MUI Component Imports ---
-import {
-  Box,
-  Paper,
-  Typography,
-  TextField,
-  Button,
-  Stack,
-  CircularProgress,
-  Alert,
-  Link,
-  FormControlLabel,
-  FormHelperText,
-  Checkbox,
-  FormControl,
-  FormLabel,
-  RadioGroup,
-  Radio,
-  IconButton,
-  InputAdornment,
-} from '@mui/material';
-import Visibility from '@mui/icons-material/VisibilityOutlined';
-import VisibilityOff from '@mui/icons-material/VisibilityOffOutlined';
-
-// --- Custom Hook & Asset Imports ---
-import { useAuth } from '../hooks/useAuth';
-import { useSnackbar } from '../hooks/useSnackbar';
-import { useThemeMode } from '../hooks/useThemeMode';
-import lightLogo from '../assets/mst_logo_no_bg.png';
-import darkLogo from '../assets/mst_logo_dark_no_bg.png';
-import AuthFrame from '../components/auth/AuthFrame';
-import CodeStep from '../components/auth/CodeStep';
-import LabeledField from '../components/auth/LabeledField';
-import { FORM } from '../components/auth/authWords';
-import { clearSignupDraft, isAccountExists, readSignupDraft } from '../components/auth/codeRules';
-import useSignupCode from '../components/auth/useSignupCode';
-import useInviteSignUp from '../areas/organizations/useInviteSignUp';
+import { useState } from 'react';
+import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Alert, Box, Button, CircularProgress, Link, Stack, Typography } from '@mui/material';
+import { sendRefusal } from '../areas/identity/refusalsSchool';
+import { typedPassword } from '../areas/identity/signUpDraft';
+import useEntry from '../areas/identity/useEntry';
+import useSignUp from '../areas/identity/useSignUp';
+import useProblems from '../areas/family/ui/useProblems';
 import { JOIN } from '../areas/organizations/orgWords';
 import { JOIN_PATH } from '../areas/organizations/paths';
-import { SIGNUP_TERMS_VERSION } from '../areas/settings/terms';
+import useInviteSignUp from '../areas/organizations/useInviteSignUp';
 import useJoinInvite from '../areas/organizations/useJoinInvite';
-import { landingAfterSignIn } from '../services/signInReturn';
 import { voucherLead } from '../areas/settings/plans/voucherLink';
+import { SIGNUP_TERMS_VERSION } from '../areas/settings/terms';
+import AuthFrame from '../components/auth/AuthFrame';
+import { FORM } from '../components/auth/authWords';
+import { isAccountExists } from '../components/auth/codeRules';
+import EmailInput from '../components/auth/EmailInput';
+import { isEmailAddress } from '../components/auth/forgotPassword';
+import LabeledField from '../components/auth/LabeledField';
+import PasswordInput from '../components/auth/PasswordInput';
+import TermsTick from '../components/auth/TermsTick';
+import { useAuth } from '../hooks/useAuth';
+import { formPath, signInAs } from '../services/sides';
 
-// Said on the sign-in page when signing in straight after sign-up didn't work (Phase 1.59, #395).
-const ACCOUNT_READY = 'Your account is ready. Sign in to continue.';
+const FIELDS = ['name', 'email', 'password', 'terms'];
 
-const ACCOUNT_TYPES = [
-  {
-    value: 'teacher',
-    label: 'Teacher',
-    help: 'Classes, quizzes, assessments and analytics.',
-  },
-  {
-    value: 'parent',
-    label: 'Parent',
-    help: 'The parent portal. Students can be linked later.',
-  },
-];
-
-/**
- * The enhanced Register page with client-side validation and terms agreement.
- */
-const Register = () => {
-  // --- Hook Initialization ---
-  const navigate = useNavigate();
-  const { register, login } = useAuth();
-  const { showSnackbar } = useSnackbar();
-  const { mode } = useThemeMode();
-  // Opened from an invite link (Phase 1.51): a teacher account, then in and joined with no second click.
-  const join = useJoinInvite();
-
-  // --- Local State Management ---
-  // A reload during a sign-up fills the form in again, except the password (SOT-4.2).
-  const [formData, setFormData] = useState(() => ({
-    fullName: '',
-    email: '',
-    password: '',
-    accountType: 'teacher',
-    ...readSignupDraft(),
-  }));
-  // From the email's link, the invited address is filled in and skips the code (Phase 1.66, design §3.3).
-  const invite = useInviteSignUp({ join, details: formData, setDetails: setFormData, login });
-  const [agreedToTerms, setAgreedToTerms] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [isLoading, setIsLoading] = useState(false);
-  const [serverError, setServerError] = useState('');
-  const [signInInstead, setSignInInstead] = useState(false); // ACCOUNT_EXISTS from an invite link's sign-up offers it
-  const [showPassword, setShowPassword] = useState(false);
-  // A press of the button puts the cursor on the first field, or the box, that needs something, once its words show.
-  const refs = { fullName: useRef(null), email: useRef(null), password: useRef(null), terms: useRef(null) };
-  const [focusOn, setFocusOn] = useState(null); // { ref }
-  useEffect(() => {
-    focusOn?.ref.current?.focus();
-  }, [focusOn]);
-  // The code step, only once the server says it emails (Phase 1.65); while it doesn't, the page is as before.
-  const signupCode = useSignupCode({
-    details: formData,
-    onEmailProblem: (words) => setErrors((prev) => ({ ...prev, email: words })),
-    onProblem: setServerError,
-  });
-
-  // --- Real-time Validation Logic ---
-  // While typing, an empty field says nothing yet; a press of the button (`press`) says it too (trial finding 16).
-  const validateField = (name, value, press = false) => {
-    let errorMsg = '';
-    if (name === 'fullName' && (press || value.trim().length > 0) && value.trim().length < 3) {
-      errorMsg = FORM.name;
-    }
-    if (name === 'email' && (press || value.trim().length > 0) && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) {
-      errorMsg = FORM.email;
-    }
-    if (name === 'password' && (press || value.length > 0) && value.length < 8) {
-      errorMsg = FORM.password;
-    }
-    return errorMsg;
-  };
-
-  const handleChange = (event) => {
-    const { name, value } = event.target;
-    setFormData((prev) => ({ ...prev, [name]: value }));
-    // Validate on change and clear the error if the input becomes valid
-    const validationError = validateField(name, value);
-    setErrors((prev) => ({ ...prev, [name]: validationError }));
-  };
-
-  // Any other sign-up: sign in with the same details and open Home (parent mode for a parent), replacing this page so Back
-  // doesn't return to the form. The sign-in has its own `try`, because the account exists by now: a failure must not
-  // reach the form's red alert. If it fails (a network drop between the two calls), the sign-in page says it's ready.
-  async function signInAndGoHome() {
-    let current;
-    try {
-      current = await login(formData.email, formData.password);
-    } catch {
-      showSnackbar(ACCOUNT_READY, 'success');
-      navigate('/login');
-      return;
-    }
-    navigate(landingAfterSignIn({ user: current }), { replace: true });
-  }
-
-  // What the account is made with. From an invite link it's a teacher account, as before, whatever a kept draft says.
-  const accountDetails = () => ({
-    fullName: formData.fullName,
-    email: formData.email,
-    password: formData.password,
-    accountType: join.active ? 'teacher' : formData.accountType,
-    acceptedTermsVersion: SIGNUP_TERMS_VERSION, // the box is ticked: its acceptance is recorded (Phase 1.53)
-  });
-
-  // The right code makes the account, which then signs in and goes on as today (SOT-4.2 step 3). A refusal is thrown
-  // back to the code step, which says why.
-  async function createWithCode(emailCode) {
-    await register({ ...accountDetails(), emailCode });
-    clearSignupDraft();
-    if (join.active) return invite.signInAndJoin();
-    return signInAndGoHome();
-  }
-
-  // --- Form Submission Handler ---
-  // A press first says what's missing, under each field and the box, and puts the cursor on the first (trial 16).
-  const handleSubmit = async (event) => {
-    event.preventDefault();
-    setServerError('');
-    setSignInInstead(false);
-    const problems = {};
-    ['fullName', 'email', 'password'].forEach((name) => {
-      const words = validateField(name, formData[name], true);
-      if (words) problems[name] = words;
-    });
-    if (!agreedToTerms) problems.terms = FORM.terms;
-    setErrors(problems);
-    const first = Object.keys(refs).find((name) => problems[name]);
-    if (first) return setFocusOn({ ref: refs[first] });
-    setIsLoading(true);
-
-    try {
-      // The invited address makes the account and joins in one call; a proof the server refuses goes on as today.
-      if (invite.skips && (await invite.createAndJoin(accountDetails()))) return;
-      if (signupCode.on) return await signupCode.start();
-      await register(accountDetails());
-      if (join.active) return await invite.signInAndJoin();
-      await signInAndGoHome();
-    } catch (err) {
-      if (await signupCode.answers(err)) return; // the server emails: a code and the code step, or words under Email
-      setServerError(err.message || 'An unexpected error occurred.');
-      setSignInInstead(join.active && isAccountExists(err));
-    } finally {
-      setIsLoading(false);
-    }
-  };
-
-  // While email is on, the button only sends the code, so it says Continue; the code step's button makes the account
-  // (trial finding 3). It's enabled until it sends: a press says what's missing (trial finding 16). For the invited
-  // address the press makes the account and joins, so it says that, and the words follow the typing (Phase 1.66).
-  const buttonWords = invite.skips ? JOIN.createAndJoin : signupCode.on ? FORM.continue : FORM.create;
-
-  const accountType = ACCOUNT_TYPES.find((type) => type.value === formData.accountType) || ACCOUNT_TYPES[0];
-
-  // Sign in keeps the invitation. The code step shows the form's own line too, from an invitation only (QA Q3-13).
-  const signInTo = join.active ? `/login?next=${JOIN_PATH}` : '/login';
-  const signInLine = (
+/** The line under the form: to the sign-in, and the way to the parents' side. An invitation is for the school's. */
+function OtherWays({ search, invited }) {
+  return (
     <Typography className="mst-auth-signup" variant="body2" color="text.secondary" align="center" sx={{ mt: 2 }}>
       {'Already have an account? '}
-      <Link component={RouterLink} to={signInTo} variant="body2">
+      <Link component={RouterLink} to={signInAs('teacher', search)} variant="body2">
         Sign in
       </Link>
+      {invited ? null : (
+        <Box component="span" sx={{ display: 'block', mt: 1 }}>
+          <Link component={RouterLink} to={formPath('parent')} variant="body2" data-mst="i-am-a-parent">
+            I’m a parent
+          </Link>
+        </Box>
+      )}
     </Typography>
   );
+}
 
-  if (signupCode.step) {
-    return (
-      <CodeStep
-        email={formData.email}
-        expiresInMinutes={signupCode.step.expiresInMinutes}
-        footer={join.active ? signInLine : null}
-        onBack={signupCode.leave}
-        onCreate={createWithCode}
-        resendAfterSeconds={signupCode.step.resendAfterSeconds}
-        signInTo={signInTo}
-      />
-    );
+export default function Register() {
+  const navigate = useNavigate();
+  const { login } = useAuth();
+  const join = useJoinInvite(); // opened from an invite link (Phase 1.51)
+  const [busy, setBusy] = useState(false);
+  const { ready, next, search } = useEntry({ hold: busy });
+  const { answers, change, emails, sendCode } = useSignUp('teacher', { invited: next === JOIN_PATH });
+  const [password, setPassword] = useState('');
+  // From the email's link, the invited address is filled in, and it makes the account and joins with no code.
+  const invite = useInviteSignUp({
+    join,
+    details: { email: answers.email.trim(), password },
+    setDetails: (update) => change({ email: update(answers).email }),
+    login,
+  });
+  const { wrong, refs, stop, clear } = useProblems(FIELDS, { start: ready });
+  const [problem, setProblem] = useState(null); // { words, signIn } at the top
+
+  const account = () => ({
+    fullName: answers.name.trim(),
+    email: answers.email.trim(),
+    password,
+    accountType: 'teacher',
+    acceptedTermsVersion: SIGNUP_TERMS_VERSION, // the box is ticked: its acceptance is recorded (Phase 1.53)
+  });
+  const missing = () => ({
+    name: answers.name.trim() ? '' : FORM.name,
+    email: isEmailAddress(answers.email) ? '' : FORM.email,
+    password: invite.skips && password.length < 8 ? FORM.password : '',
+    terms: answers.terms ? '' : FORM.terms,
+  });
+
+  async function submit(event) {
+    event.preventDefault();
+    if (busy || stop(missing())) return;
+    setBusy(true);
+    setProblem(null);
+    try {
+      // The invited address makes the account and joins in one call; a proof that the server refuses goes on with a code.
+      if (invite.skips && (await invite.createAndJoin(account()))) return;
+      typedPassword.keep(password);
+      if (emails.on || (await emails.refresh())) await sendCode();
+      navigate({ pathname: `${formPath('teacher')}/code`, search });
+      return;
+    } catch (error) {
+      if (isAccountExists(error)) setProblem({ words: JOIN.haveAccount, signIn: true });
+      else {
+        const refusal = sendRefusal(error);
+        if (refusal.off) return void navigate({ pathname: `${formPath('teacher')}/code`, search });
+        if (refusal.email) stop({ email: refusal.email });
+        else setProblem({ words: refusal.top });
+      }
+    }
+    setBusy(false);
   }
 
+  if (!ready) return null;
+  const answer = (field) => (event) => {
+    change({ [field]: event.target.value });
+    clear(field);
+  };
+  const signInInstead = (
+    <Button color="inherit" component={RouterLink} size="small" to={signInAs('teacher', search)}>
+      {JOIN.signInInstead}
+    </Button>
+  );
   return (
     <AuthFrame
-      title={join.organizationName ? JOIN.joinTitle(join.organizationName) : 'Create your account'}
+      title={join.organizationName ? JOIN.joinTitle(join.organizationName) : 'Create your school account'}
       description={
-        join.organizationName ? JOIN.createLead : voucherLead() || 'A clearer workspace for teaching and feedback.' // a voucher email's link (Phase 1.67)
+        join.organizationName ? JOIN.createLead : voucherLead() || 'For teachers and anyone who works in a school.'
       }
     >
-      {serverError && (
-        <Alert
-          action={
-            signInInstead ? (
-              <Button color="inherit" component={RouterLink} size="small" to={`/login?next=${JOIN_PATH}`}>
-                {JOIN.signInInstead}
-              </Button>
-            ) : undefined
-          }
-          severity="error"
-          sx={{ width: '100%', mb: 2 }}
-        >
-          {signInInstead ? JOIN.haveAccount : serverError}
+      {problem ? (
+        <Alert action={problem.signIn ? signInInstead : undefined} severity="error" sx={{ width: '100%', mb: 2 }}>
+          {problem.words}
         </Alert>
-      )}
-
-      <Box component="form" onSubmit={handleSubmit} noValidate sx={{ width: '100%' }}>
+      ) : null}
+      <Box component="form" onSubmit={submit} noValidate sx={{ width: '100%' }}>
         <Stack className="mst-auth-stack" spacing={2}>
-          {/* Account type: real radio buttons, drawn as one segmented control. */}
-          {join.active ? null : (
-            <fieldset className="mst-seg" data-value={accountType.value} disabled={isLoading}>
-              <legend className="mst-field-label">I am a</legend>
-              <div className="mst-seg-track">
-                <span aria-hidden="true" className="mst-seg-thumb" />
-                {ACCOUNT_TYPES.map((type) => (
-                  <label className="mst-seg-option" key={type.value}>
-                    <input
-                      aria-describedby="account-type-help"
-                      checked={formData.accountType === type.value}
-                      name="accountType"
-                      onChange={handleChange}
-                      type="radio"
-                      value={type.value}
-                    />
-                    <span>{type.label}</span>
-                  </label>
-                ))}
-              </div>
-              <p className="mst-seg-help" id="account-type-help">
-                {accountType.help}
-              </p>
-            </fieldset>
-          )}
           <LabeledField
             required
             id="fullName"
             label="Full name"
             name="fullName"
             autoComplete="name"
-            autoFocus={!signupCode.backToEmail}
-            value={formData.fullName}
-            onChange={handleChange}
-            disabled={isLoading}
-            error={!!errors.fullName}
-            helperText={errors.fullName}
-            inputRef={refs.fullName}
+            inputProps={{ maxLength: 120 }}
+            value={answers.name}
+            onChange={answer('name')}
+            disabled={busy}
+            error={Boolean(wrong.name)}
+            helperText={wrong.name}
+            inputRef={refs.name}
           />
-          <LabeledField
-            required
+          <EmailInput
             id="email"
-            label="Email address"
             name="email"
-            type="email"
             autoComplete="email"
-            autoFocus={signupCode.backToEmail}
-            value={formData.email}
-            onChange={handleChange}
-            disabled={isLoading}
-            error={!!errors.email}
-            helperText={errors.email}
+            value={answers.email}
+            onChange={answer('email')}
+            disabled={busy}
+            error={Boolean(wrong.email)}
+            helperText={wrong.email}
             inputRef={refs.email}
           />
-          <LabeledField
-            required
-            id="password"
-            label="Password"
-            name="password"
-            type={showPassword ? 'text' : 'password'}
-            autoComplete="new-password"
-            value={formData.password}
-            onChange={handleChange}
-            disabled={isLoading}
-            error={!!errors.password}
-            helperText={errors.password || 'Use at least 8 characters.'}
-            inputRef={refs.password}
-            endAdornment={
-              <InputAdornment position="end">
-                <IconButton
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  aria-pressed={showPassword}
-                  onClick={() => setShowPassword((show) => !show)}
-                  onMouseDown={(event) => event.preventDefault()}
-                  edge="end"
-                >
-                  {showPassword ? <VisibilityOff /> : <Visibility />}
-                </IconButton>
-              </InputAdornment>
-            }
-          />
-
-          <div className="mst-field">
-            <FormControlLabel
-              className="mst-auth-terms"
-              control={
-                <Checkbox
-                  checked={agreedToTerms}
-                  onChange={(e) => {
-                    setAgreedToTerms(e.target.checked);
-                    if (e.target.checked) setErrors((prev) => ({ ...prev, terms: '' }));
-                  }}
-                  name="terms"
-                  color="primary"
-                  disabled={isLoading}
-                  inputProps={{ 'aria-describedby': errors.terms ? 'terms-help' : undefined }}
-                  inputRef={refs.terms}
-                />
-              }
-              label={
-                <Typography variant="body2">
-                  I accept the{' '}
-                  <Link href="https://www.mysmartteach.com/terms" target="_blank" rel="noopener noreferrer">
-                    Terms of{'\u00a0'}service
-                  </Link>{' '}
-                  and{' '}
-                  <Link href="https://www.mysmartteach.com/privacy" target="_blank" rel="noopener noreferrer">
-                    Privacy{'\u00a0'}notice
-                  </Link>
-                  .
-                </Typography>
-              }
+          {invite.skips ? (
+            <PasswordInput
+              id="password"
+              label="Password"
+              name="password"
+              autoComplete="new-password"
+              value={password}
+              onChange={(event) => {
+                setPassword(event.target.value);
+                clear('password');
+              }}
+              disabled={busy}
+              error={Boolean(wrong.password)}
+              helperText={wrong.password || 'Use at least 8 characters.'}
+              inputRef={refs.password}
             />
-            {errors.terms ? (
-              <FormHelperText className="mst-field-help" error id="terms-help">
-                {errors.terms}
-              </FormHelperText>
-            ) : null}
-          </div>
-
-          <Button type="submit" fullWidth variant="contained" disabled={isLoading} sx={{ py: 1.5 }}>
-            {isLoading ? <CircularProgress size={24} color="inherit" /> : buttonWords}
+          ) : null}
+          {next === JOIN_PATH ? null : (
+            <LabeledField
+              id="className"
+              label="Your first class, like 7B Maths"
+              name="className"
+              autoComplete="off"
+              inputProps={{ maxLength: 100 }}
+              value={answers.className}
+              onChange={answer('className')}
+              disabled={busy}
+              helperText="You can leave this empty."
+            />
+          )}
+          <TermsTick
+            checked={answers.terms}
+            wrong={wrong.terms}
+            inputRef={refs.terms}
+            disabled={busy}
+            onChange={(terms) => {
+              change({ terms });
+              clear('terms');
+            }}
+          />
+          <Button type="submit" fullWidth variant="contained" disabled={busy} sx={{ py: 1.5 }} data-mst="sign-up-next">
+            {busy ? <CircularProgress size={24} color="inherit" /> : invite.skips ? JOIN.createAndJoin : FORM.continue}
           </Button>
         </Stack>
       </Box>
-
-      {signInLine}
+      <OtherWays invited={next === JOIN_PATH} search={search} />
     </AuthFrame>
   );
-};
-
-export default Register;
+}

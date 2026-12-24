@@ -62,7 +62,7 @@ export default function ResetPasswordPage() {
 
   if (state === 'done') {
     return (
-      <AuthFrame description={RESET.doneDescription} title={RESET.doneTitle}>
+      <AuthFrame shared description={RESET.doneDescription} title={RESET.doneTitle}>
         {SIGN_IN}
       </AuthFrame>
     );
@@ -70,13 +70,13 @@ export default function ResetPasswordPage() {
   if (state === 'invalid') {
     const [bad, noLink] = emails.on ? [RESET.badEmailed, RESET.noLinkEmailed] : [RESET.badDescription, RESET.noLink];
     return (
-      <AuthFrame description={token ? bad : noLink} title={RESET.badTitle}>
+      <AuthFrame shared description={token ? bad : noLink} title={RESET.badTitle}>
         {emails.on ? NEW_LINK : SIGN_IN}
       </AuthFrame>
     );
   }
   return (
-    <AuthFrame description={RESET.description} title={RESET.title}>
+    <AuthFrame shared description={RESET.description} title={RESET.title}>
       <form noValidate onSubmit={submit}>
         <Stack spacing={2}>
           {error ? <Alert severity="error">{error}</Alert> : null}

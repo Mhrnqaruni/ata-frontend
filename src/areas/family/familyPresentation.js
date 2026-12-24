@@ -7,7 +7,10 @@ export const activityBasis = (selectedIds, hasConversation) =>
 const clean = (value) => String(value || '').replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g, '');
 export const materialName = (material) =>
   clean(material.files?.length === 1 ? material.files[0].name : material.title) || 'Materials';
+// The only numbers an answer may ring: those of parent_words.py's HELP_NOW, for somebody in danger.
+const HELP_NUMBERS = ['999', '111', '101', '08001111', '08088005000', '08082000247', '116123'];
 export function safeMarkdownUrl(value) {
+  if (/^tel:/i.test(value || '')) return HELP_NUMBERS.includes(value.slice(4)) ? `tel:${value.slice(4)}` : '';
   if (!/^https?:\/\//i.test(value || '')) return '';
   try {
     const url = new URL(value);

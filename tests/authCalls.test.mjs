@@ -60,16 +60,18 @@ mock.method(console, 'error', () => {});
 
 test('options: true only for {"account_emails": true}', async () => {
   const calls = answer({ account_emails: true });
-  assert.deepEqual(await authService.options(), { accountEmails: true });
+  assert.deepEqual(await authService.options(), { accountEmails: true, supportContact: '' });
   assert.deepEqual(calls, [['get', '/api/auth/options', undefined]]);
-  answer({ account_emails: false });
-  assert.deepEqual(await authService.options(), { accountEmails: false });
+  answer({ account_emails: false, support_contact: 'help@example.com' });
+  assert.deepEqual(await authService.options(), { accountEmails: false, supportContact: 'help@example.com' });
 });
+
+const NO_EMAILS = { accountEmails: false, supportContact: '' };
 
 test('options: any other answer or any failure is false, a 404 from an older server included', async () => {
   for (const body of [{}, null, '<html>', { accountEmails: true }, { account_emails: 'true' }, { account_emails: 1 }]) {
     answer(body);
-    assert.deepEqual(await authService.options(), { accountEmails: false }, JSON.stringify(body));
+    assert.deepEqual(await authService.options(), NO_EMAILS, JSON.stringify(body));
   }
   for (const failure of [
     refused(404, { detail: 'Not Found' }),
@@ -78,7 +80,7 @@ test('options: any other answer or any failure is false, a 404 from an older ser
     networkDown(),
   ]) {
     answer(failure);
-    assert.deepEqual(await authService.options(), { accountEmails: false }, failure.message);
+    assert.deepEqual(await authService.options(), NO_EMAILS, failure.message);
   }
 });
 
@@ -168,10 +170,14 @@ test('a cancelled register is thrown as it is, as before', async () => {
   await assert.rejects(authService.register({}), (error) => error === cancelled);
 });
 
-test('forgotPassword sends the address; a refusal keeps its status for the dialog', async () => {
+test('forgotPassword sends the address and the side; a refusal keeps its status for the dialog', async () => {
   const calls = answer('');
   assert.equal(await authService.forgotPassword('jo@example.org'), undefined);
-  assert.deepEqual(calls, [['post', '/api/auth/forgot-password', { email: 'jo@example.org' }]]);
+  await authService.forgotPassword('jo@example.org', 'parent');
+  assert.deepEqual(calls, [
+    ['post', '/api/auth/forgot-password', { email: 'jo@example.org' }],
+    ['post', '/api/auth/forgot-password', { email: 'jo@example.org', side: 'parent' }],
+  ]);
   answer(refused(429, { error: 'Rate limit exceeded' }));
   await assert.rejects(authService.forgotPassword('jo@example.org'), { status: 429, code: '' });
   answer(refused(404, { detail: 'Not Found' }));

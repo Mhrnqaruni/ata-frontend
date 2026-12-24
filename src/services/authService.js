@@ -69,11 +69,12 @@ const authService = {
 
   /**
    * Asks for a sign-up code for `email` (Phase 1.65, SOT-4.2): { expiresInMinutes, resendAfterSeconds }, the same answer
-   * for every address. A refusal carries its status, code and retryAfterSeconds (TOO_MANY_CODES).
+   * for every address. A refusal carries its status, code and retryAfterSeconds (TOO_MANY_CODES). `side` is only for the
+   * email to an address that has an account already: its button leads to that side's sign-in (Phase 1.71).
    */
-  sendSignupCode: async (email) => {
+  sendSignupCode: async (email, side) => {
     try {
-      const response = await apiClient.post('/api/auth/signup-code', { email });
+      const response = await apiClient.post('/api/auth/signup-code', { email, ...(side ? { side } : {}) });
       return readCodeSent(response.data);
     } catch (error) {
       if (error.code === 'ERR_CANCELED') throw error;
@@ -81,10 +82,13 @@ const authService = {
     }
   },
 
-  /** Asks for a reset link for `email` (Phase 1.65, SOT-5.2): the same 202 for every address. A refusal keeps its status. */
-  forgotPassword: async (email) => {
+  /**
+   * Asks for a reset link for `email` (Phase 1.65, SOT-5.2): the same 202 for every address. A refusal keeps its status.
+   * `side`, 'parent' or 'teacher', says whose page the link opens (Phase 1.71).
+   */
+  forgotPassword: async (email, side) => {
     try {
-      await apiClient.post('/api/auth/forgot-password', { email });
+      await apiClient.post('/api/auth/forgot-password', { email, ...(side ? { side } : {}) });
     } catch (error) {
       if (error.code === 'ERR_CANCELED') throw error;
       throw authError(error, "Couldn't send the link. Try again.");
@@ -120,8 +124,7 @@ const authService = {
     } catch (error) {
       if (error.code === 'ERR_CANCELED') throw error;
       console.error('Error during login:', error);
-      const errorMessage = error.response?.data?.detail || 'Login failed. Please check your credentials.';
-      throw new Error(errorMessage);
+      throw authError(error, 'Login failed. Please check your credentials.');
     }
   },
 

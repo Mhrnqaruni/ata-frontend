@@ -1,0 +1,161 @@
+/* The parts of a child's work that the shared styles lack: the card's two halves and the small photos. */
+/* Area: family */
+
+.pa .pa-can p {
+  margin: 2px 0 0;
+}
+
+.pa .pa-can > div + div {
+  padding-top: 12px;
+  border-top: 1px solid var(--pa-line);
+}
+
+.pa .pa-day {
+  display: grid;
+  gap: 10px;
+}
+
+/* The search field: "Clear" stands at its end as a word, not as a cross. */
+.pa-search {
+  display: flex;
+  align-items: center;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 14px;
+  background: var(--pa-card);
+}
+.pa-search:focus-within {
+  outline: 3px solid var(--pa-blue-ink);
+  border-color: transparent;
+}
+.pa-search label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-left: 14px;
+}
+.pa-search svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: var(--pa-ink-2);
+}
+.pa .pa-search input {
+  flex: 1;
+  min-width: 0;
+  min-height: 53px;
+  padding: 0 8px 0 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.pa .pa-search input::placeholder {
+  color: var(--pa-ink-2);
+  opacity: 1;
+}
+.pa .pa-search input::-webkit-search-cancel-button {
+  display: none;
+}
+.pa .pa-search button,
+.pa-search > span {
+  flex: none;
+  margin-right: 5px;
+  padding: 0 10px;
+}
+.pa .pa-search button {
+  min-height: 44px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  color: var(--pa-blue-ink);
+  font-weight: 600;
+  cursor: pointer;
+}
+.pa-search > span {
+  color: var(--pa-ink-2);
+}
+
+/* Under it the six kinds, together as wide as the field: three in a row, and bigger letters take more rows. From 600 px
+   on they all stand in one. */
+.pa .pa-search ~ .pa-pick {
+  gap: 6px;
+  margin: -4px 0 0;
+}
+.pa .pa-search ~ .pa-pick button {
+  flex: 1 1 30%;
+  padding: 0 6px;
+  white-space: nowrap;
+}
+@media (min-width: 600px) {
+  .pa .pa-search ~ .pa-pick button {
+    flex-basis: auto;
+  }
+}
+@media (max-width: 380px) {
+  .pa .pa-search ~ .pa-pick button {
+    font-size: 15px;
+  }
+}
+
+.pa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pa-list[data-old] {
+  opacity: 0.5; /* the next list is on its way */
+}
+.pa-nothing {
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+
+.pa .pa-shots {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(98px, 1fr)); /* as wide as "24 September" */
+  gap: 16px 12px;
+  margin: 16px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pa .pa-shot {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: var(--pa-ink);
+  text-align: center;
+  text-decoration: none;
+}
+
+.pa .pa-shot > span:first-child {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 1px solid var(--pa-line);
+  border-radius: 12px;
+  background: var(--pa-card);
+}
+
+.pa .pa-shot img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.pa .pa-shot svg {
+  width: 40px;
+  height: 40px;
+  fill: var(--pa-blue-ink);
+}
+
+.pa .pa-shot-file {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  font-weight: 600;
+}

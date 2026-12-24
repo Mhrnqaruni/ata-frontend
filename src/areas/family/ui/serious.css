@@ -1,0 +1,12 @@
+/* The server's words on the page for a child's cry for help, spaced as Ask spaces them (parent.css draws the cards). */
+/* Area: family */
+
+.pa-answer[data-serious] .fam-markdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  line-height: inherit;
+}
+.pa-answer[data-serious] .fam-markdown p {
+  margin: 0;
+}

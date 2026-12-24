@@ -4,6 +4,7 @@
 
 import { createElement, lazy, useLayoutEffect, useMemo, useRef } from 'react';
 import { useLocation, useNavigationType } from 'react-router-dom';
+import PageMissing, { forgetReload } from '../components/common/pageMissing.js';
 import { pageFor } from './pages.js';
 
 const QUIET_MS = 500; // D-5: this long with nothing loading means the page has settled
@@ -63,20 +64,37 @@ export function startActivity(prefetchFor) {
 
 // React's lazy() for a page: its chunk's download counts as page activity. preload() loads it without counting
 // (Phase 1.60), and a page loaded before it mounts renders at once (React 18's lazy() would flash the fallback).
+// A chunk that fails to load never reaches the error page: PageMissing stands in the page's place and tries again
+// (Phase 1.71), as React's lazy() would keep the failure for ever.
 export function lazyPage(load) {
-  let loaded = null; // the page's component, once preload() has loaded it
+  let loaded = null; // the page's component, once its code has come
+  let stylesLost = false; // once its styles fail, Vite never asks for them again: only a reload brings them
+  const part = String(load); // names the chunk, and so the build's, as the file names carry a hash
+  const fetchPage = () =>
+    load().then(
+      (module) => {
+        loaded = module.default;
+        forgetReload(part);
+        return module;
+      },
+      (error) => {
+        stylesLost ||= String(error?.message).startsWith('Unable to preload CSS');
+        throw error;
+      }
+    );
+  const again = () => (stylesLost ? Promise.reject(new Error('Unable to preload CSS')) : fetchPage());
+  const Missing = (pageProps) => createElement(PageMissing, { part, again, pageProps });
   const Lazy = lazy(() => {
     const end = startActivity();
-    return load().finally(end);
+    return fetchPage()
+      .catch(() => ({ default: Missing }))
+      .finally(end);
   });
   function Page(props) {
     const Shown = useRef(loaded ?? Lazy).current; // chosen once, at mount: a page never changes type while shown
     return createElement(Shown, props);
   }
-  Page.preload = () =>
-    load().then((module) => {
-      loaded = module.default;
-    });
+  Page.preload = fetchPage;
   return Page;
 }
 

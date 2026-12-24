@@ -1,0 +1,26 @@
+/* "Question 1 of 5" with "Listen" at its right end; what's being read out has the blue ring (design B7). */
+/* Area: family */
+/* The button takes no height of its own, so nothing moves when the phone has found its voices. */
+.quiz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quiz-top .pa-listen {
+  position: static;
+  margin: -10px -10px -10px 0;
+}
+/* for every child: an answer's word as long as the button goes on in the next line, not over its edge */
+.pa .pa-option > [dir] {
+  overflow-wrap: anywhere;
+}
+/* with the phone's biggest letters "Right answer" stands under the answer, not in the button's foot, where it would
+   lie on it */
+:root[data-letters='big'] .pa .pa-options[data-one] .pa-option > .pa-small {
+  position: static;
+}
+.pa .pa-option[data-saying] {
+  outline: 3px solid var(--pa-blue-ink);
+  outline-offset: 2px;
+}
