@@ -1,75 +1,48 @@
-// Holds the light or dark mode (dark by default, remembered in localStorage) and gives components a toggle.
-// It also sets data-theme-mode on the page root, which the app stylesheet keys its colours off.
+// Light or dark for the app's two looks (services/look.js), the school side's and the parent side's (Phase 1.71): the
+// address says which one is worn, each remembers its own choice, and the page root's attributes tell the stylesheets.
 // Area: platform
 
-// --- Core React Imports ---
-import React, { createContext, useContext, useState, useMemo, useEffect } from 'react';
+import React, { createContext, useContext, useState, useMemo, useLayoutEffect, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
+import { LOOKS, keepMode, keptMode, lookOf, memoryOf } from '../services/look';
 
-// --- Create the Context ---
-// This context object will hold the current theme mode and the toggle function.
 const ThemeModeContext = createContext(null);
 
-/**
- * The Provider component that makes the theme mode and toggle function
- * available to the entire application tree.
- */
+/** Puts a look on the page root, so the stylesheets follow. */
+function wear(look, mode) {
+  const root = document.documentElement;
+  root.setAttribute('data-theme-mode', mode);
+  root.style.colorScheme = mode;
+  root.style.background = LOOKS[look].ground[mode];
+  if (look === 'parent') root.setAttribute('data-space', 'family');
+  // only its own value: the teacher shell sets "org" for an organisation's pages (Phase 1.61)
+  else if (root.getAttribute('data-space') === 'family') root.removeAttribute('data-space');
+}
+
+/** Inside the router, whose address says which look is worn. */
 export const ThemeModeProvider = ({ children }) => {
-  // --- State Management ---
-  // Initialize the state by trying to read the value from localStorage.
-  // Default to dark while preserving an explicit saved choice.
-  const [mode, setMode] = useState(() => {
-    try {
-      return localStorage.getItem('themeMode') === 'light' ? 'light' : 'dark';
-    } catch {
-      return 'dark';
-    }
-  });
+  const { pathname } = useLocation();
+  const [modes, setModes] = useState(() => ({ school: keptMode('school'), parent: keptMode('parent') }));
+  const look = lookOf(pathname);
+  const memory = memoryOf(pathname); // the pages that both sides share follow the side used last here
+  const mode = modes[memory];
 
-  // --- Side Effect for Persistence ---
-  // This useEffect hook runs every time the 'mode' state changes.
-  // It saves the new mode to localStorage, so the choice is remembered
-  // across browser refreshes and sessions.
-  useEffect(() => {
-    try {
-      localStorage.setItem('themeMode', mode);
-    } catch {
-      /* Keep the theme usable without storage. */
-    }
-    // Keep the root in step with the choice (index.html sets it once before React loads): the app's
-    // stylesheet keys its ground and glass tokens off this attribute.
-    const root = document.documentElement;
-    root.setAttribute('data-theme-mode', mode);
-    root.style.colorScheme = mode;
-    root.style.background = mode === 'dark' ? '#060a1a' : '#f4f6fc';
-  }, [mode]);
+  useLayoutEffect(() => wear(look, mode), [look, mode]);
 
-  // --- The Toggle Function ---
-  // This is the function that other components will call to switch themes.
-  const toggleThemeMode = () => {
-    setMode((prevMode) => (prevMode === 'light' ? 'dark' : 'light'));
-  };
+  // The switch changes what the page follows, and only that memory.
+  const toggleThemeMode = useCallback(() => {
+    const next = mode === 'light' ? 'dark' : 'light';
+    keepMode(memory, next);
+    setModes((now) => ({ ...now, [memory]: next }));
+  }, [memory, mode]);
 
-  // --- Memoize the Context Value ---
-  // The 'useMemo' hook ensures that the 'value' object is only recreated
-  // when the 'mode' state changes. This is a performance optimization that
-  // prevents unnecessary re-renders of components that consume this context.
-  const value = useMemo(() => ({ mode, toggleThemeMode }), [mode]);
-
-  // Provide the memoized value to all children of this component.
+  const value = useMemo(() => ({ mode, look, toggleThemeMode }), [mode, look, toggleThemeMode]);
   return <ThemeModeContext.Provider value={value}>{children}</ThemeModeContext.Provider>;
 };
 
-/**
- * The custom hook that components will use to easily access the theme context.
- * This is a best practice that simplifies consumption and adds a check
- * to ensure the context is used within its provider.
- */
+/** { mode, look, toggleThemeMode } of the look that's worn; `look` is 'parent' or 'school'. */
 export const useThemeMode = () => {
   const context = useContext(ThemeModeContext);
-  if (context === undefined) {
-    // This error will be thrown if a component tries to use this hook
-    // outside of the ThemeModeProvider, which helps catch bugs early.
-    throw new Error('useThemeMode must be used within a ThemeModeProvider');
-  }
+  if (!context) throw new Error('useThemeMode must be used within a ThemeModeProvider');
   return context;
 };

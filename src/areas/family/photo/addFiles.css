@@ -1,0 +1,188 @@
+/* "Add photos or files" and the files' rows, in the same card as the words (follow-up, design C8) */
+/* Area: family */
+
+.pa-adds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pa .pa-adds :is(button, a) {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 14px 0 12px;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 12px;
+  background: var(--pa-card);
+  color: var(--pa-blue-ink);
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  cursor: pointer;
+}
+/* "Photos or files" and "Books" in one row, also at 360 px (design C12) */
+.pa .pa-adds[data-two] > * {
+  flex: 1 1 auto;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 10px;
+}
+@media (max-width: 350px) {
+  .pa .pa-adds[data-two] svg {
+    display: none;
+  }
+}
+.pa .pa-adds svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+/* files are held over the page: the card says that they can be let go */
+.pa .pa-card:has(> .pa-adds[data-over]) {
+  outline: 3px dashed var(--pa-blue);
+  outline-offset: -3px;
+}
+
+.pa-ways {
+  display: grid;
+  margin: 0;
+  padding: 0 14px;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 14px;
+  list-style: none;
+}
+.pa-ways li + li {
+  border-top: 1px solid var(--pa-line);
+}
+.pa .pa-ways button {
+  display: grid;
+  grid-template-columns: 26px minmax(0, 1fr);
+  gap: 14px;
+  align-items: center;
+  width: 100%;
+  min-height: 64px;
+  padding: 6px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.pa-ways svg {
+  width: 26px;
+  height: 26px;
+  fill: var(--pa-blue-ink);
+}
+.pa .pa-ways :is(b, .pa-small) {
+  display: block;
+}
+.pa .pa-ways b {
+  font-weight: 600;
+}
+
+.pa-files {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pa-file {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 44px;
+  gap: 12px;
+  align-items: center;
+  min-height: 68px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--pa-line);
+}
+.pa-file-pic {
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: 10px;
+  background: var(--pa-blue-tint);
+  overflow: hidden;
+}
+.pa-file-pic svg {
+  width: 26px;
+  height: 26px;
+  fill: var(--pa-blue-ink);
+}
+.pa-file-pic img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.pa .pa-file :is(b, .pa-small) {
+  display: block;
+}
+.pa-file b {
+  text-align: left; /* beside its picture, also a name that's written from right to left */
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pa .pa-file[data-fault] .pa-small {
+  color: var(--pa-warn);
+  font-weight: 500;
+}
+.pa-file[data-fault] .pa-small svg {
+  width: 20px;
+  height: 20px;
+  margin: 0 6px -4px 0;
+  fill: currentColor;
+}
+/* "Which pages?" under a long file's row */
+.pa-files .pa-ask {
+  padding-bottom: 14px;
+}
+.pa .pa-files legend {
+  padding-top: 14px;
+}
+.pa-files li:not(:last-child) > .pa-ask {
+  border-bottom: 1px solid var(--pa-line);
+}
+.pa-from {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 20px;
+}
+.pa-from label {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+.pa .pa-from .pa-number {
+  width: 88px;
+}
+.pa .pa-file button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+.pa-file button svg {
+  width: 24px;
+  height: 24px;
+  fill: var(--pa-ink-2);
+}
+.pa-file-line {
+  display: block;
+  height: 4px;
+  margin-top: 6px;
+  border-radius: 2px;
+  background: var(--pa-ring-rest);
+  overflow: hidden;
+}
+.pa-file-line i {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--pa-blue);
+}

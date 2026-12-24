@@ -14,7 +14,7 @@ import { PICK } from '../../shared_library/importWords';
 import { LIBRARY } from '../../shared_library/words';
 import { needsRange, pagesParam, rangeState, startPage } from '../../shared_library/pageRules';
 import ImportFields from './ImportFields';
-import { asksForPages, importBody, importDefaults, importWords, typesOk } from './importChoice';
+import { askedFor, asksForPages, importBody, importDefaults, importWords, typesOk } from './importChoice';
 import { importedQuestion } from './questionModel';
 import { IMPORT } from './words';
 
@@ -42,7 +42,7 @@ export default function LibraryImportForm({ file, onBack, onBusy, onAdd }) {
     setError('');
     try {
       const data = await makeQuestions(file.id, importBody(choice, ranged ? pagesParam(pages) : null));
-      if (data?.questions?.length) onAdd(data.questions.map(importedQuestion));
+      if (data?.questions?.length) onAdd(data.questions.map(importedQuestion), askedFor(choice));
       else stop(IMPORT.none);
     } catch (failure) {
       if (asksForPages(failure)) setAsked(true);

@@ -1,12 +1,10 @@
-// The code step's rules (Phase 1.65, SOT-4.2, SOT-4.5; design.md §3.2, §4): the code field's cleaning, the Send again
-// countdown, what each refusal says and where, and the half-finished sign-up kept for the tab. Pure, so each is tested.
+// The code page's rules (Phase 1.65, SOT-4.2, SOT-4.5; design.md §3.2, §4): the code field's cleaning, the countdown's
+// words, and what each refusal says and where in the school's look. Pure, so each is tested.
 // Area: identity
 
 import { CODE } from './authWords.js';
 
 export const CODE_LENGTH = 6;
-const DRAFT_KEY = 'mst-signup-draft';
-const ACCOUNT_TYPES = ['teacher', 'parent'];
 // Refusals that need a new code: the field and Create account stay disabled until one is sent (design §4).
 const NEEDS_NEW_CODE = { CODE_LOCKED: CODE.locked, CODE_EXPIRED: CODE.expired, CODE_USED: CODE.used };
 
@@ -15,16 +13,6 @@ export const cleanCode = (value) =>
   String(value ?? '')
     .replace(/\D/g, '')
     .slice(0, CODE_LENGTH);
-
-/**
- * Create account pressed with fewer than 6 digits (trial finding 2): the field's own words, so the server isn't asked.
- * Null once the code is whole.
- */
-export const shortCode = (code) =>
-  cleanCode(code).length === CODE_LENGTH ? null : { place: 'field', words: CODE.short, lock: false, signIn: false };
-
-/** Whole seconds left until `deadline` (in ms), rounded up and never below 0. */
-export const secondsLeft = (deadline, now) => Math.max(0, Math.ceil((deadline - now) / 1000));
 
 /** The countdown as the bottom line shows it: "0:42" and "1:00", then "1:02:05" from an hour. */
 export function clockLabel(seconds) {
@@ -77,52 +65,11 @@ export function sendRefusal(error) {
     if (seconds <= 60) return { kind: 'countdown', seconds: Math.max(0, seconds) };
     return { kind: 'top', words: CODE.tooManyCodes(waitWords(seconds)), wait: seconds, off: false };
   }
-  if (notSupported(error)) return { kind: 'email', words: CODE.notSupported };
+  if (error?.code === 'EMAIL_NOT_SUPPORTED') return { kind: 'email', words: CODE.notSupported };
   if (error?.status === 422) return { kind: 'email', words: CODE.badAddress };
   if (error?.status === 429) return { kind: 'top', words: CODE.network, wait: 0, off: false };
   return { kind: 'top', words: CODE.sendFailed, wait: 0, off: error?.status === 404 };
 }
 
-/** The server is on, but the page asked without a code (SOT-4.5): send a code, then show the code step. */
-export const needsCode = (error) => error?.code === 'CODE_REQUIRED';
-
-/** An address with a character outside ASCII, which the server can't email (SOT-4.2): said under Email. */
-export const notSupported = (error) => error?.code === 'EMAIL_NOT_SUPPORTED';
-
 /** "Sign in instead" follows the server's ACCOUNT_EXISTS only, whatever the status (SOT-4.2). */
 export const isAccountExists = (error) => error?.code === 'ACCOUNT_EXISTS';
-
-// sessionStorage, read inside each function's `try`: some browsers refuse to give it at all.
-const storeOf = (storage) => storage ?? globalThis.sessionStorage;
-
-/** Keeps the half-finished sign-up for this tab (SOT-4.2): the name, email and account type, never the password. */
-export function keepSignupDraft({ fullName, email, accountType }, storage) {
-  try {
-    storeOf(storage).setItem(DRAFT_KEY, JSON.stringify({ fullName, email, accountType }));
-  } catch {
-    /* a reload then shows an empty form, as before */
-  }
-}
-
-/** The kept sign-up as form fields, so a reload fills the form in again ({} when there's none or it can't be read). */
-export function readSignupDraft(storage) {
-  try {
-    const kept = JSON.parse(storeOf(storage).getItem(DRAFT_KEY) || 'null');
-    const draft = {};
-    if (typeof kept?.fullName === 'string') draft.fullName = kept.fullName;
-    if (typeof kept?.email === 'string') draft.email = kept.email;
-    if (ACCOUNT_TYPES.includes(kept?.accountType)) draft.accountType = kept.accountType;
-    return draft;
-  } catch {
-    return {};
-  }
-}
-
-/** Forgets the kept sign-up, once the account is made. */
-export function clearSignupDraft(storage) {
-  try {
-    storeOf(storage).removeItem(DRAFT_KEY);
-  } catch {
-    /* storage is optional */
-  }
-}

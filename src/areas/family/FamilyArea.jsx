@@ -1,40 +1,26 @@
-// The frame of every parent-mode address (Phase 1.37, S2.3a): the calm parent space, "Start Parent mode" while that
-// mode is off, the per-tab memory of the current child and the last page, and the pages' loading screen.
+// The frame of every page of the parent side (Phase 1.37, S2.3a): it remembers the current child, the last page and, since
+// Phase 1.71, that this device and account were last on this side. It fetches the next pages' code, and has the terms dialog.
 // Area: family
 
-import { Suspense, useEffect } from 'react';
+import { useEffect } from 'react';
 import { Outlet, useLocation } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { hasMode } from '../../services/accountModes';
+import { preloadWhenIdle } from '../../services/preloadPages';
+import { rememberSide } from '../../services/sides';
 import TermsGate from '../settings/TermsGate';
-import FamilyLoading from './FamilyLoading';
-import StartParentMode from './StartParentMode';
 import { rememberPage } from './familyMemory';
 import './family.css';
 
-/** The parent space: its own calm, solid look (scoped by <html data-space="family">, so dialogs and menus follow). */
-function useFamilySpace() {
-  useEffect(() => {
-    const root = document.documentElement;
-    root.setAttribute('data-space', 'family');
-    // only its own value: the teacher shell may have set "org" for the page the teacher is returning to (Phase 1.61)
-    return () => {
-      if (root.getAttribute('data-space') === 'family') root.removeAttribute('data-space');
-    };
-  }, []);
-}
-
-export default function FamilyArea() {
-  useFamilySpace();
+/** `ahead`: the pages a parent opens next (FamilyRoutes.jsx), fetched while this one is read. */
+export default function FamilyArea({ ahead }) {
   const { user } = useAuth();
   const { pathname, search } = useLocation();
   useEffect(() => rememberPage(user?.id, pathname, search), [user?.id, pathname, search]);
-  if (!hasMode(user, 'parent')) return <StartParentMode />;
+  useEffect(() => rememberSide('parent', user.id), [user.id]);
+  useEffect(() => preloadWhenIdle(ahead), [ahead]);
   return (
     <>
-      <Suspense fallback={<FamilyLoading />}>
-        <Outlet />
-      </Suspense>
+      <Outlet />
       {/* The terms dialog, the same words as for a teacher (Phase 1.53, design §0): it shows only after launch. */}
       <TermsGate />
     </>

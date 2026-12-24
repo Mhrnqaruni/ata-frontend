@@ -48,6 +48,17 @@ test('standard and legacy equations render without changing their meaning', () =
   }
 });
 
+test('a low letter or number stands low, and a dash stays a dash', () => {
+  const same = ['K_c', 'H_2O', 'x_1 + x_2', "f'(x) = 2x", 'T_{10}', 'a_nb_n']; // the last: two letters, each with an n
+  for (const formula of same) assert.equal(texOf(formula).replace('&#x27;', "'"), formula);
+  assert.equal(texOf('K_sp'), 'K_{sp}');
+  assert.equal(texOf('a_10 = 30'), 'a_{10} = 30');
+  for (const formula of [...same, 'K_sp', 'a_10', 'u_1^2 / 3']) {
+    const [drawn] = parseTextWithMath(`$${formula}$`)[0].content.split('<annotation');
+    assert.doesNotMatch(drawn, /_/, formula);
+  }
+});
+
 test('currency and ambiguous prose are not guessed as mathematical expressions', () => {
   for (const text of ['Price $5 and $10.', '1/2', 'Question one: x^2', String.raw`The answer is \frac{1}{2}`]) {
     assert.equal(normalizeMathText(text), text);
@@ -128,4 +139,11 @@ test('#209: over a seeded mix of formulas, no number is wrong or in the wrong pl
     if (actual !== expected) changed += 1;
   }
   assert(changed > 100, `only ${changed} formulas kept digits as written, so the mix proves little`);
+});
+
+test('a written dollar is a dollar, in words and inside of a formula', () => {
+  const words = (text) => parseTextWithMath(text).map(({ type, content }) => (type === 'text' ? content : type));
+  assert.deepEqual(words(String.raw`It costs \$11.30, or $5 and $6.`), ['It costs $11.30, or $5 and $6.']);
+  assert.deepEqual(words(String.raw`£$1 = \$1.30$, so $\$13$`), ['£', 'math', ', so ', 'math']);
+  assert.match(parseTextWithMath(String.raw`$1 = \$1.30$`)[0].content, /<mi mathvariant="normal">\$<\/mi>/);
 });

@@ -1,0 +1,152 @@
+/* The talk's own few rules (Phase 1.71, design B4); the look itself is parent.css's, and colours are its tokens. */
+/* Area: family */
+.pa-turn {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.pa-turn + .pa-turn {
+  margin-top: 8px;
+}
+.pa-reply {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+/* the header stays at the top, so a question or an answer that is scrolled to starts under it */
+.pa-turn,
+.pa-reply {
+  scroll-margin-top: 76px;
+}
+/* from 900 px on the header doesn't stay at the top */
+@media (min-width: 900px) {
+  .pa-turn,
+  .pa-reply {
+    scroll-margin-top: 16px;
+  }
+}
+.pa .pa-now {
+  margin-top: 8px;
+}
+.pa-talk-photo {
+  width: 220px;
+  max-width: 100%;
+  height: 160px;
+  border: 1px solid var(--pa-line);
+  border-radius: 12px;
+  background: var(--pa-card);
+}
+.pa-talk-photo + p {
+  margin-top: 8px;
+}
+.pa-mine p {
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+
+/* the AI's Markdown inside an answer */
+.pa-answer {
+  min-width: 0;
+}
+.pa-answer .fam-markdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  line-height: inherit;
+  overflow-wrap: anywhere;
+}
+.pa-answer .fam-markdown p {
+  margin: 0;
+}
+.pa-answer:not([data-serious]) .fam-markdown ul {
+  list-style: disc;
+  padding-left: 24px;
+}
+.pa-answer:not([data-serious]) .fam-markdown ol {
+  list-style: decimal;
+  padding-left: 26px;
+}
+.pa-answer:not([data-serious]) .fam-markdown li + li {
+  margin-top: 6px;
+}
+.pa-answer .pa-say p + p,
+.pa-answer blockquote p + p {
+  margin-top: 10px;
+}
+/* a long name in "Say to …:" goes onto a second line before it runs under "Listen" */
+.pa-answer .pa-say .pa-listen + p > .pa-say-name {
+  max-width: calc(100% - 96px);
+  overflow-wrap: anywhere;
+}
+.pa-answer blockquote {
+  margin: 0;
+  padding-left: 14px;
+  border-left: 4px solid var(--pa-line);
+}
+.pa-answer :is(pre, .katex-display, .fam-table-scroll) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.pa-answer :is(h1, h2, h3, h4) {
+  font-size: 19px;
+  line-height: 28px;
+}
+.pa-answer table {
+  border-collapse: collapse;
+}
+.pa-answer :is(th, td) {
+  padding: 8px 12px;
+  border: 1px solid var(--pa-line);
+  text-align: left;
+}
+.pa-show-answer > summary {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  cursor: pointer;
+}
+.pa-answer .pa-show-answer > p {
+  margin-top: 4px;
+}
+
+/* above the write field: what went wrong, and the photo that goes with the next question */
+.pa-write-note,
+.pa-write-photo {
+  grid-column: 1 / -1;
+}
+.pa-write-photo {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.pa-write-photo img {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  object-fit: cover;
+  object-position: top;
+  border: 1px solid var(--pa-line);
+  border-radius: 10px;
+}
+.pa-write-photo > span:first-of-type {
+  flex: 1;
+  min-width: 0;
+}
+.pa-write-photo .pa-link {
+  min-height: 44px;
+}
+/* "Send again" and "Remove": at the right end, one under the other where both don't fit */
+.pa-write-does {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 16px;
+  margin-inline-start: auto;
+  white-space: nowrap;
+}
+.pa-write-field:not([data-mic]) textarea {
+  padding-right: 14px;
+}
+.pa-write .pa-round[aria-disabled] {
+  opacity: 0.6;
+}

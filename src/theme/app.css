@@ -1167,7 +1167,7 @@ body { background: transparent; }
 .mst-notfound .mst-empty-title { font-family: var(--font-display); font-size: 30px; line-height: 36px; letter-spacing: -0.03em; }
 .mst-notfound-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .mst-grid-4 { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.mst-join-logo { display: block; height: 52px; width: auto; margin: 0 auto 20px; }
+.mst-join-logo { display: block; width: 83px; height: 40px; margin: 0 auto 20px; object-fit: contain; }
 @media (max-width: 599px) {
   .mst-chat-head { flex-wrap: wrap; padding: 10px 10px 10px 12px; }
   .mst-chat-head .mst-hint { display: none; }

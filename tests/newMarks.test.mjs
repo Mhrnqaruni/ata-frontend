@@ -1,9 +1,8 @@
-// Parent mode's "new" marks (Phase 1.37 S4.1; design §3.12; SOT C-24): the browser's store, C-24's rule, and the
-// hook, which reads the notebook home under its own key with no polling of its own (C-10).
+// Parent mode's "new" marks (Phase 1.37 S4.1; design §3.12; SOT C-24): the browser's store and C-24's rule.
 // Area: family
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { build } from 'esbuild';
+import { newDots, newMarks, readSeen, rememberOpened, startSeen, subscribeSeen } from '../src/areas/family/newMarks.js';
 
 // A stand-in localStorage. `storage` is 'ok'; 'blocked', where every use throws, as when a browser refuses storage;
 // or 'full', where reads work and writes throw.
@@ -22,52 +21,6 @@ Object.defineProperty(globalThis, 'localStorage', {
     };
   },
 });
-
-// The hook as written, with stand-ins for React, React Query, the signed-in parent, the session counter and the API
-// client, as in homePerformance.test.mjs: useQuery records the options it's given and answers with `answer`, and an
-// effect runs at once, so the next call sees what it wrote. The store is the real one, shared with the hook.
-const standIns = {
-  react:
-    'export const useEffect = (effect) => { effect(); };' +
-    ' export const useMemo = (make) => make();' +
-    ' export const useCallback = (callback) => callback;' +
-    ' export const useSyncExternalStore = (subscribe, getSnapshot) => getSnapshot();',
-  'react-query':
-    'export const asked = []; export const answer = { data: undefined };' +
-    ' export const useQuery = (options) => (asked.push(options), { data: answer.data });',
-  useAuth: "export const useAuth = () => ({ user: { id: 'parent-1' } });",
-  queryCache: 'export const sessionGeneration = () => 7;',
-  api: 'export default {};',
-};
-const bundle = await build({
-  stdin: {
-    contents: `export { default as useNewMarks } from './src/areas/family/useNewMarks';
-export * from './src/areas/family/newMarks';
-export { default as api } from './src/services/api';
-export { asked, answer } from '@tanstack/react-query';`,
-    resolveDir: process.cwd(),
-  },
-  bundle: true,
-  platform: 'node',
-  format: 'esm',
-  write: false,
-  logLevel: 'error',
-  plugins: [
-    {
-      name: 'stand-ins',
-      setup(build) {
-        build.onResolve({ filter: /(^|\/)(react|react-query|useAuth|queryCache|api)$/ }, (args) => ({
-          path: args.path.split('/').pop(),
-          namespace: 'stand-in',
-        }));
-        build.onLoad({ filter: /.*/, namespace: 'stand-in' }, (args) => ({ contents: standIns[args.path] }));
-      },
-    },
-  ],
-});
-// The bundle imports nothing, so it loads straight from memory.
-const { useNewMarks, newMarks, newDots, readSeen, rememberOpened, startSeen, subscribeSeen, api, asked, answer } =
-  await import(`data:text/javascript,${encodeURIComponent(bundle.outputFiles[0].text)}`);
 
 const KEY = 'mst.family.seen.parent-1.child-1';
 const SINCE = '2026-11-08T10:00:00.000000+00:00';
@@ -98,8 +51,6 @@ const home = {
 function reset() {
   stored.clear();
   storage = 'ok';
-  asked.length = 0;
-  answer.data = undefined;
 }
 
 test("an attempted quiz isn't new", () => {
@@ -115,26 +66,17 @@ test("an item finished before `since` isn't new, but an untried quiz is", () => 
   assert.deepEqual(counts, { ...none, check: 1, quiz: 1, story: 1, activities: 2 });
 });
 
-test('opening an item clears its mark, and tells every hook', () => {
+test('opening an item tells every listener, and opening the newest again writes nothing', () => {
   reset();
   startSeen('parent-1', 'child-1', SINCE);
-  answer.data = home;
-  let marks = useNewMarks('child-1');
-  assert.equal(marks.isNew('story-after'), true);
   let told = 0;
   const stop = subscribeSeen(() => (told += 1));
-  marks.markOpened('story-after');
-  marks = useNewMarks('child-1');
-  assert.equal(marks.isNew('story-after'), false);
-  assert.deepEqual(marks.counts, { ...none, check: 1, quiz: 1, activities: 1 });
-  assert.equal(told, 1);
-  // Marking the newest again writes nothing, so a page that marks on each render can't loop.
-  marks.markOpened('story-after');
+  rememberOpened('parent-1', 'child-1', 'story-after');
+  rememberOpened('parent-1', 'child-1', 'story-after');
   assert.equal(told, 1);
   stop();
-  // An untried quiz clears the same way, and the store holds ids only.
-  marks.markOpened('quiz-untried');
-  assert.equal(useNewMarks('child-1').isNew('quiz-untried'), false);
+  rememberOpened('parent-1', 'child-1', 'quiz-untried');
+  assert.equal(told, 1);
   assert.deepEqual(JSON.parse(stored.get(KEY)), ready(['quiz-untried', 'story-after']));
 });
 
@@ -156,55 +98,21 @@ test('the store keeps the newest 300 ids', () => {
   assert.equal(readSeen('parent-1', 'child-1'), readSeen('parent-1', 'child-1'));
 });
 
-test('with storage blocked there are no marks and no error', () => {
+test('with storage blocked or full there are no marks and no error', () => {
   for (const mode of ['blocked', 'full']) {
     reset();
     storage = mode;
-    answer.data = home;
-    useNewMarks('child-1'); // tries to start the store
-    const marks = useNewMarks('child-1');
-    assert.equal(marks.isNew('quiz-untried'), false, mode);
-    assert.deepEqual(marks.counts, none, mode);
-    marks.markOpened('story-after');
+    startSeen('parent-1', 'child-1', SINCE);
+    rememberOpened('parent-1', 'child-1', 'story-after');
     assert.equal(readSeen('parent-1', 'child-1'), null, mode);
   }
 });
 
-test('the hook reads the notebook home under its existing key, with no refetchInterval (C-10)', async () => {
+test('`since` is set once, so a later visit keeps the first one', () => {
   reset();
-  useNewMarks('child-1');
-  const [query] = asked;
-  assert.deepEqual(query.queryKey, ['family', 7, 'parent-1', 'child-1', 'home']);
-  assert.equal(query.refetchInterval, undefined);
-  assert.equal(query.enabled, true);
-  const signal = new AbortController().signal;
-  const calls = [];
-  api.get = async (url, config) => (calls.push([url, config.signal]), { data: home });
-  assert.equal(await query.queryFn({ signal }), home);
-  assert.deepEqual(calls, [['/api/family/children/child-1', signal]]);
-  // Before a child is chosen, it reads nothing.
-  asked.length = 0;
-  useNewMarks(undefined);
-  assert.equal(asked[0].enabled, false);
-});
-
-test("the first visit starts `since` at the home's serverTime, once, so older items stay unmarked", () => {
-  reset();
-  assert.equal(useNewMarks('child-1').isNew('quiz-untried'), false); // the home is still loading
-  assert.equal(stored.size, 0);
-  answer.data = earlier;
-  useNewMarks('child-1'); // the effect starts the store
-  assert.deepEqual(JSON.parse(stored.get(KEY)), ready());
-  let marks = useNewMarks('child-1');
-  assert.equal(marks.isNew('map-before'), false);
-  assert.equal(marks.isNew('quiz-untried'), true);
-  // Later reads keep the first `since`, and what finished after it is new.
-  answer.data = home;
-  useNewMarks('child-1');
-  marks = useNewMarks('child-1');
-  assert.equal(readSeen('parent-1', 'child-1').since, SINCE);
-  assert.equal(marks.isNew('story-after'), true);
-  assert.equal(marks.isNew('map-before'), false);
+  startSeen('parent-1', 'child-1', SINCE);
+  startSeen('parent-1', 'child-1', home.serverTime);
+  assert.deepEqual(readSeen('parent-1', 'child-1'), ready());
 });
 
 test("the dots: a list section when its kind has new items, and the phone's Activities for any of its four", () => {

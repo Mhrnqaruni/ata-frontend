@@ -1,0 +1,94 @@
+/* "Practise" (follow-up, design C6): its two halves at the top, and the line that opens the choices of a quiz. */
+/* Area: family */
+
+/* equally wide in one line; where the words get no room (320 px, big letters), one stands under the other */
+.pa-either {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 4px;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 18px;
+  background: var(--pa-card);
+}
+.pa .pa-either a {
+  flex: 1 1 0;
+  min-width: max-content;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  min-height: 56px;
+  padding: 4px 6px;
+  border-radius: 13px;
+  color: var(--pa-ink-2);
+  text-align: center;
+  text-decoration: none;
+}
+.pa-either b {
+  font-size: 18px;
+  line-height: 24px;
+  font-weight: 600;
+}
+.pa .pa-either a[aria-current] {
+  background: var(--pa-blue-tint);
+  color: var(--pa-blue-ink);
+  box-shadow: inset 0 0 0 1.5px var(--pa-blue-ink);
+}
+.pa .pa-either a[aria-current] .pa-small {
+  color: inherit;
+}
+
+/* one line is as high as every other field; TopicField.jsx lets it grow */
+.pa .pa-field .pa-with textarea {
+  display: block;
+  padding: 13.5px 16px;
+  resize: none;
+}
+.pa .pa-with:has(.pa-show) textarea {
+  padding-right: 56px;
+}
+.pa .pa-field[data-wrong] textarea {
+  border: 2px solid var(--pa-bad);
+}
+
+.pa-how {
+  margin: -4px 0;
+}
+.pa .pa-how > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 48px;
+  border-radius: 10px;
+  font-weight: 500;
+  list-style: none;
+  cursor: pointer;
+}
+.pa-how > summary::-webkit-details-marker {
+  display: none;
+}
+.pa .pa-how > summary svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: var(--pa-blue-ink);
+}
+.pa .pa-how[open] > summary svg {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pa .pa-how > summary svg {
+    transition: transform 0.15s;
+  }
+}
+.pa-how > div {
+  display: grid;
+  gap: 12px;
+  padding: 4px 0 12px;
+}
+
+/* the button keeps its height when something is typed and it becomes the blue one */
+.pa .pa-topic .pa-btn {
+  border: 1.5px solid var(--pa-blue);
+}

@@ -1,0 +1,160 @@
+/* The pages that parents and teachers share (design C1 of Phase 1.71's follow-up): the sign-in, the question after */
+/* "Sign up" and a new password. AuthFrame's `shared` gives .mst-auth data-for="all" there. It stands on auth.css. */
+/* Area: identity */
+
+/* ── the parents' parts (areas/family/ui) in the school's look ─────────────────────────────────────────────
+   Their own rules are in areas/family/parent.css. In the glass card, and in the window "Forgot your password?" over it,
+   the colours that they ask for by name are the school's, and so are the shapes of fields and buttons. */
+.mst-auth {
+  --pa-card: var(--field-fill);
+  --pa-line: var(--pill-edge);
+  --pa-edge: var(--field-edge);
+  --pa-ink: var(--ink);
+  --pa-ink-2: var(--ink-2);
+  --pa-blue: var(--accent-solid);
+  --pa-blue-deep: var(--accent-hover);
+  --pa-blue-ink: var(--accent-ink);
+  --pa-blue-tint: var(--accent-tint);
+  --pa-bad: var(--bad-ink);
+  --pa-bad-tint: var(--bad-tint);
+  --pa-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23fff' d='M9 16.17 5.53 12.7a.9959.9959 0 0 0-1.41 0c-.39.39-.39 1.02 0 1.41l4.18 4.18c.39.39 1.02.39 1.41 0L20.29 7.71c.39-.39.39-1.02 0-1.41a.9959.9959 0 0 0-1.41 0z'/%3E%3C/svg%3E");
+}
+:root:not([data-space="family"]) .pa-window {
+  --pa-card: var(--mst-well);
+  --pa-line: var(--mst-edge);
+  --pa-edge: var(--mst-edge-control);
+  --pa-ink: var(--mst-ink);
+  --pa-ink-2: var(--mst-ink-2);
+  --pa-blue: var(--mst-accent-solid);
+  --pa-blue-deep: var(--mst-accent-hover);
+  --pa-blue-ink: var(--mst-accent-ink);
+  --pa-blue-tint: var(--mst-accent-tint);
+  --pa-bad: var(--mst-bad-ink);
+  --pa-bad-tint: var(--mst-error-surface);
+}
+
+:root:not([data-space="family"]) .pa-h2 { font: 600 22px/1.3 var(--font-display); letter-spacing: -0.02em; }
+:root:not([data-space="family"]) .pa-field { gap: 8px; }
+:root:not([data-space="family"]) .pa-field > label { font: 500 16px/1.3 var(--font-ui); }
+:root:not([data-space="family"]) .pa-field input:not([type="checkbox"]) { height: var(--field-high, 50px); padding-left: 14px; border: 1px solid var(--pa-edge); border-radius: 12px; font-size: 17px; }
+:root:not([data-space="family"]) .pa-field input:not([type="checkbox"]):focus { outline: 2px solid transparent; border-color: var(--pa-blue-ink); box-shadow: 0 0 0 4px var(--pa-blue-tint); }
+:root:not([data-space="family"]) .pa-field[data-wrong] input:not([type="checkbox"]) { border-color: var(--pa-bad); }
+:root:not([data-space="family"]) .pa-field .pa-wrong { gap: 6px; font-weight: 500; font-size: 15px; line-height: 21px; }
+:root:not([data-space="family"]) .pa-field .pa-wrong svg { width: 20px; height: 20px; }
+:root:not([data-space="family"]) .pa-alert { border-radius: 12px; font-size: 16px; line-height: 23px; }
+:root:not([data-space="family"]) .pa-btn { min-height: 52px; border-radius: 999px; box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.22), 0 10px 24px -10px rgb(58 85 208 / 0.55); }
+:root:not([data-space="family"]) .pa-btn:hover { background: var(--pa-blue-deep); }
+:root:not([data-space="family"]) .pa-btn[data-second] { border-color: var(--pa-blue-ink); background: none; box-shadow: none; }
+:root:not([data-space="family"]) .pa-btn[data-second]:is(:hover, :active) { background: var(--pa-blue-tint); }
+:root:not([data-space="family"]) .pa-window p a { color: var(--pa-blue-ink); }
+/* what a browser filled in keeps the card's colours, not its own yellow or blue */
+:root:not([data-space="family"]) .mst-auth .pa-field input:-webkit-autofill { -webkit-text-fill-color: var(--ink); caret-color: var(--ink); box-shadow: 0 0 0 1000px var(--autofill) inset; }
+:root:not([data-space="family"]) .mst-auth .pa-field input:-webkit-autofill:focus { box-shadow: 0 0 0 1000px var(--autofill) inset, 0 0 0 4px var(--accent-tint); }
+/* the eye in the password's field */
+:root:not([data-space="family"]) .pa-show { inset: 0 3px 0 auto; margin-block: auto; color: var(--pa-ink-2); }
+:root:not([data-space="family"]) .pa-show:hover { color: var(--pa-ink); }
+:root:not([data-space="family"]) .pa-show svg { width: 22px; height: 22px; }
+/* "Remember my email", and under it "Forgot your password?": two quiet lines, a finger high each */
+.mst-auth-more { display: grid; justify-items: start; }
+:root:not([data-space="family"]) .pa-field > .pa-tick { grid-template-columns: 22px minmax(0, 1fr); gap: 10px; min-height: 44px; color: var(--pa-ink-2); }
+:root:not([data-space="family"]) .pa-tick input { width: 22px; height: 22px; border-radius: 6px; }
+:root:not([data-space="family"]) .pa-tick input:checked { background-size: 18px; }
+:root:not([data-space="family"]) .pa-link { font-weight: 500; font-size: 16px; text-align: left; text-decoration: none; }
+:root:not([data-space="family"]) .pa-link:hover { text-decoration: underline; }
+
+/* ── the shared pages: bigger to press and to read than the school's own ─────────────────────────────────── */
+.mst-auth-head h1:focus { outline: none; } /* the title takes the focus when the page opens, for screen readers */
+.mst-auth[data-for="all"] .mst-auth-head p { font-size: 17px; }
+.mst-auth[data-for="all"] .mst-glass .mst-field-label.MuiFormLabel-root { font-size: 16px; }
+.mst-auth[data-for="all"] .mst-glass .MuiOutlinedInput-root { min-height: 50px; }
+.mst-auth[data-for="all"] .mst-glass .MuiOutlinedInput-input { font-size: 17px; }
+.mst-auth[data-for="all"] .mst-glass .MuiButton-containedPrimary { min-height: 52px; font-size: 17px; }
+.mst-auth[data-for="all"] .mst-field-help.MuiFormHelperText-root { font-size: 15px; }
+.mst-auth[data-for="all"] .mst-auth-theme { height: 44px; min-width: 44px; justify-content: center; font-size: 15px; }
+
+/* "New here?" and the way to sign up: a real button, not a word in a line */
+.mst-auth-new { display: grid; gap: 10px; margin-top: 22px; padding-top: 20px; border-top: 1px solid var(--pill-edge); }
+.mst-auth-new p { margin: 0; text-align: center; font: 500 16px/1.4 var(--font-ui); color: var(--ink-2); }
+.mst-auth-second {
+  display: grid;
+  place-items: center;
+  min-height: 52px;
+  border: 1.5px solid var(--accent-ink);
+  border-radius: 999px;
+  color: var(--accent-ink);
+  font: 600 17px/1.2 var(--font-ui);
+  text-decoration: none;
+}
+.mst-auth-second:hover { background: var(--accent-tint); }
+.mst-auth-second:focus-visible, .mst-auth-pick:focus-visible, .mst-auth-quiet a:focus-visible { outline: 2px solid var(--accent-ink); outline-offset: 2px; }
+
+/* the question after "Sign up": two big answers, and a quiet line for whoever has an account */
+.mst-auth-picks { display: grid; gap: 12px; }
+.mst-auth-pick {
+  display: grid;
+  grid-template-columns: minmax(24px, 48px) minmax(auto, 1fr) 22px; /* with big letters the picture gives way, not the words */
+  overflow-wrap: break-word;
+  gap: 14px;
+  align-items: center;
+  min-height: 84px;
+  padding: 14px 14px 14px 16px;
+  border: 1.5px solid var(--field-edge);
+  border-radius: 18px;
+  background: var(--field-fill);
+  color: var(--ink);
+  text-decoration: none;
+}
+.mst-auth-pick:hover { border-color: var(--accent-ink); }
+.mst-auth-pick:active { background: var(--accent-tint); }
+.mst-auth-pick > span:first-child { display: grid; place-items: center; aspect-ratio: 1; border-radius: 14px; background: var(--accent-tint); }
+.mst-auth-pick svg { width: 26px; max-width: 80%; height: 26px; fill: var(--accent-ink); }
+.mst-auth-pick > svg { width: 22px; max-width: none; height: 22px; }
+.mst-auth-pick b { display: block; font: 600 19px/1.25 var(--font-ui); }
+.mst-auth-pick small { display: block; margin-top: 2px; font: 400 16px/1.35 var(--font-ui); color: var(--ink-2); text-wrap: balance; }
+/* the smallest phone with letters twice as big: the arrow goes, so that both pictures stay as big as they are */
+@media (max-width: 350px) {
+  .mst-auth-pick { grid-template-columns: minmax(24px, 48px) minmax(auto, 1fr); }
+  .mst-auth-pick > svg { display: none; }
+}
+.mst-auth-quiet { margin: 14px 0 -10px; text-align: center; font: 500 16px/1.4 var(--font-ui); color: var(--ink-2); }
+.mst-auth-quiet a { display: inline-block; padding: 11px 4px; color: var(--accent-ink); text-underline-offset: 3px; }
+
+/* The window itself scrolls when a card is too long for it. The half would scroll without a reason: the card's glow, which
+   goes down 240 px below it, counts as something to scroll to. */
+.mst-auth[data-for="all"] { height: auto; min-height: 100vh; min-height: 100dvh; overflow: visible; overflow-wrap: anywhere; } /* the last: with big letters an email address is wider than a phone */
+.mst-auth[data-for="all"] .mst-auth-story { position: sticky; top: 0; height: 100vh; height: 100dvh; }
+/* The logo and the card's upper edge keep their place from one page to the next, however long the card is. */
+.mst-auth[data-for="all"] .mst-auth-side { place-items: start center; overflow: hidden; padding-top: max(28px, calc(50vh - 370px)); padding-top: max(28px, calc(50dvh - 370px)); }
+/* Beside the card only on a computer; a phone and a tablet have the card alone. */
+@media (max-width: 1023px) {
+  .mst-auth[data-for="all"] .mst-auth-story { display: none; }
+  .mst-auth[data-for="all"] .mst-auth-side { min-height: 100vh; min-height: 100dvh; padding-top: 64px; }
+}
+/* On a phone the logo stands beside the light/dark switch, on every page with this frame, so that "Sign up" is on the first
+   screen: Safari shows about 664 px of an iPhone's 844. */
+@media (max-width: 600px) {
+  .mst-auth { --field-high: 48px; }
+  .mst-auth .mst-auth-side, .mst-auth[data-for="all"] .mst-auth-side { padding-top: 14px; }
+}
+/* a low laptop window: closer together, so that nothing has to be scrolled */
+@media (min-width: 1024px) and (max-height: 800px) {
+  .mst-auth[data-for="all"] .mst-auth-logo { height: 48px; margin-bottom: 14px; }
+  .mst-auth[data-for="all"] .mst-glass .MuiOutlinedInput-root { min-height: 46px; }
+  .mst-auth { --field-high: 46px; }
+}
+/* there and on a phone "New here?" stands beside "Sign up"; with big letters over it */
+@media (max-width: 600px), (min-width: 1024px) and (max-height: 800px) {
+  .mst-auth-new { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-top: 12px; padding-top: 12px; }
+  .mst-auth-second { flex: 1 1 9rem; min-height: 48px; }
+}
+/* a very low window (a small iPhone, an old laptop with its bookmarks): "Sign up" stays in sight without a scroll */
+@media (max-width: 600px) and (max-height: 620px), (min-width: 1024px) and (max-height: 630px) {
+  .mst-auth[data-for="all"] .mst-auth-both { display: none; }
+}
+@media (max-width: 600px) and (max-height: 620px) {
+  .mst-auth[data-for="all"] .mst-auth-side { padding-top: 8px; }
+  .mst-auth[data-for="all"] .mst-auth-logo { height: 40px; margin-bottom: 12px; }
+  .mst-auth[data-for="all"] .mst-auth-theme { top: 6px; }
+  .mst-auth[data-for="all"] .mst-auth-card { padding-block: 18px; }
+  .mst-auth[data-for="all"] .mst-auth-head { margin-bottom: 14px; }
+}

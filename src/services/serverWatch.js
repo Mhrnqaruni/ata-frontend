@@ -72,7 +72,7 @@ async function apiAnswers() {
 }
 
 // The app's own address is on Vercel, apart from the API's server: any reply from it means this device is online.
-async function appAnswers() {
+export async function appAnswers() {
   try {
     await timed(`${globalThis.location?.origin ?? ''}/`, { method: 'HEAD' });
     return true;

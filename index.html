@@ -4,28 +4,42 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 
-    <!-- === FONT LOADING START === -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link rel="icon" type="image/png" href="/icon.png" />
-    <!-- === FONT LOADING END === -->
-    
-    <!-- theme before the first paint: the sign-in page and every screen start in the chosen theme (no white flash) -->
+
+    <!-- theme before the first paint: every screen starts in its side's chosen theme (no flash of the other) -->
     <script>
       (function () {
-        var mode = "dark";
-        try { mode = localStorage.getItem("themeMode") === "light" ? "light" : "dark"; } catch (e) {}
+        // the parent side has a look of its own, light at the start (src/services/look.js: keep them alike)
+        var parent = /^\/(family|parents|register\/parent|switch\/parent|reset-password\/parent)(\/|$)/.test(location.pathname);
+        // the sign-in and the question after "Sign up" are for both sides: the school's glass, as light or dark as the side
+        // used last on this device
+        var shared = /^\/(login(\/|$)|register\/?$)/.test(location.pathname);
+        var likeParent = parent, kept;
+        try {
+          if (shared) likeParent = localStorage.getItem("mst.side") === "parent";
+          kept = localStorage.getItem(likeParent ? "mst.parent.look" : "themeMode");
+        } catch (e) {}
+        var mode = kept === "light" || kept === "dark" ? kept : likeParent ? "light" : "dark";
         var root = document.documentElement;
+        if (parent) root.setAttribute("data-space", "family");
+        if (shared) root.setAttribute("data-boot", ""); // the logo while the code comes, see below
         root.setAttribute("data-theme-mode", mode);
         root.style.colorScheme = mode;
-        root.style.background = mode === "dark" ? "#060a1a" : "#f4f6fc";
+        root.style.background = parent ? (mode === "dark" ? "#13201d" : "#f8faff") : (mode === "dark" ? "#060a1a" : "#f4f6fc");
       })();
     </script>
+    <!-- the parents and the way in show the logo while the app's code comes, not an empty page (Phase 1.71); App.jsx uses it, too.
+         The pages' own two pictures, so that nobody loads them twice. -->
+    <style>
+      .pa-boot { display: none; }
+      html:is([data-space="family"], [data-boot]) .pa-boot { position: fixed; inset: 0; display: block; background: url("/src/assets/mst_logo_dark_no_bg.png") center / 150px auto no-repeat; animation: pa-boot 0.2s 0.3s both; }
+      html:is([data-space="family"], [data-boot])[data-theme-mode="dark"] .pa-boot { background-image: url("/src/assets/mst_logo_no_bg.png"); }
+      @keyframes pa-boot { from { opacity: 0; } }
+    </style>
     <title>MST - My Smart Teach</title>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root"><div class="pa-boot" role="status" aria-label="MySmartTeach opens"></div></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
 </html>

@@ -4,10 +4,9 @@
 
 // --- Core React & Router Imports ---
 import React, { useEffect, useMemo, Suspense } from 'react';
-import { BrowserRouter as Router, Routes, Route, Outlet } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Outlet, useLocation } from 'react-router-dom';
 // Each page view reaches the UI log with its page name; lazyPage() is lazy() with the chunk's download timed.
 import { lazyPage, usePageViews } from './services/pageViews';
-import { preloadWhenIdle } from './services/preloadPages';
 
 // --- MUI & Theme Imports ---
 import { ThemeProvider } from '@mui/material/styles';
@@ -17,29 +16,34 @@ import { getTheme } from './theme/theme';
 // --- Context Provider Imports ---
 // These providers wrap the entire application to provide global state.
 import { ThemeModeProvider, useThemeMode } from './hooks/useThemeMode';
-import { AuthProvider } from './hooks/useAuth';
+import { AuthProvider, useAuth } from './hooks/useAuth';
 import { SnackbarProvider } from './hooks/useSnackbar';
 
 // --- [CRITICAL MODIFICATION 1/4: IMPORT NEW COMPONENTS] ---
 // Import the new pages and the route protection component.
-import Login from './pages/Login';
-import Register from './pages/Register';
 import ProtectedRoute from './components/common/ProtectedRoute';
+// Signing in and up, for parents and for schools, and the two short forms of the other side (Phase 1.71).
+import { entryRoutes } from './areas/identity/EntryRoutes';
+import { deviceSide } from './services/sides';
+import { hasMode } from './services/accountModes';
+import { preloadNext } from './services/preloadPages';
 
 // --- Component & Page Imports (Existing) ---
 import ErrorBoundary from './components/common/ErrorBoundary';
 import BackShortly from './components/common/BackShortly';
-import Layout from './components/common/Layout';
-import Home from './pages/Home';
-import NotFound from './pages/NotFound';
-import Classes from './pages/Classes';
-import Students from './pages/Students';
+// The school side's frame and the pages behind its menu come in files of their own (Phase 1.71), so a parent's or a pupil's
+// first page doesn't wait for them; SchoolFiles below asks for them early.
+const TeacherShell = lazyPage(() => import('./components/common/TeacherShell'));
+const Home = lazyPage(() => import('./pages/Home'));
+const NotFound = lazyPage(() => import('./pages/NotFound'));
+const Classes = lazyPage(() => import('./pages/Classes'));
+const Students = lazyPage(() => import('./pages/Students'));
 const ClassDetails = lazyPage(() => import('./pages/ClassDetails'));
-import AITools from './pages/AITools';
+const AITools = lazyPage(() => import('./pages/AITools'));
 const QuestionGenerator = lazyPage(() => import('./pages/tools/QuestionGenerator'));
 const SlideGenerator = lazyPage(() => import('./pages/tools/SlideGenerator'));
 const RubricGenerator = lazyPage(() => import('./pages/tools/RubricGenerator'));
-import Assessments from './pages/Assessments';
+const Assessments = lazyPage(() => import('./pages/Assessments'));
 const NewAssessmentV2 = lazyPage(() => import('./pages/assessments/NewAssessmentV2'));
 const QuickAssessment = lazyPage(() => import('./pages/assessments/QuickAssessment'));
 const AssessmentResultsPage = lazyPage(() => import('./pages/assessments/AssessmentResultsPage'));
@@ -75,18 +79,9 @@ const OwnerOverFairUse = lazyPage(() => import('./areas/owner/pages/OverFairUseP
 const OwnerBillingProblems = lazyPage(() => import('./areas/owner/pages/BillingProblemsPage'));
 const OwnerChanges = lazyPage(() => import('./areas/owner/pages/ChangesPage'));
 const FamilyArea = lazyPage(() => import('./areas/family/FamilyArea'));
-const FamilyStart = lazyPage(() => import('./areas/family/FamilyStart'));
-const FamilyShell = lazyPage(() => import('./areas/family/shell/FamilyShell'));
-const SectionListPage = lazyPage(() => import('./areas/family/lists/SectionListPage'));
-const ActivitiesPage = lazyPage(() => import('./areas/family/lists/ActivitiesPage'));
-const HomePage = lazyPage(() => import('./areas/family/child/HomePage'));
-const ProfilePage = lazyPage(() => import('./areas/family/child/ProfilePage'));
-const NotebookPage = lazyPage(() => import('./areas/family/notebook/NotebookPage'));
-const ResultPage = lazyPage(() => import('./areas/family/results/ResultPage'));
-import FamilyLoading from './areas/family/FamilyLoading';
-// The teacher shell's space (Phase 1.51): the provider holds it, and SpacePage mounts the page afresh on a switch.
-import OrgTheme from './areas/organizations/OrgTheme';
-import { SpacePage, SpaceProvider } from './areas/organizations/SpaceProvider';
+import { FAMILY_NEXT, FAMILY_START, familyRoutes } from './areas/family/FamilyRoutes';
+import './areas/family/parent.css'; // here, so the parents' own look is there before a page's code (Phase 1.71)
+import './areas/family/parentMore.css';
 const OrganizationPage = lazyPage(() => import('./areas/organizations/OrganizationPage'));
 // The shared library's files page (Phase 1.52): in an organisation only; in Personal its address goes to Home.
 const SharedLibraryPage = lazyPage(() => import('./areas/shared_library/SharedLibraryPage'));
@@ -96,9 +91,6 @@ const SettingsPage = lazyPage(() => import('./areas/settings/SettingsPage'));
 // The plans page (Phase 1.67): your plan, the three plans with no prices, and the voucher box.
 const PlansPage = lazyPage(() => import('./areas/settings/plans/PlansPage'));
 const ResetPasswordPage = lazyPage(() => import('./areas/settings/ResetPasswordPage'));
-// The limit dialog and the terms dialog (Phase 1.53): a plan refusal anywhere in the teacher's shell opens the first.
-import LimitDialogHost from './areas/settings/LimitDialogHost';
-import TermsGate from './areas/settings/TermsGate';
 // Every quiz address, the pupils' and the teacher's (Phase 1.46, SOT-16), in the quiz area's one route file.
 import {
   EditorPage as QuizEditor,
@@ -111,9 +103,21 @@ import {
   teacherQuizRoutes,
 } from './areas/quizzes/QuizRoutes';
 
-// Every lazy teacher page, whose code loads ahead while the browser is idle after the first page (#452, D7): the menu's
-// destinations first, then the product's own flow. Home, Classes, Students, Smart toolkit and Assessments come in the
-// first download, and OldResultsAddress only forwards old links.
+const SCHOOL_START = [TeacherShell, Home];
+
+// The pages behind the teacher's menu, which lay in the first file until Phase 1.71. The open one comes beside the frame,
+// the others once it stands (TeacherShell), so that a press opens them without waiting.
+const MENU_PAGES = {
+  '/': Home,
+  '/classes': Classes,
+  '/students': Students,
+  '/tools': AITools,
+  '/assessments': Assessments,
+};
+const MENU = Object.values(MENU_PAGES);
+
+// Every other teacher page, whose code loads ahead while the browser is idle after the first page (#452, D7): the menu's
+// destinations first, then the product's own flow. OldResultsAddress only forwards old links.
 const TEACHER_PAGES = [
   QuizLibrary,
   Chatbot,
@@ -137,39 +141,50 @@ const TEACHER_PAGES = [
   QuickAssessment,
 ];
 
-/**
- * A layout component that wraps all protected pages.
- * It includes the main Layout (Header, Sidebar) and an Outlet for the specific page content.
- */
-const AppLayout = () => {
-  // The teacher pages' code loads ahead while idle; the stop runs when the layout goes, at sign-out (#452).
-  useEffect(() => preloadWhenIdle(TEACHER_PAGES), []);
+const PARENT_START = [FamilyArea, ...FAMILY_START];
+
+// The first files of the side that's about to open come at once, while a kept sign-in is read: one after the other, each
+// would cost one more trip to the server. Only the frame and the open page: more files would hold them up on a slow line.
+function StartFiles() {
+  const { pathname } = useLocation();
+  const { user, isAuthLoading } = useAuth();
+  // The one sign-in names no side: there it's the one used last on this device. A new device loads nothing beside it.
+  const door =
+    pathname === '/login'
+      ? { teacher: 'school', parent: 'parent' }[deviceSide()]
+      : /^\/(?:register|switch)\/(school|parent)(?:\/|$)/.exec(pathname)?.[1];
+  // Somebody new isn't waited for: the sign-in needs none of these files.
+  const signedIn = Boolean(user) || (isAuthLoading && Boolean(localStorage.getItem('authToken')));
+  const teaches = !user || hasMode(user, 'teacher');
+  const parent = signedIn && (/^\/family(\/|$)/.test(pathname) || deviceSide() === 'parent' || !teaches);
+  const school = door === 'school' || (signedIn && !parent);
+  const open = school && signedIn ? MENU_PAGES[pathname] : undefined;
+  useEffect(() => {
+    const files = school && signedIn ? [TeacherShell, open] : parent ? PARENT_START : [];
+    for (const page of files) page?.preload().catch(() => {}); // a failed one says so where it's shown
+  }, [school, signedIn, open, parent]);
+  // Beside a sign-in only once it stands: on a phone's line it comes first.
+  useEffect(() => {
+    if (door && !signedIn) return preloadNext(door === 'school' ? SCHOOL_START : PARENT_START);
+  }, [door, signedIn]);
+  return null;
+}
+
+/** While a page's code comes: the logo on the parents' paper (index.html has its look), a line of words for the school. */
+function Opening() {
+  const { look } = useThemeMode();
+  if (look === 'parent') return <div className="pa-boot" role="status" aria-label="MySmartTeach opens" />;
   return (
-    <SpaceProvider>
-      <OrgTheme>
-        <Layout>
-          <Suspense
-            fallback={
-              <Box role="status" sx={{ py: 3 }}>
-                Loading page…
-              </Box>
-            }
-          >
-            <SpacePage>
-              <Outlet />
-            </SpacePage>
-          </Suspense>
-        </Layout>
-        <LimitDialogHost />
-        <TermsGate />
-      </OrgTheme>
-    </SpaceProvider>
+    <Box role="status" sx={{ p: 3 }}>
+      Loading page…
+    </Box>
   );
-};
+}
 
 // The teacher's sign-in state, for every page but the admin panel's (Phase 1.44, design §3.0).
 const TeacherSession = () => (
   <AuthProvider>
+    <StartFiles />
     <Outlet />
   </AuthProvider>
 );
@@ -192,13 +207,7 @@ const ThemedApp = () => {
       {/* "Back shortly" over any page while MySmartTeach can't be reached (Phase 1.69): the page stays underneath. */}
       <BackShortly />
       {/* The Routes component is where all URL-to-component mapping is defined. */}
-      <Suspense
-        fallback={
-          <Box role="status" sx={{ p: 3 }}>
-            Loading page…
-          </Box>
-        }
-      >
+      <Suspense fallback={<Opening />}>
         <Routes>
           {/* The admin panel (Phase 1.44): outside the teacher AuthProvider, so an owner page never sends a
             teacher's token, runs the teacher session check or counts that teacher as active (design §3.0). Each
@@ -237,8 +246,7 @@ const ThemedApp = () => {
           <Route element={<TeacherSession />}>
             {/* --- [CRITICAL MODIFICATION 2/4: DEFINE PUBLIC-ONLY ROUTES] --- */}
             {/* These routes are for unauthenticated users. */}
-            <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
+            {entryRoutes}
             {/* The one-time link that gets a teacher back in (Phase 1.53): signed out, the token in the fragment. */}
             <Route path="/reset-password" element={<ResetPasswordPage />} />
             {/* The invite page (Phase 1.51): signed in or not, and outside the teacher layout, so it opens before any sign-in. */}
@@ -251,63 +259,18 @@ const ThemedApp = () => {
             {/* The pupils' quiz pages, with no sign-in: /join, and the live and homework join pages. */}
             {pupilQuizRoutes}
 
-            {/* Parent mode (Phase 1.37): one pathless route holds the sign-in guard, the parent space, its loading
-            screen and "Start Parent mode". Each address inside is written out, because the page-name test reads
-            them; sections.js lists the sections for the navigation. */}
+            {/* The parent side: one pathless route holds the sign-in guard and its loading screen; the addresses are in
+            areas/family/FamilyRoutes.jsx. */}
             <Route
               element={
-                <ProtectedRoute>
-                  <Suspense fallback={<FamilyLoading />}>
-                    <FamilyArea />
+                <ProtectedRoute requiredRole="parent">
+                  <Suspense fallback={<Opening />}>
+                    <FamilyArea ahead={FAMILY_NEXT} />
                   </Suspense>
                 </ProtectedRoute>
               }
             >
-              <Route path="/family" element={<FamilyStart />} />
-              {/* No list page of children (C-1): this address opens what /family opens. */}
-              <Route path="/family/children" element={<FamilyStart />} />
-              {/* The shell's route: the side panel or phone bars, the switcher and the children's dialogs. */}
-              <Route element={<FamilyShell />}>
-                <Route path="/family/children/:child_id" element={<HomePage />} />
-                {/* The child's profile (Phase 1.38 design §3): the details, how the child is doing, and the chats. */}
-                <Route path="/family/children/:child_id/profile" element={<ProfilePage />} />
-                <Route path="/family/children/:child_id/notebook" element={<NotebookPage />} />
-                {/* Homework and the four Activities sections share one list page; the Activities page leads to them. */}
-                <Route path="/family/children/:child_id/homework" element={<SectionListPage section="homework" />} />
-                <Route path="/family/children/:child_id/activities" element={<ActivitiesPage />} />
-                <Route path="/family/children/:child_id/quizzes" element={<SectionListPage section="quizzes" />} />
-                <Route
-                  path="/family/children/:child_id/flashcards"
-                  element={<SectionListPage section="flashcards" />}
-                />
-                <Route path="/family/children/:child_id/mind-maps" element={<SectionListPage section="mind-maps" />} />
-                <Route path="/family/children/:child_id/stories" element={<SectionListPage section="stories" />} />
-                {/* Each result at its own address (C-2): one page for every kind, given its section's segment. */}
-                <Route
-                  path="/family/children/:child_id/quizzes/:activity_id"
-                  element={<ResultPage segment="quizzes" />}
-                />
-                <Route
-                  path="/family/children/:child_id/flashcards/:activity_id"
-                  element={<ResultPage segment="flashcards" />}
-                />
-                <Route
-                  path="/family/children/:child_id/mind-maps/:activity_id"
-                  element={<ResultPage segment="mind-maps" />}
-                />
-                <Route
-                  path="/family/children/:child_id/stories/:activity_id"
-                  element={<ResultPage segment="stories" />}
-                />
-                <Route
-                  path="/family/children/:child_id/homework/:activity_id"
-                  element={<ResultPage segment="homework" />}
-                />
-                <Route
-                  path="/family/children/:child_id/notebook/explanations/:activity_id"
-                  element={<ResultPage segment="notebook/explanations" />}
-                />
-              </Route>
+              {familyRoutes}
             </Route>
 
             {/* --- [CRITICAL MODIFICATION 4/4: DEFINE PROTECTED ROUTES] --- */}
@@ -318,7 +281,7 @@ const ThemedApp = () => {
             <Route
               element={
                 <ProtectedRoute requiredRole="teacher">
-                  <AppLayout />
+                  <TeacherShell menu={MENU} ahead={TEACHER_PAGES} />
                 </ProtectedRoute>
               }
             >

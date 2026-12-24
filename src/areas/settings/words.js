@@ -5,7 +5,6 @@
 export const SET = {
   title: 'Settings',
   menu: 'Settings',
-  parentMenu: 'Account settings', // the parent space keeps today's window
   navLabel: 'Settings sections', // the phone list's landmark
   sideLabel: 'Settings', // the sidebar's landmark: it differs from the phone list's, which can show beside the drawer
   backToApp: 'Back to app',
@@ -18,6 +17,7 @@ export const SET = {
     members: 'Members',
     organisation: 'Organisation',
     appearance: 'Appearance',
+    switch: 'Switch to parent',
   },
   loadFailed: 'settings',
 };
@@ -40,11 +40,6 @@ export const ACCOUNT = {
   password: 'Password',
   passwordDots: '••••••••',
   changePassword: 'Change password',
-  parentMode: 'Parent mode',
-  parentHint: 'Help your own child at home',
-  switchToParent: 'Switch to parent mode',
-  openParent: 'Open parent mode',
-  parentFailed: 'Could not switch. Please try again.',
   close: 'Close your account',
   closeWith: 'To close your account, ',
   closeEnd: '.',
@@ -52,6 +47,13 @@ export const ACCOUNT = {
   closeFallback: 'To close your account, email us. You will find our address at ',
   contactUs: 'contact us',
   site: 'www.mysmartteach.com',
+};
+
+// "Switch to parent" (Phase 1.71, design A10, D12): the section, and the one line on a school's Home without a class.
+export const SWITCH = {
+  text: "Help your own child at home. You use the same email and password. Your school can't see it.",
+  button: 'Switch to parent',
+  emptyHome: 'Here to help your own child?',
 };
 
 export const NAME = {

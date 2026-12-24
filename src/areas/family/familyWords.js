@@ -9,8 +9,15 @@ export const kindWords = {
   mindmap: { label: 'Mind map', making: 'Drawing the mind map', ready: 'Your mind map is ready' },
   story: { label: 'Story', making: 'Writing the story', ready: 'Your story is ready' },
 };
-// The school years a child can be in (C-22).
-export const YEARS = Array.from({ length: 13 }, (_, i) => `Year ${i + 1}`);
+// The school years a child can be in (C-22), with Reception since Phase 1.71.
+export const YEARS = ['Reception', ...Array.from({ length: 13 }, (_, i) => `Year ${i + 1}`)];
+/** "Year 4 (age 8 to 9)": people know ages, not years (Phase 1.71, design A5). Any other text stays as it is. */
+export function yearWithAge(year) {
+  const at = YEARS.indexOf(year);
+  return at < 0 ? year : `${year} (age ${at + 4} to ${at + 5})`;
+}
+/** "Kai’s": a child's name with its s. */
+export const theirs = (name) => `${name}’s`;
 export const levelWords = [
   ['Easy', 'Easy'],
   ['Standard', 'Medium'],

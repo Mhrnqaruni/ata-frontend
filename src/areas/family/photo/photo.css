@@ -1,0 +1,125 @@
+/* The photo pages' own small rules (Phase 1.71, design B3): the photo's place, its small pictures and the big view. */
+/* Area: family */
+
+/* the whole photo, at most 220 px high; the place is kept while it loads, so nothing jumps */
+.ph-one {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 220px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.ph-one > img {
+  max-width: 100%;
+  max-height: 220px;
+  border: 1px solid var(--pa-line);
+  border-radius: 12px;
+}
+.pa .ph-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+}
+.ph-small {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  width: 96px;
+  padding: 4px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  font-weight: 600;
+  font-size: 15px;
+  cursor: pointer;
+}
+.ph-small > img,
+.ph-small > .ph-doc,
+.ph-small > .ph-wait {
+  width: 88px;
+  height: 112px;
+  border: 1px solid var(--pa-line);
+  border-radius: 10px;
+  object-fit: cover;
+  object-position: top;
+}
+.ph-doc {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 8px;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  border-radius: 12px;
+  background: var(--pa-card);
+  font-size: 15px;
+  line-height: 20px;
+}
+.ph-one > .ph-doc {
+  width: 180px;
+  height: 220px;
+  border: 1px solid var(--pa-line);
+}
+/* a long name ends after a few lines, so that the sign above it stays whole */
+.ph-doc > span {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+.ph-small > .ph-doc > span {
+  -webkit-line-clamp: 2;
+}
+.ph-doc svg {
+  width: 40px;
+  height: 40px;
+  fill: var(--pa-blue-ink);
+}
+.ph-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 24px;
+}
+/* a choice's words that become "Sending your photo…" in the same space, so nothing moves under the finger */
+.ph-swap {
+  display: grid;
+}
+.ph-swap > * {
+  grid-area: 1 / 1;
+}
+.ph-swap[data-busy] > :first-child {
+  visibility: hidden;
+}
+.ph-swap .pa-choice-hint {
+  font-weight: 400;
+}
+.ph-full {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--pa-line);
+  border-radius: 12px;
+}
+.ph-pdf canvas {
+  border: 1px solid var(--pa-line);
+}
+.ph-pdf .react-pdf__Page + .react-pdf__Page {
+  margin-top: 12px;
+}
+.ph-big {
+  min-height: 100%;
+  background: var(--pa-ground);
+}
+/* what didn't work, and the button that helps */
+.ph-help {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}

@@ -13,23 +13,23 @@ export * from './src/areas/organizations/orgRedirect.js';`);
 const SCHOOL = 'Oak Primary School';
 const shape = (groups) => groups.map((group) => [group.label, group.ids]);
 
-test('Personal has one group, "Personal", with four rows after launch and two before', () => {
+test('Personal has one group, "Personal", with five rows after launch and three before', () => {
   assert.deepEqual(shape(r.settingsGroups({ launched: true, inOrganisation: false })), [
-    ['Personal', ['account', 'plan', 'usage', 'appearance']],
+    ['Personal', ['account', 'plan', 'usage', 'appearance', 'switch']],
   ]);
   assert.deepEqual(shape(r.settingsGroups({ launched: false, inOrganisation: false })), [
-    ['Personal', ['account', 'appearance']],
+    ['Personal', ['account', 'appearance', 'switch']],
   ]);
 });
 
 test('an organisation has "Your account" with no Plan and billing, then the school\'s group named by the school', () => {
   assert.deepEqual(shape(r.settingsGroups({ launched: true, inOrganisation: true, schoolName: SCHOOL })), [
-    ['Your account', ['account', 'usage', 'appearance']],
+    ['Your account', ['account', 'usage', 'appearance', 'switch']],
     [SCHOOL, ['organisation']],
   ]);
   // before launch there is no Usage either, and the school's group stays
   assert.deepEqual(shape(r.settingsGroups({ launched: false, inOrganisation: true, schoolName: SCHOOL })), [
-    ['Your account', ['account', 'appearance']],
+    ['Your account', ['account', 'appearance', 'switch']],
     [SCHOOL, ['organisation']],
   ]);
   for (const launched of [true, false]) {
@@ -161,7 +161,7 @@ test('Usage\'s line names the space once: "Personal" or the school', () => {
 test("Members is the school group's first row, for admins only", () => {
   const options = { launched: true, inOrganisation: true, schoolName: SCHOOL };
   assert.deepEqual(shape(r.settingsGroups({ ...options, admin: true })), [
-    ['Your account', ['account', 'usage', 'appearance']],
+    ['Your account', ['account', 'usage', 'appearance', 'switch']],
     [SCHOOL, ['members', 'organisation']],
   ]);
   assert.deepEqual(r.settingsGroups({ ...options, admin: false })[1].ids, ['organisation']);

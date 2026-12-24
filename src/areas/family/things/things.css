@@ -1,0 +1,173 @@
+/* The parents' cards, story, mind map and explanation pages (Phase 1.71, design B8). */
+/* Area: family */
+
+.pa .pa-flash {
+  min-height: 200px;
+  align-content: center;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+
+.pa .pa-flash-front {
+  font-size: 24px;
+  line-height: 34px;
+  font-weight: 600;
+}
+
+.pa .pa-flash-back {
+  display: grid;
+  gap: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--pa-line);
+  font-size: 21px;
+  line-height: 30px;
+}
+
+.pa .pa-flash-back[data-hidden] {
+  visibility: hidden;
+}
+
+.pa .pa-flash-rate {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  width: 100%;
+}
+
+/* "Kai knew it" is only "Knew it" on a small phone with big letters, where it has no room (as the bar's, frame.css) */
+.pa .pa-flash-rate .pa-short-words {
+  display: none;
+}
+
+@media (max-width: 389px) {
+  :root[data-letters='big'] .pa .pa-flash-rate .pa-wide-words {
+    display: none;
+  }
+
+  :root[data-letters='big'] .pa .pa-flash-rate .pa-short-words {
+    display: inline;
+  }
+}
+
+.pa .pa-story {
+  gap: 16px;
+  font-size: 19px;
+  line-height: 30px;
+}
+
+.pa .pa-story p,
+.pa .pa-branch p {
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.pa .pa-big-idea {
+  font-size: 19px;
+  line-height: 29px;
+}
+
+.pa .pa-ideas {
+  display: grid;
+  gap: 8px;
+  padding-left: 22px;
+  list-style: disc;
+  overflow-wrap: anywhere;
+}
+
+.pa .pa-ideas .pa-ideas {
+  margin-top: 8px;
+  list-style: circle;
+}
+
+.pa .pa-ideas .pa-small {
+  display: block;
+}
+
+.pa .pa-read .fam-markdown {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  overflow-wrap: anywhere;
+}
+
+/* the old pages' margins are left out: the grid's gap is enough */
+.pa .pa-read .fam-markdown > * {
+  margin: 0;
+}
+
+/* a fraction must be easy to read on a phone */
+.pa .pa-read .katex {
+  font-size: 1.2em;
+}
+
+.pa .pa-read .fam-markdown ul {
+  padding-left: 24px;
+  list-style: disc;
+}
+
+.pa .pa-read .fam-markdown ol {
+  padding-left: 26px;
+  list-style: decimal;
+}
+
+.pa .pa-read :is(h1, h2, h3, h4) {
+  font-size: 20px;
+  line-height: 28px;
+}
+
+.pa .pa-read :is(pre, .katex-display, .fam-table-scroll) {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+.pa .pa-read table {
+  border-collapse: collapse;
+}
+
+.pa .pa-read :is(th, td) {
+  padding: 8px 12px;
+  border: 1px solid var(--pa-line);
+  text-align: left;
+}
+
+/* Phase 1.71, design B8: to go at the end of src/areas/family/things/things.css (the Designer, 12:22). Tried on the built page at 390 light and 768 dark. */
+
+/* the card: its line stands from the start, only the words are hidden */
+.pa .pa-flash-back[data-hidden] {
+  visibility: visible;
+}
+.pa .pa-flash-back[data-hidden] > * {
+  visibility: hidden;
+}
+
+/* the map: the big idea is the root, every part hangs on one line */
+.pa .pa-big-idea:has(~ .pa-branch) {
+  padding: 13px 17px;
+  border: 3px solid var(--pa-blue);
+  border-radius: 20px;
+  background: var(--pa-card);
+  font-weight: 600;
+}
+.pa .pa-branch {
+  position: relative;
+  margin-left: 28px;
+}
+.pa .pa-branch::before {
+  content: '';
+  position: absolute;
+  top: -18px;
+  left: -17px;
+  width: 17px;
+  height: 52px;
+  border: solid var(--pa-blue);
+  border-width: 0 0 3px 3px;
+  border-bottom-left-radius: 14px;
+}
+.pa .pa-branch:has(~ .pa-branch)::after {
+  content: '';
+  position: absolute;
+  top: 20px;
+  bottom: -18px;
+  left: -17px;
+  border-left: 3px solid var(--pa-blue);
+}

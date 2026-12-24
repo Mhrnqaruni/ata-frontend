@@ -1,66 +1,72 @@
-// Loads and autosaves a child's progress in one activity (quiz answers, card ratings) through the family API.
+// Loads and autosaves a child's progress in one activity (quiz answers, card ratings) through the family API. Without
+// internet the page goes on and saves later; with `further`, two phones never clash (Phase 1.71, SOT-B B4.1).
 // Area: family
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { familyApi } from './familyApi';
 import { sessionGeneration } from '../../services/queryCache';
+import { saveQueue } from './saveQueue';
 
-/** Serial saves preserve edits made during a request; conflicts never overwrite another tab. */
-export default function useActivityProgress(activity, initial) {
+const CLASH = 'This was changed on another screen.';
+const LATER = 'We can’t save this just now. You can go on.';
+const filled = (initial, data) => (Object.keys(data).length ? { ...initial, ...data } : initial);
+
+/**
+ * Saves keep their order; a clash never overwrites another phone's work. `further(mine, theirs)`, when a page gives
+ * it, says which of two places to go on from after a clash; without it the page says so.
+ */
+export default function useActivityProgress(activity, initial, { further } = {}) {
   const [value, setValue] = useState(initial),
     [ready, setReady] = useState(false),
     [error, setError] = useState(''),
     [saving, setSaving] = useState(false),
     [conflict, setConflict] = useState(false);
   const current = useRef(initial),
-    revision = useRef(0),
-    queued = useRef(null),
-    running = useRef(false),
     alive = useRef(true),
     timer = useRef(null),
-    blocked = useRef(false);
+    stuck = useRef(''), // 'later': a save failed, and the next press tries again; 'clash': the page asks
+    fresh = useRef(initial),
+    pick = useRef(further);
   const generation = sessionGeneration();
-  // Sends queued saves one at a time with the revision; a conflict or failure stops it until retry or reload.
+  const { childId, id } = activity;
+  const queue = useMemo(
+    () =>
+      saveQueue({
+        send: (body) => familyApi.saveProgress(childId, id, body),
+        read: async () => {
+          const latest = await familyApi.progress(childId, id);
+          return { revision: latest.revision, data: filled(fresh.current, latest.data) };
+        },
+        further: pick.current,
+        take: (theirs) => {
+          current.current = theirs;
+          if (alive.current) setValue(theirs);
+        },
+        live: () => generation === sessionGeneration(),
+      }),
+    [childId, id, generation]
+  );
   const flush = useCallback(async () => {
-    if (running.current || blocked.current || !queued.current) return;
-    running.current = true;
+    if (stuck.current === 'clash' || !queue.waiting || queue.busy) return;
     if (alive.current) setSaving(true);
-    while (queued.current && !blocked.current && generation === sessionGeneration()) {
-      const data = queued.current;
-      queued.current = null;
-      try {
-        const saved = await familyApi.saveProgress(activity.childId, activity.id, {
-          revision: revision.current,
-          requestId: crypto.randomUUID(),
-          data,
-        });
-        revision.current = saved.revision;
-      } catch (e) {
-        blocked.current = true;
-        queued.current = data;
-        if (alive.current) {
-          setConflict(e.response?.status === 409);
-          setError(
-            e.response?.status === 409
-              ? 'This was changed on another screen.'
-              : 'Can’t save right now. Check your internet.'
-          );
-        }
-        break;
-      }
-    }
-    running.current = false;
-    if (alive.current) setSaving(false);
-  }, [activity.childId, activity.id, generation]);
+    const failure = await queue.flush();
+    if (failure === undefined) return;
+    const clash = failure?.response?.status === 409;
+    if (failure) stuck.current = clash ? 'clash' : 'later';
+    if (!alive.current) return;
+    setSaving(false);
+    setConflict(Boolean(failure) && clash);
+    setError(failure ? (clash ? CLASH : LATER) : '');
+  }, [queue]);
   useEffect(() => {
     alive.current = true;
     const controller = new AbortController();
     familyApi
-      .progress(activity.childId, activity.id, { signal: controller.signal })
+      .progress(childId, id, { signal: controller.signal })
       .then((data) => {
         if (!alive.current) return;
-        revision.current = data.revision;
-        const saved = Object.keys(data.data).length ? { ...initial, ...data.data } : initial;
+        queue.seen(data.revision);
+        const saved = filled(initial, data.data);
         current.current = saved;
         setValue(saved);
         setReady(true);
@@ -74,45 +80,54 @@ export default function useActivityProgress(activity, initial) {
       clearTimeout(timer.current);
       void flush();
     };
-  }, [activity.childId, activity.id]);
+  }, [childId, id]);
   useEffect(() => {
     const warn = (event) => {
-      if (queued.current || running.current) {
+      if (queue.waiting || queue.busy) {
         event.preventDefault();
         event.returnValue = '';
       }
     };
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
-  }, []);
+  }, [queue]);
   const update = (patch) => {
-    if (!ready || blocked.current) return;
+    if (!ready || stuck.current === 'clash') return;
+    stuck.current = '';
     const next = { ...current.current, ...patch };
     current.current = next;
     setValue(next);
     setSaving(true);
-    queued.current = next;
+    queue.put(next);
     clearTimeout(timer.current);
     timer.current = setTimeout(flush, 250);
   };
-  /** After a network failure: try the same save again (nothing typed since is lost; it is in the queue). */
+  /** Send what waits once more: after "Try again", or when the internet is back. */
   const retry = () => {
-    blocked.current = false;
+    stuck.current = '';
     if (alive.current) {
       setError('');
       setConflict(false);
     }
-    if (!queued.current) queued.current = current.current;
+    if (!queue.waiting) queue.put(current.current);
     void flush();
   };
-  /** After a conflict: load the version saved elsewhere and carry on from there. */
+  const back = useRef(retry);
+  back.current = retry;
+  useEffect(() => {
+    const online = () => {
+      if (stuck.current === 'later') back.current();
+    };
+    window.addEventListener('online', online);
+    return () => window.removeEventListener('online', online);
+  }, []);
+  /** After a clash: load the version saved elsewhere and carry on from there. */
   const reload = async () => {
     try {
-      const data = await familyApi.progress(activity.childId, activity.id);
-      revision.current = data.revision;
-      queued.current = null;
-      blocked.current = false;
-      const saved = Object.keys(data.data).length ? { ...initial, ...data.data } : initial;
+      const data = await familyApi.progress(childId, id);
+      queue.seen(data.revision);
+      stuck.current = '';
+      const saved = filled(initial, data.data);
       current.current = saved;
       if (alive.current) {
         setValue(saved);

@@ -1,0 +1,62 @@
+/* "Share or print" (design C9): the button at the top right, the paper's pages, and the two buttons of a computer. */
+/* Area: family */
+.pa .pa-share {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--pa-blue-ink);
+  font-weight: 600;
+  text-align: start;
+  cursor: pointer;
+}
+.pa-share svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+.pa-papers {
+  display: grid;
+  gap: 16px;
+}
+.pa-papers > * {
+  display: block;
+  width: 100%;
+  height: auto;
+  border: 1px solid var(--pa-line);
+  border-radius: 6px;
+  background: #fff;
+  box-shadow: 0 6px 18px rgb(30 45 90 / 0.12);
+}
+.pa-papers > span {
+  aspect-ratio: 794 / 1123; /* until the pages are there */
+}
+/* no internet, so the part that draws isn't here: nothing is on its way, and "Try again" stands in the page */
+.pa:has([data-mst='page-missing']) .pa-foot {
+  display: none;
+}
+.pa-two {
+  display: flex;
+  flex-wrap: wrap; /* one under the other where their words don't fit beside each other */
+  gap: 10px;
+  width: 100%;
+}
+.pa-two .pa-btn {
+  flex: 1 1 auto;
+  width: auto;
+  min-height: 52px;
+  padding-inline: 12px;
+}
+@media (min-width: 900px) {
+  .pa-papers {
+    grid-template-columns: 1fr 1fr;
+  }
+  .pa-two .pa-btn {
+    flex-basis: 0;
+  }
+}

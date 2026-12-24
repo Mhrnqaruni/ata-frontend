@@ -1,0 +1,334 @@
+/* The papers (design C9): A4 at 794 x 1123 px, off screen, in fixed print colours; the test, and its answers. */
+/* Always min-height, never height: the drawing (pdfPages.js) leaves heights out, so that no line leaves a gap. */
+/* Area: family */
+.pp-host {
+  --air: 1; /* of a result's space between its parts: less where one question would stand alone on the last page */
+  position: fixed;
+  left: -12000px;
+  top: 0;
+  z-index: -1;
+  pointer-events: none;
+}
+.pp {
+  --blue: #2f4bc9;
+  --line: #cfd6e6;
+  --rule: #8d97aa;
+  --grey: #525b6b;
+  --ok: #1e7038;
+  --warm: #8a3a06;
+  position: relative;
+  width: 794px;
+  min-height: 1123px;
+  padding: 48px 57px 0;
+  overflow: hidden;
+  background: #fff;
+  color: #15181d;
+  font: 400 16px/1.5 var(--font-ui);
+  font-variant-numeric: tabular-nums;
+  text-rendering: geometricPrecision; /* the same widths on the page and in the drawing */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+.pp,
+.pp * {
+  box-sizing: border-box;
+}
+:where(.pp) :is(p, h1, h2, ol, ul) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.pp b {
+  font-weight: 600;
+}
+.pp h1 {
+  font: 600 34px/1.15 var(--font-display);
+  letter-spacing: -0.02em;
+}
+.pp .katex {
+  text-rendering: inherit;
+}
+.pp .pa-formula {
+  overflow: visible;
+}
+.pp .pa-gap {
+  min-height: 0.5em;
+}
+.pp .vlist > span {
+  max-height: 0;
+}
+.pp-block {
+  display: flow-root;
+}
+.pp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  margin-bottom: 18px;
+  color: var(--grey);
+  font-size: 14px;
+}
+.pp-top img {
+  width: auto;
+}
+.pp-foot {
+  position: absolute;
+  left: 57px;
+  right: 57px;
+  bottom: 26px;
+  display: flex;
+  gap: 24px;
+  justify-content: space-between;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  color: var(--grey);
+  font-size: 13px;
+}
+.pp-foot > * {
+  white-space: nowrap;
+}
+.pp-foot > :first-child {
+  flex: 1;
+  display: flex;
+  min-width: 0;
+}
+.pp-foot > :first-child > :first-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pp-no {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 28px;
+  border: 1.5px solid var(--line);
+  border-radius: 50%;
+  font-weight: 600;
+  font-size: 14px;
+  line-height: 1;
+}
+.pp-worth {
+  color: var(--grey);
+  font-size: 14px;
+  text-align: end;
+  white-space: nowrap;
+}
+
+/* the test */
+.pp-start {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 132px;
+  gap: 24px;
+  align-items: start;
+  padding-bottom: 20px;
+  border-bottom: 2px solid;
+}
+.pp-start p,
+.pp-how {
+  color: var(--grey);
+  font-size: 15px;
+}
+.pp-start p {
+  margin-top: 6px;
+}
+.pp-marks {
+  display: grid;
+  place-items: end center;
+  min-height: 76px;
+  padding-bottom: 8px;
+  border: 1.5px solid;
+  border-radius: 12px;
+  font: 600 20px/1 var(--font-display);
+}
+.pp .pp-how {
+  padding-top: 14px;
+}
+.pp-q {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: baseline;
+  padding-top: 24px;
+}
+.pp-q > .pp-no {
+  width: 32px;
+  min-height: 32px;
+  border-color: currentColor;
+  font-size: 15px;
+}
+.pp-ask {
+  font-size: 18px;
+  line-height: 1.45;
+  font-weight: 600;
+}
+.pp-room {
+  grid-column: 2 / -1;
+}
+.pp-line {
+  min-height: 38px;
+  border-bottom: 1px solid var(--rule);
+}
+.pp .pp-pick {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px 24px;
+  padding-top: 12px;
+  font-size: 17px;
+}
+.pp .pp-pick[data-long] {
+  grid-template-columns: 1fr;
+}
+.pp-pick li {
+  display: grid;
+  grid-template-columns: 24px auto minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+}
+.pp-pick li > span {
+  justify-self: start; /* an answer in Arabic, too, stands beside its letter */
+}
+.pp-pick li::before {
+  content: '';
+  width: 22px;
+  min-height: 22px;
+  border: 1.5px solid;
+  border-radius: 6px;
+}
+.pp-thing {
+  display: grid;
+  grid-template-columns: 24px 1fr;
+}
+.pp-thing > span {
+  align-self: start;
+  padding-top: 13px;
+}
+.pp-squares {
+  margin-top: 12px;
+  border: 1px solid #b9c3d8;
+  background: conic-gradient(from 90deg at 1px 1px, #0000 90deg, #dbe2f0 0) 0 0 / 19px 19px;
+}
+.pp-answer {
+  display: grid;
+  grid-template-columns: auto 260px;
+  gap: 10px;
+  align-items: end;
+  justify-content: end;
+  font-weight: 600;
+}
+.pp .pp-answer {
+  padding-top: 14px;
+}
+.pp-answer i {
+  border-bottom: 1px solid var(--rule);
+}
+.pp-box {
+  display: inline-block;
+  width: 70px;
+  min-height: 56px;
+  border: 2px solid;
+  border-radius: 10px;
+  vertical-align: middle;
+}
+.pp-room > .pp-box {
+  margin-top: 14px;
+}
+.pp-ask > .pp-box {
+  margin-inline-start: 8px;
+}
+.pp .pp-end {
+  padding-top: 34px;
+  text-align: center;
+  color: var(--grey);
+}
+/* big letters, more room: for the first school years */
+.pp[data-big] .pp-how:not([data-grown-up]) {
+  font-size: 20px;
+}
+.pp[data-big] .pp-start p,
+.pp[data-big] .pp-worth,
+.pp[data-big] .pp-end {
+  font-size: 18px;
+}
+.pp[data-big] .pp-q {
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  padding-top: 40px;
+}
+.pp[data-big] .pp-q > .pp-no {
+  width: 40px;
+  min-height: 40px;
+  font-size: 20px;
+}
+.pp[data-big] .pp-ask {
+  font-size: 26px;
+}
+.pp[data-big] .pp-pick {
+  gap: 18px 24px;
+  font-size: 26px;
+}
+.pp[data-big] .pp-pick li {
+  grid-template-columns: 36px auto minmax(0, 1fr);
+  gap: 14px;
+}
+.pp[data-big] .pp-pick li::before {
+  width: 34px;
+  min-height: 34px;
+}
+.pp[data-big] .pp-line {
+  min-height: 56px;
+}
+.pp[data-big] .pp-thing > span {
+  padding-top: 24px;
+  font-size: 20px;
+}
+
+/* the answers, for the parent */
+.pp-answers {
+  padding-bottom: 12px;
+}
+.pp-answers p {
+  margin-top: 6px;
+  color: var(--grey);
+  font-size: 15px;
+}
+.pp-answers .pp-warn {
+  margin-top: 0;
+  color: inherit;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+}
+.pp-row {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  gap: 0 12px;
+  align-items: baseline;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.pp-row small {
+  display: block;
+  color: var(--grey);
+  font-size: 14px;
+  line-height: 20px;
+}
+.pp-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 18px;
+  font-size: 14px;
+  line-height: 21px;
+}
+.pp-points > span {
+  padding-inline-start: 12px;
+}
+.pp-points > :has(.pa-formula) {
+  flex-basis: 100%;
+}
+.pp-points > span::before {
+  content: '•';
+  display: inline-block;
+  width: 12px;
+  margin-inline-start: -12px;
+  color: var(--grey);
+}

@@ -1,5 +1,5 @@
-// Every parent-mode address, built in one place (C-1): a child's page, a section, a result, the Notebook with a chat,
-// the address an old-style link now has, and where /family opens.
+// Every parent-mode address, built in one place (C-1): a child's page, a section, a result, a talk, and the address an
+// old one has now.
 // Area: family
 
 import { JOIN_PATH } from '../organizations/paths.js';
@@ -23,6 +23,28 @@ export function familyPath(childId, section = '', activityId = '', { chat } = {}
   return parts.join('/') + (chat ? `?chat=${encodeURIComponent(chat)}` : '');
 }
 
+/** A child's own page in Settings, and the pages under it ('hard', 'subjects'). */
+export function childSettingsPath(childId, page = '') {
+  const path = `/family/settings/children/${encodeURIComponent(childId)}`;
+  return page ? `${path}/${page}` : path;
+}
+
+const SEGMENTS = {
+  homework: 'homework',
+  quiz: 'quizzes',
+  test: 'tests',
+  flashcards: 'flashcards',
+  story: 'stories',
+  mindmap: 'mind-maps',
+  explanation: 'notebook/explanations',
+};
+
+/** The address of one row of Home or of the child's work, by the kind the server names; a question is its talk. */
+export function itemPath(childId, kind, id) {
+  if (kind === 'question') return familyPath(childId, 'ask', id);
+  return familyPath(childId, SEGMENTS[kind] ?? 'work', SEGMENTS[kind] ? id : '');
+}
+
 /** The child id in a family address, or '' outside one. */
 export function childOf(pathname) {
   const match = CHILD_PATH.exec(pathname || '');
@@ -39,13 +61,13 @@ export function switchPath(pathname, childId) {
   return familyPath(childId, segmentOf(pathname));
 }
 
-/** The new address of an old-style link (/family?child=…&chat=…): the Notebook at that chat, or the child's page. */
+/** The new address of an old-style link (/family?child=…&chat=…): that talk, or the child's Home. */
 export function oldLinkPath(search) {
   const params = new URLSearchParams(search);
   const child = params.get('child');
   if (!child) return '';
   const chat = params.get('chat');
-  return chat ? familyPath(child, 'notebook', '', { chat }) : familyPath(child);
+  return chat ? familyPath(child, 'ask', chat) : familyPath(child);
 }
 
 /**
@@ -67,10 +89,22 @@ export function safeFamilyReturn(value) {
   return family ? url.pathname + url.search : '';
 }
 
-/** Where /family opens (C-1): the last family page in this tab, else the current child's page, else '' (setup). */
-export function startPath({ last, current, children }) {
-  const active = (children || []).filter((child) => child.isActive !== false);
-  if (last?.startsWith('/family/children/') && active.some((child) => child.id === childOf(last))) return last;
-  const child = active.find((item) => item.id === current) || active[0];
-  return child ? familyPath(child.id) : '';
+const OLD_LISTS = ['homework', 'activities', 'quizzes', 'flashcards', 'mind-maps', 'stories', 'profile'];
+
+/**
+ * The address an old one has now (design B15), or null when it's a page of today: the old lists and the profile are the
+ * child's work, the Notebook is Ask, and an old window's address opens the page that does its job.
+ */
+export function oldAddress(pathname, search = '') {
+  const childId = childOf(pathname);
+  if (!childId) return null;
+  const rest = pathname.replace(CHILD_PATH, '').replace(/^\/|\/$/g, '');
+  const params = new URLSearchParams(search);
+  const dialog = params.get('dialog') ?? '';
+  if (dialog.startsWith('make-')) return familyPath(childId, 'practise');
+  if (['check', 'upload', 'add-pages'].includes(dialog) && !rest.includes('/')) return familyPath(childId);
+  if (['edit-child', 'remove-child'].includes(dialog)) return childSettingsPath(childId);
+  if (rest === 'notebook') return familyPath(childId, 'ask', params.get('chat') ?? '');
+  if (OLD_LISTS.includes(rest)) return familyPath(childId, 'work');
+  return dialog && !rest ? familyPath(childId) : null;
 }

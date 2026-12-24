@@ -7,7 +7,13 @@ import { readFile } from 'node:fs/promises';
 import { PAGES, pageFor } from '../src/services/pages.js';
 
 const read = (file) => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
-const app = (await read('App.jsx')) + (await read('areas/quizzes/QuizRoutes.jsx'));
+const ROUTE_FILES = [
+  'App.jsx',
+  'areas/identity/EntryRoutes.jsx',
+  'areas/quizzes/QuizRoutes.jsx',
+  'areas/family/FamilyRoutes.jsx',
+];
+const app = (await Promise.all(ROUTE_FILES.map(read))).join('');
 const routes = [...app.matchAll(/<Route\b[^>]*?\bpath="([^"]+)"/g)].map((match) => match[1]);
 
 test('every route in App.jsx has a page name, and every page name has its route', () => {

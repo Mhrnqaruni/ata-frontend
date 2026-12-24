@@ -4,9 +4,9 @@
 
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { clearSignupDraft } from '../../components/auth/codeRules';
 import { authError } from '../../services/authErrors';
 import { codeOf, signUpFromInvite } from '../../services/organizationService';
+import { clearDraft } from '../identity/signUpDraft';
 import useJoinActions from './joinActions';
 import { skipsCode } from './joinRules';
 import { JOIN } from './orgWords';
@@ -20,17 +20,16 @@ const ON_THE_FORM = [400, 422, 429];
 const REGISTER_FAILED = 'Registration failed. Please try again.';
 
 /**
- * For useJoinInvite's `join`, the form's `details` ({ fullName, email, password }) with `setDetails`, and the sign-in's
+ * For useJoinInvite's `join`, the form's `details` ({ email, password }) with `setDetails`, and the sign-in's
  * `login`:
  * - `skips`: the next press makes the account and joins with no code (D5): from the email's link, for its address;
  * - `createAndJoin(account)`: that press, with register's body. It answers false when the server doesn't confirm the
- *   proof (INVITE_NOT_PROVEN), so the form goes on as today, with the code; a refusal the form shows is thrown;
- * - `signInAndJoin()`: after any other sign-up from an invitation, sign in and join at once (Phase 1.51).
+ *   proof (INVITE_NOT_PROVEN), so the form goes on with the code page; a refusal the form shows is thrown.
  * The invited address fills the empty email field, unless it already has an account (that one signs in instead).
  */
 export default function useInviteSignUp({ join, details, setDetails, login }) {
   const navigate = useNavigate();
-  const { join: joinOrganization, open } = useJoinActions();
+  const { open } = useJoinActions();
   const [unproven, setUnproven] = useState(false); // the server refused the proof: the code step from then on
   const fill = useCallback((email) => setDetails((now) => ({ ...now, email })), [setDetails]);
   useInvitedEmail(join.hasAccount ? '' : join.invitedEmail, details.email, fill);
@@ -41,21 +40,6 @@ export default function useInviteSignUp({ join, details, setDetails, login }) {
       return await login(details.email, details.password);
     } catch {
       return null;
-    }
-  }
-
-  // If the sign-in fails, the sign-in page says "Sign in to join ..."; if joining fails, the person stays signed in and
-  // the invite page's card says why.
-  async function signInAndJoin() {
-    const current = await signIn();
-    if (!current) {
-      navigate(SIGN_IN_PATH, { replace: true });
-      return;
-    }
-    try {
-      await joinOrganization(join.token, current);
-    } catch {
-      navigate(JOIN_PATH, { replace: true });
     }
   }
 
@@ -75,12 +59,12 @@ export default function useInviteSignUp({ join, details, setDetails, login }) {
       navigate(JOIN_PATH, { replace: true });
       return true;
     }
-    clearSignupDraft();
+    clearDraft();
     const current = await signIn();
     if (current) open(current, organization, JOIN.welcome(organization.name));
     else navigate(SIGN_IN_PATH, { replace: true }); // joined: signing in brings them back to "You're already in"
     return true;
   }
 
-  return { skips: !unproven && skipsCode(join, details.email), createAndJoin, signInAndJoin };
+  return { skips: !unproven && skipsCode(join, details.email), createAndJoin };
 }

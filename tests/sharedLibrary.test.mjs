@@ -514,7 +514,7 @@ test('questions are made from a file with one call, whose body the caller builds
   const data = await s.makeQuestions('f1', body, { signal: 'sig' });
   assert.deepEqual([last().method, last().url], ['post', '/api/shared-library/files/f1/quiz-questions']);
   assert.deepEqual(last().rest[0], body);
-  assert.deepEqual(last().rest[1], { signal: 'sig' });
+  assert.deepEqual(last().rest[1], { signal: 'sig', timeout: 285000 });
   assert.equal(data.questions.length, 1);
   assert.deepEqual(s.LIMITS, { fileBytes: 50 * MB, importPages: 20, quizQuestions: 100 });
 });

@@ -10,6 +10,17 @@ import ErrorOutlineIcon from '@mui/icons-material/ErrorOutline';
 import ErrorReference from './ErrorReference';
 import { describeError, reportClientError } from '../../services/clientErrors';
 
+// "Go to Home" leads to the side the person is on: parents' for a /family address or a tab last on that side
+// (`mst.side`), otherwise the teacher's.
+function homeAddress() {
+  if (window.location.pathname.startsWith('/family')) return '/family';
+  try {
+    return sessionStorage.getItem('mst.side') === 'parent' ? '/family' : '/';
+  } catch {
+    return '/';
+  }
+}
+
 class ErrorBoundary extends React.Component {
   constructor(props) {
     super(props);
@@ -31,7 +42,7 @@ class ErrorBoundary extends React.Component {
 
   handleReset = () => {
     this.setState({ hasError: false, error: null, errorInfo: null });
-    window.location.href = '/';
+    window.location.href = homeAddress();
   };
 
   render() {

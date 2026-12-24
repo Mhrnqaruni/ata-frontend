@@ -41,16 +41,6 @@ const SpaceContext = createContext(null);
 /** The shell's space (see SpaceProvider); null outside the teacher shell, such as in parent mode: no space items. */
 export const useSpace = () => useContext(SpaceContext);
 
-// Switching clears the page the teacher last had open in teacher mode, so Parent mode and back can't reopen an item
-// from the other space (SOT-2, Q14). ModeSwitch keeps it under this key.
-function forgetRoute(userId) {
-  try {
-    sessionStorage.removeItem(`mst.route.${userId}.teacher`);
-  } catch {
-    /* storage is optional */
-  }
-}
-
 /**
  * Holds { space, organization, known, isAdmin, switchSpace, pageKey }:
  * - space: { id, name } of this tab; id is null in Personal;
@@ -145,14 +135,13 @@ export function SpaceProvider({ children }) {
       // and only then does the page move.
       resetTeacherSession();
       chooseSpace(id ? { id, name: orgName } : PERSONAL);
-      forgetRoute(userId);
       navigate(
         to || (reopen ? window.location.pathname + window.location.search : landingPath(window.location.pathname))
       );
       showSnackbar(message || (id ? SPACES.nowWorkingIn(orgName) : SPACES.nowPersonal), 'success');
       return true;
     },
-    [navigate, showSnackbar, userId]
+    [navigate, showSnackbar]
   );
 
   const generation = sessionGeneration();

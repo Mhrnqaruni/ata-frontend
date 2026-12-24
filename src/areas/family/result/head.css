@@ -1,0 +1,17 @@
+/* The head of every result: the big circle, and beside it what came out (follow-up, C7). */
+/* Area: family */
+
+.pa-result {
+  display: flex;
+  flex-wrap: wrap; /* where the letters are so big that the words get no room, they go under the circle */
+  align-items: center;
+  gap: 12px 18px;
+}
+.pa-result > div {
+  flex: 1 1 140px;
+  min-width: 0;
+  overflow-wrap: break-word; /* a long name at the biggest letters */
+}
+.pa .pa-result .pa-lead {
+  margin-top: 4px;
+}
