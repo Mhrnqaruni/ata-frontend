@@ -1,0 +1,18 @@
+/* "What does Mia study?" (design C11): the subjects in two columns, read downwards; one column when letters are big. */
+/* Area: family */
+.pa .pa-ticks[data-two] {
+  display: block;
+  columns: 2 8.5rem;
+  column-gap: 12px;
+}
+.pa .pa-ticks[data-two] .pa-tick {
+  break-inside: avoid;
+  min-height: 60px;
+  padding: 6px 0;
+  line-height: 1.25;
+}
+.pa .pa-ticks[data-two] .pa-tick > span {
+  min-width: 0;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}

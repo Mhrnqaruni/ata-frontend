@@ -253,7 +253,7 @@ export const JOIN = {
   signInAndJoin: 'Sign in and join',
   signedInAs: (name) => `Signed in as ${name}`,
   switchAccount: 'Switch account',
-  parentNote: 'Joining also turns on teacher mode for this account.',
+  parentNote: 'This is for your work in a school. Next, you set up your school side.',
   join: (org) => `Join ${org}`,
   joining: 'Joining…',
   welcome: (org) => `You've joined ${org}.`,

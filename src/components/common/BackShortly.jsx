@@ -8,6 +8,7 @@ import { Box, CircularProgress, Dialog, DialogContent, useMediaQuery } from '@mu
 import CloudSyncOutlined from '@mui/icons-material/CloudSyncOutlined';
 import WifiOffOutlined from '@mui/icons-material/WifiOffOutlined';
 import { ownerToken } from '../../areas/owner/ownerSession';
+import { isShared, lookOf } from '../../services/look';
 import { WATCH, noteOffline, noteOnline, useServerWatch } from '../../services/serverWatch';
 
 // design.md §5, exactly.
@@ -19,6 +20,15 @@ export const BACK_SHORTLY = {
   offlineBody: "Check your Wi-Fi or mobile data. This page will carry on by itself when you're back online.",
   signedIn: "You're still signed in.",
   checking: 'Checking again…',
+};
+
+// The parents' own words (Phase 1.71, design B12), also on the pages that both sides share. Without internet their page
+// stays open and readable, with one line of its own (areas/family/ui/Frame.jsx, SignInPage.jsx): a parent may be reading it.
+export const PARENT_WORDS = {
+  title: 'We’ll be back in a moment',
+  body: 'This page goes on by itself. You don’t have to do anything.',
+  longWait: 'This takes longer than usual. You can come back later.',
+  signedIn: '',
 };
 
 // The pupils' quiz pages have no sign-in, so they never say "You're still signed in." (design.md §4).
@@ -38,6 +48,8 @@ function signedIn(pathname) {
 export default function BackShortly() {
   const { cause, since } = useServerWatch();
   const { pathname } = useLocation();
+  const parents = lookOf(pathname) === 'parent' || isShared(pathname);
+  const words = parents ? { ...BACK_SHORTLY, ...PARENT_WORDS } : BACK_SHORTLY;
   const reduced = useMediaQuery('(prefers-reduced-motion: reduce)', { noSsr: true });
   const titleId = useId();
   const bodyId = useId();
@@ -60,7 +72,7 @@ export default function BackShortly() {
   const offline = shown.cause === 'offline';
   return (
     <Dialog
-      open={cause !== null}
+      open={cause !== null && !(parents && cause === 'offline')}
       maxWidth="xs"
       fullWidth
       disableEscapeKeyDown
@@ -84,13 +96,13 @@ export default function BackShortly() {
           {offline ? <WifiOffOutlined /> : <CloudSyncOutlined />}
         </span>
         <h2 id={titleId} className="mst-empty-title" style={{ textWrap: 'balance' }}>
-          {offline ? BACK_SHORTLY.offlineTitle : BACK_SHORTLY.title}
+          {offline ? words.offlineTitle : words.title}
         </h2>
         <p id={bodyId} className="mst-empty-text">
-          {offline ? BACK_SHORTLY.offlineBody : BACK_SHORTLY.body}
+          {offline ? words.offlineBody : words.body}
         </p>
-        {long && !offline ? <p className="mst-empty-text">{BACK_SHORTLY.longWait}</p> : null}
-        {signedIn(pathname) ? <p className="mst-empty-text">{BACK_SHORTLY.signedIn}</p> : null}
+        {long && !offline ? <p className="mst-empty-text">{words.longWait}</p> : null}
+        {words.signedIn && signedIn(pathname) ? <p className="mst-empty-text">{words.signedIn}</p> : null}
         <Box
           data-mst="back-shortly-status"
           sx={{
@@ -104,7 +116,7 @@ export default function BackShortly() {
           }}
         >
           <CircularProgress size={16} aria-hidden="true" />
-          {BACK_SHORTLY.checking}
+          {words.checking}
         </Box>
       </DialogContent>
     </Dialog>

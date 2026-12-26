@@ -1,0 +1,273 @@
+/* The chat beside a result (follow-up 2, K9 to K16; the drawing's chat.css). The talk's own look is ask/ask.css. */
+/* Area: family */
+.pa.pa-in {
+  --beside: clamp(400px, 31vw, 480px);
+}
+.pa-chat {
+  position: fixed;
+  inset: 0 0 auto auto;
+  z-index: 6;
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr);
+  width: var(--beside);
+  height: 100dvh;
+  border-left: 1px solid var(--pa-line);
+  background: var(--pa-card);
+  box-shadow: -10px 0 30px rgb(30 41 90 / 0.07);
+}
+.pa-chat-head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 64px;
+  padding: 8px 8px 8px 20px;
+  border-bottom: 1px solid var(--pa-line);
+}
+.pa-chat-head > div {
+  flex: 1;
+  min-width: 0;
+}
+.pa .pa-chat-head h2 {
+  font: 600 18px/24px var(--font-ui);
+  letter-spacing: -0.01em;
+}
+.pa .pa-chat-head p {
+  overflow: hidden;
+  color: var(--pa-ink-2);
+  font-size: 15px;
+  line-height: 20px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pa-chat-head button {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: pointer;
+}
+.pa-chat-head svg {
+  width: 24px;
+  height: 24px;
+  fill: var(--pa-blue-ink);
+}
+@media (hover: hover) {
+  .pa-chat-head button:hover {
+    background: var(--pa-blue-tint);
+  }
+}
+.pa-chat-talk {
+  position: relative;
+  overflow: hidden auto;
+  overflow-anchor: none; /* useTalkPlace.js keeps the place */
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  padding: 18px 20px 22px;
+  outline: none;
+}
+.pa-chat-talk > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 18px;
+  max-width: 680px;
+  margin-inline: auto;
+}
+/* the newest question can stand at the top from the start, so nothing moves when its answer comes; under another one it begins
+   lower, so that the talk is seen to go on (--talk and both places: useTalkPlace.js) */
+.pa-chat-talk > div > .pa-turn:last-child {
+  min-height: calc(var(--talk) - 40px);
+}
+.pa-chat-talk > div > .pa-turn ~ .pa-turn:last-child {
+  min-height: calc(var(--talk) - 86px);
+}
+.pa .pa-chat-day {
+  color: var(--pa-ink-2);
+  font-size: 15px;
+  line-height: 20px;
+  text-align: center;
+}
+.pa-earlier {
+  display: grid;
+  justify-items: center;
+}
+.pa-opening {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+.pa .pa-opening > .pa-link {
+  text-align: start;
+}
+.pa .pa-opening > p:first-child {
+  margin-bottom: 8px;
+}
+.pa .pa-opening > .pa-small {
+  margin-top: 8px;
+}
+/* the small buttons under an answer, and what she has said about the mark; on a phone they fill the line */
+.pa-after {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 8px;
+}
+.pa-after > .pa-small {
+  align-self: center;
+}
+.pa .pa-after > .pa-link {
+  padding-inline: 14px;
+}
+.pa .pa-counted {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--pa-ink-2);
+}
+.pa-counted > svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: currentcolor;
+}
+.pa-chat .pa-mine {
+  max-width: 94%;
+}
+.pa-chat .pa-mine:not([data-about]) {
+  padding-block: 10px;
+}
+/* the yellow box is as wide as on a phone here, also in a big window */
+.pa .pa-chat .pa-say p {
+  font-size: 18px;
+  line-height: 27px;
+}
+.pa .pa-chat .pa-say[data-listen] > .pa-say-name {
+  font-size: 16px;
+  line-height: 24px;
+}
+/* the field begins and ends where the talk does */
+.pa-chat .pa-write {
+  position: static;
+  padding-inline: max(20px, calc((100% - 680px) / 2));
+}
+.pa .pa-chat .pa-made-by {
+  text-align: start;
+}
+
+/* the page makes room; its own panel at the left goes only where both don't fit */
+@media (min-width: 900px) {
+  .pa.pa-in[data-chat] {
+    padding-right: var(--beside);
+  }
+}
+@media (min-width: 900px) and (max-width: 1199px) {
+  .pa.pa-in[data-chat] {
+    padding-left: 0;
+  }
+  .pa-in[data-chat] > .pa-bar {
+    visibility: hidden;
+    transform: translateX(-100%);
+  }
+}
+/* over the page: made bigger, or in a narrower window from the start; the rest is dimmed, and a press there closes it */
+.pa-chat[data-big] {
+  width: 75vw;
+}
+.pa-chat-dim {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  background: rgb(20 28 58 / 0.38);
+}
+:root[data-theme-mode='dark'] .pa-chat-dim {
+  background: rgb(0 0 0 / 0.55);
+}
+@media (max-width: 899px) {
+  .pa-chat {
+    width: 75vw;
+  }
+  .pa-chat-head > .pa-chat-size {
+    display: none;
+  }
+}
+@media (min-width: 600px) {
+  .pa-chat-head > .pa-chat-back {
+    display: none;
+  }
+}
+/* on a phone the whole page, with its arrow at the left */
+@media (max-width: 599px) {
+  .pa-chat {
+    width: 100%;
+    border: 0;
+  }
+  .pa-chat-dim,
+  .pa-chat-head > .pa-chat-close {
+    display: none;
+  }
+  .pa-chat-head {
+    padding-left: 8px;
+  }
+  .pa-chat-talk,
+  .pa-chat .pa-write {
+    padding-inline: 16px;
+  }
+  .pa-after > .pa-link {
+    flex: 1 1 auto;
+  }
+}
+
+/* it comes from the right, grows, and goes again */
+@media (prefers-reduced-motion: no-preference) {
+  .pa.pa-in {
+    transition: padding 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pa-in > .pa-bar {
+    transition:
+      transform 260ms cubic-bezier(0.2, 0.8, 0.2, 1),
+      visibility 260ms;
+  }
+  .pa-chat {
+    transition: width 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    animation: pa-chat-comes 260ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  .pa-chat[data-leaving] {
+    transform: translateX(100%);
+    transition: transform 200ms ease-in;
+  }
+  .pa-chat-dim {
+    animation: pa-chat-dims 260ms;
+  }
+  .pa-chat-dim[data-leaving] {
+    opacity: 0;
+    transition: opacity 200ms;
+  }
+  @keyframes pa-chat-comes {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes pa-chat-dims {
+    from {
+      opacity: 0;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pa-chat[data-leaving],
+  .pa-chat-dim[data-leaving] {
+    display: none;
+  }
+}
+@media print {
+  .pa-chat,
+  .pa-chat-dim {
+    display: none;
+  }
+  .pa.pa-in[data-chat] {
+    padding-right: 0;
+  }
+}

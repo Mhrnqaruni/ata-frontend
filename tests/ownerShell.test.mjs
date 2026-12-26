@@ -63,8 +63,8 @@ function startsCollapsed(width, saved) {
   globalThis.localStorage = { getItem: (key) => (store.has(key) ? store.get(key) : null), setItem: () => {} };
   globalThis.window = { matchMedia: (query) => ({ matches: query === '(max-width: 599px)' && width <= 599 }) };
   try {
-    const shell = h(MemoryRouter, { initialEntries: ['/owner'] }, h(OwnerShell));
-    const markup = ReactDOMServer.renderToStaticMarkup(h(ThemeModeProvider, null, shell));
+    const shell = h(ThemeModeProvider, null, h(OwnerShell));
+    const markup = ReactDOMServer.renderToStaticMarkup(h(MemoryRouter, { initialEntries: ['/owner'] }, shell));
     return markup.match(/<aside class="owner-aside" data-collapsed="(\w+)"/)[1];
   } finally {
     delete globalThis.localStorage;

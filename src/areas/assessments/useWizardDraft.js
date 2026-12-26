@@ -37,7 +37,7 @@ export default function useWizardDraft({ state, dispatch, step, analysisId, uplo
     setShown(record);
   }, [retry, analysisId, user, dispatch]);
 
-  // The sign-in return still goes back to a reading that was running (signInReturn.js): its set-up shows as kept,
+  // The sign-in return still goes back to a reading that was running (services/sides.js): its set-up shows as kept,
   // with Start again, until the reading is done.
   useEffect(() => {
     if (retry || !user || !analysisId || holding.current?.analysisId === analysisId) return;

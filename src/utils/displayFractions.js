@@ -2,12 +2,15 @@
 // digits are the text's size, not the smaller size KaTeX gives a fraction inside a line. Prose is left as it is.
 // Area: platform
 
+import { FORMULA } from './formulas.js';
 import { normalizeMathText } from './mathRenderer.js';
+import { pattern } from './oldPhones.js';
 
-// The formulas parseTextWithMath splits out: $$…$$, $…$, \(…\) and \[…\], with its rules for currency and escapes.
-const FORMULA = /(?<!\\)\$\$[\s\S]+?\$\$|(?<![\\$])\$(?!\$)[^$\n]+?\$(?![\d$])|\\\([\s\S]+?\\\)|\\\[[\s\S]+?\\\]/g;
 // \frac alone: not \dfrac, \tfrac or \cfrac, not a longer name, and not behind an escaped backslash.
-const FRAC = /(?<!\\)\\frac(?![A-Za-z])/g;
+const FRAC = pattern(
+  () => /(?<!\\)\\frac(?![A-Za-z])/g,
+  () => /\\frac(?![A-Za-z])/g
+);
 
 /**
  * `text` with the \frac inside its formulas written as \dfrac. A fraction that mathjs builds from "3/4" isn't written

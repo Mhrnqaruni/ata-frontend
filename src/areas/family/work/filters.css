@@ -1,0 +1,182 @@
+/* The filters over a child's work (design K17): small buttons, each with a real list lying on it unseen. */
+/* Area: family */
+
+.pa-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: -4px;
+}
+.pa-chip {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 8px 5px 14px;
+  border: 1.5px solid var(--pa-soft-edge);
+  border-radius: 13px;
+  background: var(--pa-card);
+  box-shadow: 0 2px 0 var(--pa-soft-edge);
+  color: var(--pa-ink);
+  font: 500 16px/22px var(--font-ui);
+}
+.pa .pa-chip svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: var(--pa-blue-ink);
+}
+.pa .pa-chip select {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pa-chip:has(select:focus-visible) {
+  outline: 3px solid var(--pa-blue-ink);
+  outline-offset: 2px;
+}
+
+/* chosen: a cross in the arrow's place takes it off, a button of its own beside the list */
+.pa-chip[data-on] {
+  padding-right: 40px;
+  border-color: var(--pa-blue);
+  background: var(--pa-blue);
+  box-shadow: 0 2px 0 var(--pa-blue-deep);
+  color: #fff;
+  font-weight: 600;
+}
+.pa .pa-chip[data-on] select {
+  width: calc(100% - 38px);
+}
+.pa-chip > button {
+  position: absolute;
+  inset: -3px -3px -5px auto;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+.pa .pa-chip > button svg {
+  width: 21px;
+  height: 21px;
+  fill: #fff;
+}
+.pa .pa-chip > button:focus-visible {
+  outline-color: #fff;
+  outline-offset: -10px;
+}
+
+@media (hover: hover) {
+  .pa-chip:not([data-on]):hover {
+    background: var(--pa-blue-tint);
+  }
+}
+@media (max-width: 599px) {
+  .pa-chip {
+    padding-left: 12px;
+  }
+  .pa-chip:not([data-on]) {
+    padding-right: 6px;
+  }
+}
+
+/* where the browser can (Chrome and Edge since 135), the list wears the page's clothes; elsewhere it's the browser's own */
+@supports (appearance: base-select) {
+  .pa-chip select,
+  .pa-chip select::picker(select) {
+    appearance: base-select;
+  }
+  .pa-chip select::picker(select) {
+    min-width: 270px;
+    margin-top: 6px;
+    padding: 6px;
+    border: 1px solid var(--pa-line);
+    border-radius: 16px;
+    background: var(--pa-card);
+    box-shadow: 0 12px 34px rgb(30 41 90 / 0.2);
+  }
+  .pa-chip option {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 12px;
+    border-radius: 11px;
+    color: var(--pa-ink);
+    font: 500 17px/24px var(--font-ui);
+    cursor: pointer;
+  }
+  .pa-chip option::checkmark {
+    content: '';
+    width: 11px;
+    height: 6px;
+    margin: -5px 2px 0 5px;
+    border: solid var(--pa-blue-ink);
+    border-width: 0 0 2.6px 2.6px;
+    border-radius: 1px;
+    rotate: -45deg;
+  }
+  .pa-chip option:not(:checked)::checkmark {
+    visibility: hidden;
+  }
+  .pa-chip option:is(:hover, :focus) {
+    outline: 0;
+    background: var(--pa-blue-tint);
+  }
+  .pa-chip option:checked {
+    color: var(--pa-blue-ink);
+    font-weight: 600;
+  }
+  /* how many it would show; with none it can't be chosen */
+  .pa-chip option > i {
+    margin-left: auto;
+    color: var(--pa-ink-2);
+    font: 500 16px/22px var(--font-ui);
+    font-variant-numeric: tabular-nums;
+  }
+  .pa-chip option:disabled {
+    background: none;
+    color: var(--pa-ink-2);
+    cursor: default;
+  }
+  /* with the biggest letters a long subject keeps its number: "Chemistry (46)" at 320 px */
+  :root[data-letters='big'] .pa-chip option {
+    gap: 6px;
+    padding: 0 6px;
+  }
+  :root[data-letters='big'] .pa-chip option::checkmark {
+    margin-inline: 2px 0;
+  }
+  /* on a phone the list is as wide as the page, and a long label takes two lines */
+  @media (max-width: 599px) {
+    .pa-chip select::picker(select) {
+      position-area: block-end span-all;
+      position-try-fallbacks: block-start span-all;
+      justify-self: start;
+      box-sizing: border-box;
+      width: calc(100vw - 40px);
+      min-width: 0;
+      margin: 6px 20px;
+    }
+    .pa-chip option {
+      white-space: normal;
+      overflow-wrap: break-word;
+    }
+    .pa-chip option > i {
+      flex: none; /* "(1)" never breaks */
+      white-space: nowrap;
+    }
+    .pa-chip option::checkmark {
+      flex: none;
+    }
+  }
+}

@@ -12,7 +12,7 @@ import { endSpace, leaveSpaces, spaceHeader, spaceRefusal } from './spaces.js';
 import { noteReply } from '../areas/organizations/itemSpace.js';
 import { refusalWords } from '../areas/organizations/otherSpace.js';
 import { isPlanLimit, markPlanLimit } from '../areas/settings/planLimit.js';
-import { expiryNext } from './signInReturn.js';
+import { expiryNext } from './sides.js';
 
 // --- Configuration ---
 // 1. Get the base URL for our backend API from the environment variables.
@@ -32,6 +32,8 @@ const apiClient = axios.create({
   timeout: 150000, // 150 seconds
 });
 
+const SIGN_IN = '/api/auth/token';
+
 // --- [CRITICAL MODIFICATION 1/2: REQUEST INTERCEPTOR] ---
 // This interceptor runs BEFORE every single request is sent by axios.
 apiClient.interceptors.request.use(
@@ -46,10 +48,11 @@ apiClient.interceptors.request.use(
     config.headers['X-Request-ID'] = config.mstRequestId;
     const token = localStorage.getItem('authToken');
 
-    // 2. If a token exists, attach it to the Authorization header.
+    // 2. If a token exists, attach it to the Authorization header. Not when signing in: a wrong password there, as in the
+    // school's short form, would look like the end of the sign-in that's open, and sign the person out (Phase 1.71).
     // The backend's `get_current_user` dependency is specifically looking for
     // this "Bearer <token>" format.
-    if (token) {
+    if (token && config.url !== SIGN_IN) {
       config.headers.Authorization = `Bearer ${token}`;
     }
 
@@ -137,7 +140,7 @@ apiClient.interceptors.response.use(
       // keeps its token in this tab (Phase 1.51), and the wizard, to its kept set-up (Phase 1.59); any other page
       // signs in afresh.
       const { pathname, search } = window.location;
-      if (pathname !== '/login') {
+      if (!/^\/login(\/|$)/.test(pathname)) {
         const next = expiryNext(pathname, search);
         window.location.href = next ? `/login?next=${encodeURIComponent(next)}` : '/login';
       }

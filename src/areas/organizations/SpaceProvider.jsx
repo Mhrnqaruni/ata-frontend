@@ -41,16 +41,6 @@ const SpaceContext = createContext(null);
 /** The shell's space (see SpaceProvider); null outside the teacher shell, such as in parent mode: no space items. */
 export const useSpace = () => useContext(SpaceContext);
 
-// Switching clears the page the teacher last had open in teacher mode, so Parent mode and back can't reopen an item
-// from the other space (SOT-2, Q14). ModeSwitch keeps it under this key.
-function forgetRoute(userId) {
-  try {
-    sessionStorage.removeItem(`mst.route.${userId}.teacher`);
-  } catch {
-    /* storage is optional */
-  }
-}
-
 /**
  * Holds { space, organization, known, isAdmin, switchSpace, pageKey }:
  * - space: { id, name } of this tab; id is null in Personal;
@@ -67,7 +57,9 @@ export function SpaceProvider({ children }) {
   enterUser(userId); // before the first read, so the first render already has this user's space; a repeat does nothing
   const stored = useSyncExternalStore(subscribeSpace, currentSpace);
   const [removed, setRemoved] = useState(null);
-  useLayoutEffect(() => openShell(), []);
+  useLayoutEffect(() => {
+    return openShell();
+  }, []);
 
   const spaces = useQuery({
     queryKey: spacesKey(userId),
@@ -100,7 +92,9 @@ export function SpaceProvider({ children }) {
   }, [inOrganisation]);
 
   // The other-space refusals name the organisation when the tab is in Personal (otherSpace.js).
-  useEffect(() => rememberOrganization(data?.organization ?? null), [data]);
+  useEffect(() => {
+    rememberOrganization(data?.organization ?? null);
+  }, [data]);
 
   // The server's list is the truth for this tab's space too: an organisation it doesn't list is one the teacher has
   // left or been removed from, or that an admin deleted, and a new name is learned here. To tell which, the organisation
@@ -117,14 +111,12 @@ export function SpaceProvider({ children }) {
   }, [data, stored.id, stored.name]);
 
   // Out of the organisation (a refused call, or the list above): the page was dropped and Personal is open already.
-  useEffect(
-    () =>
-      onSpaceEnded(({ name, saved, silent, deleted }) => {
-        navigate('/', { replace: true });
-        if (!silent) setRemoved({ name, saved, deleted, open: true });
-      }),
-    [navigate]
-  );
+  useEffect(() => {
+    return onSpaceEnded(({ name, saved, silent, deleted }) => {
+      navigate('/', { replace: true });
+      if (!silent) setRemoved({ name, saved, deleted, open: true });
+    });
+  }, [navigate]);
 
   const switchSpace = useCallback(
     async (spaceId, { reopen = false, to = '', name = '', message = '' } = {}) => {
@@ -145,14 +137,13 @@ export function SpaceProvider({ children }) {
       // and only then does the page move.
       resetTeacherSession();
       chooseSpace(id ? { id, name: orgName } : PERSONAL);
-      forgetRoute(userId);
       navigate(
         to || (reopen ? window.location.pathname + window.location.search : landingPath(window.location.pathname))
       );
       showSnackbar(message || (id ? SPACES.nowWorkingIn(orgName) : SPACES.nowPersonal), 'success');
       return true;
     },
-    [navigate, showSnackbar, userId]
+    [navigate, showSnackbar]
   );
 
   const generation = sessionGeneration();

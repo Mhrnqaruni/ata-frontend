@@ -14,7 +14,9 @@ const Sentence = ({ text }) => text.split('**').map((part, n) => (n % 2 ? <b key
 // because the dialog puts its content on the page after its own effects.
 function Why({ what, more }) {
   const box = useRef(null);
-  useEffect(() => box.current?.focus(), [what]);
+  useEffect(() => {
+    box.current?.focus();
+  }, [what]);
   return (
     <div className="owner-box" data-tone="warn" ref={box} tabIndex={-1}>
       <p className="owner-model-warn">

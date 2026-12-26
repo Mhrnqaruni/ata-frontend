@@ -100,3 +100,6 @@
 .home-performance button{min-height:32px;}
 @media(min-width:701px) and (max-width:1100px){.home-dashboard-grid>.home-performance{height:420px;min-height:420px;}}
 @media(max-width:700px){.home-dashboard-grid>.home-performance{height:450px;min-height:450px;}.home-performance-head{flex-direction:column;gap:8px;}.home-view-switch{align-self:flex-end;}.home-performance .home-chart-note{font-size:11px;line-height:16px;}.home-performance .home-trend-summary{margin-top:6px;}.home-overall-note{font-size:11px;}}
+/* a school side without a class (Phase 1.71) */
+.home-parent-line { margin: 20px 4px 0; font: 400 14px/20px var(--font-ui); color: var(--mst-ink-2); }
+.home-parent-line a { color: var(--mst-accent-ink, var(--mst-accent)); font-weight: 500; text-underline-offset: 3px; }

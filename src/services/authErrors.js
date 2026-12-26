@@ -23,7 +23,10 @@ export function authError(error, fallback) {
 }
 
 /** `GET /api/auth/options` as the pages hold it: { accountEmails }, true only for `{"account_emails": true}`. */
-export const readOptions = (data) => ({ accountEmails: data?.account_emails === true });
+export const readOptions = (data) => ({
+  accountEmails: data?.account_emails === true,
+  supportContact: String(data?.support_contact ?? ''),
+});
 
 /** A sent code (202): { expiresInMinutes, resendAfterSeconds }, with D1's 10 minutes and 60 seconds when unsaid. */
 export const readCodeSent = (data) => ({

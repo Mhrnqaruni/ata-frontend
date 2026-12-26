@@ -20,7 +20,9 @@ export function useRememberPage() {
   // Read when the page changes, so a space switch that lands a render before the new page can't file the old one.
   const key = useRef('');
   key.current = useBackKey();
-  useEffect(() => rememberBack(window.sessionStorage, key.current, location), [location]);
+  useEffect(() => {
+    rememberBack(window.sessionStorage, key.current, location);
+  }, [location]);
 }
 
 /** Where "Back to app" goes: the remembered page, or Home. It is read again after every page change. */

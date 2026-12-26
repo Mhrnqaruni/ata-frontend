@@ -253,13 +253,15 @@ export const IMPORT = {
   types: 'Question types',
   difficulty: 'How hard',
   levels: { easy: 'Easy', medium: 'Medium', hard: 'Hard' },
-  reading: 'AI is reading it. This can take a minute: keep this window open.',
+  reading: 'AI is reading it. This can take up to two minutes. Keep this window open.',
   check: 'You check every question before pupils get it.',
   run: 'Import questions',
   cancel: 'Cancel',
   none: 'AI found no questions in it. Try another file, or paste the text.',
   busy: 'AI is busy just now. Try again in a minute.',
-  added: (count) => `${plural(count, 'question', 'questions')} added`,
+  // `asked` only where AI writes the questions itself: sometimes it makes fewer than the teacher wanted.
+  added: (count, asked = 0) =>
+    count < asked ? `The AI made ${count} of ${asked} questions.` : `${plural(count, 'question', 'questions')} added`,
 };
 
 // Settings, step 3: the tiles and More options (design.md §3.5; SOT-13). Each tile's line says what pupils get.

@@ -1,0 +1,62 @@
+/* The result's and the waiting page's own small rules (Phase 1.71, design B5, B6). */
+/* Area: family */
+
+/* several sentences in one place: the longest keeps the space, so nothing moves when another one stands there */
+.rs-changing {
+  display: grid;
+}
+.rs-changing > * {
+  grid-area: 1 / 1;
+}
+.rs-changing > [data-off] {
+  visibility: hidden;
+}
+.pa .rs-quiet {
+  text-align: center;
+}
+/* a photo's place while it loads */
+.rs-photo {
+  display: grid;
+  place-items: center;
+  height: 220px;
+}
+.rs-photo > .pa-photo {
+  width: 100%;
+  height: 220px;
+}
+.rs-photo > .ph-doc {
+  width: 180px;
+  height: 220px;
+}
+
+/* the result: a row of small buttons under its head, which fill the line on a phone */
+.rs-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+@media (max-width: 599px) {
+  .rs-tools > * {
+    flex: 1 1 auto;
+  }
+}
+.rs-cards {
+  display: grid;
+  gap: 12px;
+}
+.rs-cards > p + p {
+  padding-top: 12px;
+  border-top: 1px solid var(--pa-line);
+}
+/* between a question and what to say once the answer has come */
+.pa .pa-say .rs-then {
+  margin: 14px 0 0;
+  color: var(--pa-ink-2);
+  font: 600 16px/24px var(--font-ui);
+}
+.pa .pa-say .rs-then + p {
+  margin-top: 2px;
+}
+.pa .rs-foot {
+  text-align: center;
+}

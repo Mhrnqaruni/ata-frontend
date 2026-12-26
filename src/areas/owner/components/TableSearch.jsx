@@ -11,7 +11,9 @@ export default function TableSearch({ placeholder, compact = false }) {
   const [params, setParams] = useSearchParams();
   const q = params.get('q') || '';
   const [typed, setTyped] = useState(q);
-  useEffect(() => setTyped(q), [q]);
+  useEffect(() => {
+    setTyped(q);
+  }, [q]);
   useEffect(() => {
     if (typed.trim() === q) return undefined;
     const timer = setTimeout(

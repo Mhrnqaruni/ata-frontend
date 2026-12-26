@@ -1,0 +1,14 @@
+/* The left half's two pictures (AuthStory.jsx): one over the other. The one that isn't shown keeps its place, hidden, so that */
+/* the change can measure both. The change itself: leftChange.js. */
+/* Area: identity */
+
+.mst-auth-story > [data-picture] { grid-area: 1 / 1; display: grid; place-items: center; width: 100%; animation: mst-auth-come 0.2s ease-out backwards; }
+.mst-auth-story[data-shows="marking"] > [data-picture="cards"],
+.mst-auth-story[data-shows="cards"] > [data-picture="marking"] { visibility: hidden; }
+
+/* less movement: one picture fades into the other */
+@media (prefers-reduced-motion: reduce) {
+  .mst-auth-story > [data-picture] { transition: opacity 0.15s linear, visibility 0.15s; }
+  .mst-auth-story[data-shows="marking"] > [data-picture="cards"],
+  .mst-auth-story[data-shows="cards"] > [data-picture="marking"] { opacity: 0; }
+}

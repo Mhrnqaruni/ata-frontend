@@ -2,6 +2,7 @@
 // and none that only repeats that the key has no answer (Phase 1.70, A3). Also what the AI wrote, and what is missing.
 // Area: assessments
 
+import { pattern } from '../../utils/oldPhones.js';
 import { ownLabels, questionLabels, questionName, shortLabel } from '../../utils/questionLabels.js';
 
 const blank = (value) => !String(value ?? '').trim();
@@ -35,7 +36,11 @@ function placeOf(note, hasKey) {
 // Whether a note names a reading itself, as a word of its own: "4" isn't in "14" or "4.5".
 function names(note, reading) {
   const literal = reading.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(`(?<![\\p{L}\\p{N}]|\\d[.,])${literal}(?![\\p{L}\\p{N}]|[.,]\\d)`, 'u').test(note);
+  const alone = pattern(
+    () => new RegExp(`(?<![\\p{L}\\p{N}]|\\d[.,])${literal}(?![\\p{L}\\p{N}]|[.,]\\d)`, 'u'),
+    () => new RegExp(`${literal}(?![\\p{L}\\p{N}]|[.,]\\d)`, 'u')
+  );
+  return alone.test(note);
 }
 
 // The other readings to show under a note: each once, without those in its own words.

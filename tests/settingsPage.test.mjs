@@ -14,11 +14,12 @@ export { readPlanMe, readNotice, readAllowance } from './src/services/plansServi
 
 const NOW = Date.parse('2026-11-24T12:00:00Z');
 
-test('before launch only Account and Appearance show in Personal, and the school adds Organisation', () => {
-  assert.deepEqual(r.visibleSections({ launched: false, inOrganisation: false }), ['account', 'appearance']);
+test('before launch Account, Appearance and Switch to parent show in Personal, and the school adds Organisation', () => {
+  assert.deepEqual(r.visibleSections({ launched: false, inOrganisation: false }), ['account', 'appearance', 'switch']);
   assert.deepEqual(r.visibleSections({ launched: false, inOrganisation: true }), [
     'account',
     'appearance',
+    'switch',
     'organisation',
   ]);
 });
@@ -29,11 +30,13 @@ test('after launch Personal has Plan and billing and Usage; the school has the p
     'plan',
     'usage',
     'appearance',
+    'switch',
   ]);
   assert.deepEqual(r.visibleSections({ launched: true, inOrganisation: true }), [
     'account',
     'usage',
     'appearance',
+    'switch',
     'organisation',
   ]);
 });

@@ -5,7 +5,7 @@
 import { useEffect, useState } from 'react';
 import { Link as RouterLink } from 'react-router-dom';
 import { Alert, Button, Stack } from '@mui/material';
-import AuthFrame from '../../components/auth/AuthFrame';
+import AuthCard from '../../components/auth/AuthCard';
 import LabeledField from '../../components/auth/LabeledField';
 import useAccountEmails from '../../components/auth/useAccountEmails';
 import authService from '../../services/authService';
@@ -62,21 +62,21 @@ export default function ResetPasswordPage() {
 
   if (state === 'done') {
     return (
-      <AuthFrame description={RESET.doneDescription} title={RESET.doneTitle}>
+      <AuthCard shared description={RESET.doneDescription} title={RESET.doneTitle}>
         {SIGN_IN}
-      </AuthFrame>
+      </AuthCard>
     );
   }
   if (state === 'invalid') {
     const [bad, noLink] = emails.on ? [RESET.badEmailed, RESET.noLinkEmailed] : [RESET.badDescription, RESET.noLink];
     return (
-      <AuthFrame description={token ? bad : noLink} title={RESET.badTitle}>
+      <AuthCard shared description={token ? bad : noLink} title={RESET.badTitle}>
         {emails.on ? NEW_LINK : SIGN_IN}
-      </AuthFrame>
+      </AuthCard>
     );
   }
   return (
-    <AuthFrame description={RESET.description} title={RESET.title}>
+    <AuthCard shared description={RESET.description} title={RESET.title}>
       <form noValidate onSubmit={submit}>
         <Stack spacing={2}>
           {error ? <Alert severity="error">{error}</Alert> : null}
@@ -116,6 +116,6 @@ export default function ResetPasswordPage() {
           </Button>
         </Stack>
       </form>
-    </AuthFrame>
+    </AuthCard>
   );
 }

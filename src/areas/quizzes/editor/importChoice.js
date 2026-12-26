@@ -21,6 +21,9 @@ export const importDefaults = () => ({
 /** Teaching material needs at least one kind of question for AI to write. */
 export const typesOk = (choice) => choice.kind !== 'lecture_material' || choice.types.length > 0;
 
+/** How many questions AI was asked to write; 0 for a teacher's own, which are as many as the paper has. */
+export const askedFor = (choice) => (choice.kind === 'lecture_material' ? choice.count : 0);
+
 /**
  * The body of POST /api/shared-library/files/{id}/quiz-questions (SOT-4): `pages` ("41-60") only for a long PDF. The
  * names are SOT-4's; the year, the types and the difficulty are what the worksheet form sends as well, and only for

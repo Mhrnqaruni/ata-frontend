@@ -1,0 +1,30 @@
+/* The two cards beside "Are you a parent or a teacher?" (BothSides.jsx). They stand still; how they come: leftChange.js. */
+/* The papers and the tile are the grading line's (auth.css, .gl-…). */
+/* Area: identity */
+
+.bs { display: grid; gap: 24px; width: min(520px, 100%); margin: 0; padding: 0; list-style: none; }
+.bs > li { position: relative; display: grid; gap: 16px; padding: 25px 29px 27px; }
+/* A card's surface, the same in light and dark: the left half is always deep blue. It's a layer under both cards, so that */
+/* the tile and the sheets fly over it while it's still clear. */
+.bs > li::before { content: ""; position: absolute; inset: 0; z-index: -1; border: 1px solid rgb(255 255 255 / 0.2); border-radius: 24px; background: rgb(255 255 255 / 0.07); }
+.bs h2 { display: flex; align-items: center; gap: 12px; margin: 0; font: 600 24px/1.2 var(--font-display); letter-spacing: -0.02em; color: var(--ink); }
+.bs h2 svg { width: 28px; height: 28px; fill: var(--accent-ink); }
+.bs p { margin: 0; font: 400 18px/1.45 var(--font-ui); color: var(--ink); text-wrap: balance; }
+
+.bs-pic { display: block; width: 100%; height: auto; max-height: 132px; overflow: visible; }
+.bs-in, .bs-tile, .bs-out { transform-box: fill-box; transform-origin: center; }
+.bs .gl-sheet-pen { stroke-width: 2.6; }
+.bs-under { opacity: 0.55; }
+.bs-way { fill: none; stroke: var(--ink-2); stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; }
+.bs .gl-tile-box { stroke: var(--accent); stroke-width: 1.75; }
+.bs-star { fill: #8fb0ff; }
+.bs-say path { fill: #ffe98a; }
+.bs-say text { fill: #15181d; font: 600 16px var(--font-ui); }
+.bs-mark { fill: #3a55d0; }
+.bs-marks { fill: #fff; font: 600 14px var(--font-ui); }
+.bs-ticks { fill: none; stroke: #1e7a35; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+
+@media (max-height: 700px) {
+  .bs { gap: 16px; }
+  .bs > li { padding: 17px 23px; gap: 10px; }
+}

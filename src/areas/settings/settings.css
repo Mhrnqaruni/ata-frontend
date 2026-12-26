@@ -37,9 +37,13 @@
 /* The two cards keep their legend for screen readers; the section's own title already says Appearance to everyone else. */
 .mst-set-appearance .mst-choices-legend { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
+/* "Switch to parent" (Phase 1.71) */
+.mst-set-switch { display: grid; justify-items: start; gap: 16px; padding-block: 18px; }
+.mst-set-switch p { margin: 0; max-width: 60ch; font-size: 15px; line-height: 24px; color: var(--mst-ink); }
 
 @media (max-width: 599px) {
   .mst-set-card { padding: 4px 16px; }
+  .mst-set-card.mst-set-switch { padding-block: 18px; }
   .mst-set-row { flex-wrap: wrap; gap: 4px 12px; }
   .mst-set-key { width: 100%; font-size: 12px; line-height: 16px; }
   .mst-set-val { flex: 1 1 60%; }

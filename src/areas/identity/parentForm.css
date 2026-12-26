@@ -1,0 +1,6 @@
+/* The parents' form (ParentFormPage.jsx; design C1 of Phase 1.71's follow-up): "Back" under the logo, and "Free to use". */
+/* Area: identity */
+
+.pa .pa-back-in { align-self: flex-start; margin-left: -8px; }
+.pa-free { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 8px; align-items: center; font-weight: 600; }
+.pa-free svg { width: 24px; height: 24px; fill: var(--pa-ok); }

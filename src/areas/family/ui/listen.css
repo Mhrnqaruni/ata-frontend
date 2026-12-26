@@ -1,0 +1,75 @@
+/* "Listen": the turning ring and the square for "Stop", both as big as its loudspeaker, and the words under it when no */
+/* voice could read (follow-up 2, K5). A quiz's help button waits with the same ring. */
+/* Area: family */
+.pa-listen-ring {
+  width: 20px;
+  height: 20px;
+  margin: 2px;
+  border: 3px solid var(--pa-blue-tint);
+  border-top-color: var(--pa-blue-ink);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pa-listen-ring {
+    animation: pa-turn 1.1s linear infinite; /* parent.css */
+  }
+}
+.pa-listen-stop {
+  width: 14px;
+  height: 14px;
+  margin: 5px;
+  border-radius: 3px;
+  background: currentColor;
+}
+/* "One moment…" is wider than "Listen". Where there's no room for it, it takes two short lines in the same 40 px, so
+   that nothing else moves: over a question it has what the count leaves; in a yellow box on a phone it's no wider than
+   the room that say.css keeps beside the name */
+.quiz-top > .pa-listen {
+  flex: 1 1 0;
+  max-width: max-content;
+}
+.pa .pa-listen[data-coming] {
+  padding-block: 2px;
+  overflow-wrap: normal; /* the chat would break it letter by letter */
+  line-height: 1;
+  text-align: start;
+}
+@media (max-width: 439px) {
+  .pa .pa-say > button.pa-listen[data-coming] {
+    width: min-content;
+    padding-inline: 7px 9px;
+  }
+}
+/* with the phone's biggest letters the button over a question takes a line of its own */
+:root[data-letters='big'] .quiz-top {
+  flex-wrap: wrap;
+}
+:root[data-letters='big'] .quiz-top > .pa-listen {
+  margin-inline-start: auto;
+}
+.pa .pa-listen-failed {
+  margin: 0 0 10px;
+  scroll-margin-bottom: 96px; /* clear of the bar at the foot */
+  font-size: 15px;
+  line-height: 22px;
+  text-align: right;
+}
+/* in a yellow box they stand under its name and "Listen" stays in its corner; they're as small in a talk as on a page
+   (a child with bigger writing gets them bigger, as everything) */
+.pa:not([data-bigger]) .pa-say > p.pa-listen-failed {
+  margin: 0 0 8px;
+  padding-top: 8px;
+  font-size: 15px;
+  line-height: 22px;
+}
+/* an answer from before has no name over them: they begin under the button */
+:root:not([data-letters='big']) .pa .pa-say > .pa-listen:first-child + p.pa-listen-failed {
+  padding-top: 44px;
+}
+/* over a quiz's and a test's question they take a line of their own */
+.quiz-top:has(> .pa-listen-failed) {
+  flex-wrap: wrap;
+}
+.quiz-top > .pa-listen-failed {
+  flex-basis: 100%;
+}
