@@ -1,0 +1,23 @@
+/* The yellow box's name on one line with "Listen", on a page (Say.jsx) and in a talk (Answer.jsx): a long name takes */
+/* a second line instead of running under it. */
+/* Area: family */
+.pa .pa-say[data-listen] {
+  padding-top: 14px;
+}
+.pa .pa-say[data-listen] .pa-say-name {
+  max-width: calc(100% - 112px);
+  margin-top: 6px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+/* "Listen" takes a line of its own with the phone's biggest letters, and in a talk's box without a name */
+:root[data-letters='big'] .pa .pa-say[data-listen] .pa-say-name {
+  max-width: 100%;
+}
+:root[data-letters='big'] .pa-say[data-listen] > .pa-listen,
+.pa-answer .pa-say[data-listen]:not([data-said]) > .pa-listen {
+  position: static;
+  display: flex;
+  width: fit-content;
+  margin: 0 0 10px auto;
+}

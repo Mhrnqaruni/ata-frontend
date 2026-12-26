@@ -7,6 +7,7 @@ import { useNavigate } from 'react-router-dom';
 import authService from '../services/authService';
 import api from '../services/api';
 import { resetTeacherSession, sessionGeneration } from '../services/queryCache.js';
+import { leaveSide } from '../services/sides.js';
 import { leaveSpaces } from '../services/spaces.js';
 import { nextTry } from '../services/serverWatch.js';
 import * as wizardDraft from '../areas/assessments/wizardDraft.js';
@@ -116,6 +117,7 @@ export const AuthProvider = ({ children }) => {
   const logout = useCallback(() => {
     resetTeacherSession();
     leaveSpaces(); // the tab's space goes and the organisation's name with it; only its id is kept for next time
+    leaveSide(); // the device keeps its side, so /login is as light or dark as it was here (Phase 1.71)
     wizardDraft.clear(); // signing out keeps no set-up; an expiry (a 401) does, to come back to (SOT-5)
     setUser(null);
     setIsAuthLoading(false);
@@ -130,6 +132,15 @@ export const AuthProvider = ({ children }) => {
     return data;
   }, []);
   const register = useCallback((payload) => authService.register(payload), []);
+  // Signs in afresh while staying signed in, for a page that wants a new sign-in: a wrong password changes nothing.
+  const email = user?.email;
+  const renewSignIn = useCallback(
+    async (password) => {
+      const { access_token } = await authService.login(email, password);
+      localStorage.setItem('authToken', access_token);
+    },
+    [email]
+  );
   // Reads the account again, returning it: joining through an invite link gives a parent-only account teacher mode.
   const refreshUser = useCallback(async () => {
     const generation = sessionGeneration();
@@ -138,8 +149,11 @@ export const AuthProvider = ({ children }) => {
     return current;
   }, []);
   const value = useMemo(
-    () => ({ user, isAuthenticated: !!user, isAuthLoading, login, logout, register, enableMode, refreshUser }),
-    [user, isAuthLoading, login, logout, register, enableMode, refreshUser]
+    () => ({
+      ...{ user, isAuthenticated: !!user, isAuthLoading },
+      ...{ login, renewSignIn, logout, register, enableMode, refreshUser },
+    }),
+    [user, isAuthLoading, login, renewSignIn, logout, register, enableMode, refreshUser]
   );
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 };

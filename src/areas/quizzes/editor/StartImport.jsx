@@ -29,10 +29,10 @@ export default function StartImport({ dispatch }) {
     <ImportWithAI
       open={open}
       onClose={() => setOpen(false)}
-      onAdd={(questions) => {
+      onAdd={(questions, asked) => {
         dispatch({ type: 'append', questions });
         setOpen(false);
-        showSnackbar(IMPORT.added(questions.length), 'success');
+        showSnackbar(IMPORT.added(questions.length, asked), 'success');
       }}
     />
   );

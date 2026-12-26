@@ -3,6 +3,7 @@
 // Area: shared_library
 
 import api from './api';
+import { QUIZ_MAKING_MS } from './waits';
 
 const FILES = '/api/shared-library/files';
 const filePath = (fileId) => `${FILES}/${encodeURIComponent(fileId)}`;
@@ -164,6 +165,6 @@ export const getFileContent = (fileId, { inline = false, signal } = {}) =>
  * question_count, instructions, … }. Answers the worksheet import's { questions }.
  */
 export async function makeQuestions(fileId, body, { signal } = {}) {
-  const { data } = await api.post(`${filePath(fileId)}/quiz-questions`, body, { signal });
+  const { data } = await api.post(`${filePath(fileId)}/quiz-questions`, body, { signal, timeout: QUIZ_MAKING_MS });
   return data;
 }

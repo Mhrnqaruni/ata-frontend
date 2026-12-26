@@ -1,0 +1,114 @@
+/* A parent's own labels (design K23): words with a small tag, on a row and under a thing's name, and in their window. */
+/* Area: family */
+
+.pa-labels {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 14px;
+  margin-top: 2px;
+}
+.pa .pa-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  color: var(--pa-ink-2);
+  font: 500 16px/24px var(--font-ui);
+  overflow-wrap: anywhere;
+}
+.pa .pa-tag svg {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  fill: currentColor;
+}
+
+/* under a thing's name, with the small button at the end */
+.pa-labels:has(> button) {
+  align-items: center;
+  gap: 8px 14px;
+}
+.pa-result .pa-labels {
+  margin-top: 10px;
+}
+.pa .pa-labels > button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 2px 12px 3px 8px;
+  text-align: start;
+  border: 1.5px solid var(--pa-soft-edge);
+  border-radius: 10px;
+  background: var(--pa-card);
+  box-shadow: 0 2px 0 var(--pa-soft-edge);
+  color: var(--pa-blue-ink);
+  font: 600 15px/22px var(--font-ui);
+  cursor: pointer;
+}
+.pa .pa-labels > button::after {
+  content: '';
+  position: absolute;
+  inset: -7px -3px; /* 44 px to press */
+}
+.pa .pa-labels > button svg {
+  width: 18px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* the window: a press puts a label on or takes it off */
+.pa-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.pa .pa-toggles button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 4px 14px;
+  text-align: start; /* a label of two lines begins beside its tick */
+  border: 1.5px solid var(--pa-soft-edge);
+  border-radius: 13px;
+  background: var(--pa-card);
+  box-shadow: 0 2px 0 var(--pa-soft-edge);
+  color: var(--pa-ink);
+  font: 500 16px/22px var(--font-ui);
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.pa .pa-toggles [aria-pressed='true'] {
+  border-color: var(--pa-blue);
+  background: var(--pa-blue);
+  box-shadow: 0 2px 0 var(--pa-blue-deep);
+  color: #fff;
+  font-weight: 600;
+}
+.pa .pa-toggles svg {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin-left: -4px;
+  fill: currentColor;
+}
+.pa-toggles [aria-pressed='false'] svg {
+  display: none;
+}
+.pa-addone {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+  margin-top: 4px;
+}
+:root[data-letters='big'] .pa-addone {
+  grid-template-columns: minmax(0, 1fr); /* else it shows four letters */
+}
+@media (hover: hover) {
+  .pa :is(.pa-labels > button, .pa-toggles button):hover {
+    border-color: var(--pa-blue-ink);
+  }
+}

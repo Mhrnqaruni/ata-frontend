@@ -1,0 +1,80 @@
+/* The rows of a child's work (design K17): the line under the title, and the drawn button at the right end. */
+/* Area: family */
+
+/* The dot between two facts lies at the left of the second one. Where that one begins a line, the dot is cut off. */
+.pa-facts {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  margin-left: -17px;
+  clip-path: inset(0 0 0 17px);
+  font-size: 16px;
+  line-height: 23px;
+}
+.pa-facts > * {
+  position: relative;
+  min-width: 0;
+  margin-left: 17px;
+}
+.pa-facts > * + *::before {
+  content: '·';
+  content: '·' / ''; /* a screen reader doesn't say it */
+  position: absolute;
+  left: -11px;
+}
+.pa-facts > [data-tone] {
+  color: var(--pa-ink);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pa-facts > [data-tone='all'] {
+  color: var(--pa-ok);
+}
+.pa-facts > [data-tone='need'] {
+  color: var(--pa-warn);
+}
+/* the chat beside it, and how much is in it */
+.pa-talked {
+  white-space: nowrap;
+}
+.pa .pa-talked svg {
+  width: 17px;
+  height: 17px;
+  margin-right: 4px;
+  fill: currentColor;
+  vertical-align: -3px;
+}
+/* not looked at yet; no dot follows it */
+.pa-facts > [data-new] {
+  margin-right: -7px;
+  padding: 0 8px;
+  border-radius: 7px;
+  background: var(--pa-blue-tint);
+  color: var(--pa-blue-ink);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 22px;
+}
+.pa-facts > [data-new] + *::before {
+  content: none;
+}
+
+/* as the small button, only lower: it isn't pressed by itself. Without room beside the words it goes under them */
+.pa .pa-work > .pa-do {
+  flex: none;
+  gap: 6px;
+  min-height: 38px;
+  margin-left: auto;
+  padding: 0 14px;
+}
+.pa .pa-do svg {
+  width: 20px;
+  height: 20px;
+  margin-left: -3px;
+}
+@media (max-width: 599px) {
+  .pa .pa-work > .pa-do {
+    min-height: 36px;
+    padding: 0 11px;
+  }
+}

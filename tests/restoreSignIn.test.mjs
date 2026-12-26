@@ -104,6 +104,7 @@ async function openApp(reply) {
   return {
     now: () => ({ ...seen, token: storage.get('authToken') ?? null, calls, shown: watch.getWatch().cause }),
     close: () => act(async () => tree.unmount()),
+    api,
   };
 }
 
@@ -181,6 +182,23 @@ test('restore(): any other reply, or a cancel, keeps the token and stops', async
     assert.equal(app.now().calls, 1, `${name}: never asked again`);
     await app.close();
   }
+});
+
+test('a wrong password typed inside the app doesn’t end the sign-in that is open (Phase 1.71)', async (t) => {
+  setUp(t);
+  const app = await openApp(null);
+  const sent = [];
+  app.api.defaults.adapter = (config) => {
+    sent.push(config.headers.Authorization ?? null);
+    return refused(401, { detail: 'Incorrect email or password' })(config);
+  };
+  await act(async () => {
+    await assert.rejects(app.api.post('/api/auth/token', 'username=a'), (error) => error.response.status === 401);
+    await flush();
+  });
+  assert.deepEqual(app.now(), { ...signedIn, calls: 1, shown: null }, 'still signed in');
+  assert.deepEqual(sent, [null], 'signing in sends no kept sign-in along');
+  await app.close();
 });
 
 test('restore(): asking again stops when the app closes, or when another tab signs out', async (t) => {

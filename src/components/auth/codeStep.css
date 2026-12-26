@@ -1,4 +1,4 @@
-/* Sign-up's code step (Phase 1.65, design.md §3.2, §6): the code in GeistMono, the address that wraps anywhere, and */
+/* Sign-up's code page (Phase 1.65, design.md §3.2, §6): the code in GeistMono, the address that wraps anywhere, and */
 /* the bottom line's countdown and link buttons. auth.css can't grow, so these live beside it. */
 /* Area: identity */
 
@@ -49,17 +49,17 @@
   outline: none;
 }
 .mst-code-links .MuiLink-button.Mui-focusVisible::after {
-  content: "";
+  content: '';
   position: absolute;
   inset: 2px -4px 14px;
   pointer-events: none;
   border: 2px solid var(--accent-ink);
   border-radius: 4px;
 }
-.mst-code-links > span[aria-hidden="true"] {
+.mst-code-links > span[aria-hidden='true'] {
   margin-inline: 4px;
 }
-/* from an invitation, "Already have an account? Sign in" sits 8 px under the links' tap area (S7.4 check, N7) */
-.mst-code-links + .mst-auth-signup {
-  margin-top: 28px;
+/* "Already have an account? Sign in" (Phase 1.71), clear of the links' tap area */
+.mst-code-none {
+  margin: 24px 0 0;
 }

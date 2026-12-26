@@ -15,6 +15,7 @@ import { SectionLoading } from './SectionLoading';
 import { sectionLine } from './sectionLine';
 import { SETTINGS_PATH, fallbackPath, sectionFor } from './sections';
 import SettingsNav from './SettingsNav';
+import SwitchSection from './SwitchSection';
 import UsageSection from './UsageSection';
 import { useBackToApp } from './useBackToApp';
 import { useSettingsGroups } from './useSettingsGroups';
@@ -28,6 +29,7 @@ const VIEWS = {
   members: MembersSection,
   organisation: OrgSettingsSection,
   appearance: AppearanceSection,
+  switch: SwitchSection,
 };
 const OWN_HEADER = ['members']; // Members' title row carries its own button, so the section draws it
 const WIDE = '(min-width:900px)';

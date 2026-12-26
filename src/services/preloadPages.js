@@ -5,8 +5,21 @@
 import { pageSettled } from './pageViews.js';
 
 const WAIT_MS = 1000; // before the first turn, and between checks while the open page loads or the tab is offline
+const LOOK_MS = 200; // the same for what the next press needs
 const SLOW = new Set(['slow-2g', '2g', '3g']); // D7. navigator.connection exists in Chromium only
 const holdBack = () => Boolean(navigator.connection?.saveData || SLOW.has(navigator.connection?.effectiveType));
+
+// What the next press needs, such as the menu's other pages or Home beside a sign-in: all together as soon as the open
+// page has loaded, and on a slow line too (Phase 1.71). A failed one says so where it's shown. Returns the stop function.
+export function preloadNext(pages, settled = pageSettled) {
+  let timer = null;
+  const look = () => {
+    if (!settled() || navigator.onLine === false) timer = setTimeout(look, LOOK_MS);
+    else for (const page of pages) page.preload().catch(() => {});
+  };
+  timer = setTimeout(look, LOOK_MS);
+  return () => clearTimeout(timer);
+}
 
 // pages: lazyPage() components, in order. Returns the stop function. Each turn waits for a timer, then for idle time
 // where the browser has requestIdleCallback (Safari doesn't, so the timer stands in). A turn stops for good at the end

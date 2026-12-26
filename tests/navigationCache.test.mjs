@@ -387,17 +387,24 @@ test('parent drafts survive authenticated reload but clear on account reset', ()
   delete globalThis.sessionStorage;
 });
 
-test('unconfirmed progress is marked unsaved and blocked, not silently overwritten', async () => {
+test('a save that failed is said and goes again first; a clash between two phones stops', async () => {
   reset();
   let progress;
+  let line = 'off';
+  const saved = [];
   api.defaults.adapter = async (config) => {
     if (config.method === 'get') return response(config, { revision: 0, data: {} });
-    throw new Error('offline');
+    if (line === 'off') throw new Error('offline');
+    if (line === 'clash') throw Object.assign(new Error('409'), { config, response: { status: 409, data: {} } });
+    const { data } = JSON.parse(config.data);
+    saved.push(data.index);
+    return response(config, { revision: saved.length, data });
   };
   function Probe() {
     progress = runtime.useActivityProgress({ childId: 'child', id: 'activity' }, { index: 0 });
     return null;
   }
+  const afterASave = () => act(async () => new Promise((resolve) => setTimeout(resolve, 350)));
   let tree;
   await act(async () => {
     tree = Renderer.create(React.createElement(Probe));
@@ -406,12 +413,21 @@ test('unconfirmed progress is marked unsaved and blocked, not silently overwritt
   assert.equal(progress.ready, true);
   act(() => progress.update({ index: 1 }));
   assert.equal(progress.saving, true);
-  await act(async () => {
-    await new Promise((resolve) => setTimeout(resolve, 350));
-  });
-  assert.ok(typeof progress.error === 'string' && progress.error.length > 0);
+  await afterASave();
+  assert.match(progress.error, /You can go on/);
   assert.equal(progress.saving, false);
+  assert.equal(progress.conflict, false);
+  line = 'on';
   act(() => progress.update({ index: 2 }));
-  assert.equal(progress.value.index, 1);
+  assert.equal(progress.value.index, 2);
+  await afterASave();
+  assert.equal(progress.error, '');
+  assert.deepEqual(saved, [1, 2]);
+  line = 'clash';
+  act(() => progress.update({ index: 3 }));
+  await afterASave();
+  assert.equal(progress.conflict, true);
+  act(() => progress.update({ index: 4 }));
+  assert.equal(progress.value.index, 3);
   act(() => tree.unmount());
 });

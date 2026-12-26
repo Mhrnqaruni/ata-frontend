@@ -1,16 +1,17 @@
-// Parent mode's addresses (Phase 1.37, S2.3a, S2.4; C-1): the one link helper, old-style links, where /family opens
-// and where the child switcher goes.
+// Parent mode's addresses (Phase 1.37, S2.3a, S2.4; C-1; Phase 1.71, design B15): the one link helper, old addresses,
+// where the child switcher goes and what this browser remembers.
 // Area: family
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   childOf,
   familyPath,
+  oldAddress,
   oldLinkPath,
   safeFamilyReturn,
-  startPath,
   switchPath,
 } from '../src/areas/family/familyPaths.js';
+import { currentChild, rememberPage } from '../src/areas/family/familyMemory.js';
 
 test('familyPath builds every family address, with and without a chat', () => {
   assert.equal(familyPath('c1'), '/family/children/c1');
@@ -34,8 +35,8 @@ test('the switcher keeps the section, and drops a result id and a chat (S2.4)', 
   assert.equal(switchPath('/family/children/c1', 'c2'), '/family/children/c2');
 });
 
-test('an old-style link goes to the Notebook at its chat, or to the child page', () => {
-  assert.equal(oldLinkPath('?child=c1&chat=k9'), '/family/children/c1/notebook?chat=k9');
+test('an old-style link goes to its talk, or to the child’s Home', () => {
+  assert.equal(oldLinkPath('?child=c1&chat=k9'), '/family/children/c1/ask/k9');
   assert.equal(oldLinkPath('?child=c1'), '/family/children/c1');
   assert.equal(oldLinkPath(''), '');
   assert.equal(oldLinkPath('?chat=k9'), '');
@@ -57,14 +58,40 @@ test('sign-in returns only to a same-site family path, kept with its query (S2.3
     assert.equal(safeFamilyReturn(refused), '', String(refused));
 });
 
-test('/family opens the last family page, else the current child, else the first child, else setup', () => {
-  const children = [{ id: 'c1' }, { id: 'c2' }, { id: 'gone', isActive: false }];
-  const last = '/family/children/c2/notebook?chat=k9';
-  assert.equal(startPath({ last, current: 'c1', children }), last);
-  // A last page whose child was removed falls through to the current child.
-  assert.equal(startPath({ last: '/family/children/gone/notebook', current: 'c2', children }), '/family/children/c2');
-  assert.equal(startPath({ last: '', current: 'c2', children }), '/family/children/c2');
-  assert.equal(startPath({ last: '', current: 'unknown', children }), '/family/children/c1');
-  assert.equal(startPath({ last: '', current: '', children: [{ id: 'gone', isActive: false }] }), '');
-  assert.equal(startPath({ last: '', current: '', children: [] }), '');
+test('each old address leads to the page that does its job now (design B15)', () => {
+  const to = (rest, search) => oldAddress(`/family/children/c1${rest}`, search);
+  for (const list of ['homework', 'activities', 'quizzes', 'flashcards', 'mind-maps', 'stories', 'profile'])
+    assert.equal(to(`/${list}`), '/family/children/c1/work', list);
+  assert.equal(to('/notebook'), '/family/children/c1/ask');
+  assert.equal(to('/notebook', '?chat=k9'), '/family/children/c1/ask/k9');
+  assert.equal(to('', '?dialog=make-quiz'), '/family/children/c1/practise');
+  assert.equal(to('/quizzes', '?dialog=make-flashcards'), '/family/children/c1/practise');
+  for (const dialog of ['check', 'upload', 'add-pages'])
+    assert.equal(to('', `?dialog=${dialog}`), '/family/children/c1');
+  assert.equal(to('/homework', '?dialog=check'), '/family/children/c1');
+  assert.equal(to('', '?dialog=edit-child'), '/family/settings/children/c1');
+  assert.equal(to('/profile', '?dialog=remove-child'), '/family/settings/children/c1');
+  assert.equal(to('', '?dialog=something'), '/family/children/c1');
+  // Pages of today stay: Home, a result (with its own windows) and an explanation from an old talk.
+  assert.equal(to(''), null);
+  assert.equal(to('/'), null);
+  assert.equal(to('/homework/a1', '?dialog=add-pages'), null);
+  assert.equal(to('/quizzes/a1', '?dialog=topics'), null);
+  assert.equal(to('/notebook/explanations/a8'), null);
+  assert.equal(to('/work'), null);
+  assert.equal(oldAddress('/family', '?dialog=upload'), null);
+});
+
+test('the child used last is remembered on the device, not only in the tab', () => {
+  const store = () => {
+    const kept = new Map();
+    return { kept, getItem: (key) => kept.get(key) ?? null, setItem: (key, value) => kept.set(key, value) };
+  };
+  const [device, tab] = [store(), store()];
+  Object.assign(globalThis, { localStorage: device, sessionStorage: tab });
+  rememberPage('u1', '/family/children/c2/quizzes', '');
+  rememberPage('u1', '/family/settings', '');
+  assert.equal(currentChild.read('u1'), 'c2');
+  assert.equal(tab.kept.size, 0);
+  assert.deepEqual([...device.kept.values()], ['c2']);
 });

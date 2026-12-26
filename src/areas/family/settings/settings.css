@@ -1,0 +1,82 @@
+/* The parents' Settings (Phase 1.71, design A9): groups in one column. The rows, cards and buttons are parent.css's. */
+/* Area: family */
+
+.pa-part {
+  display: grid;
+  gap: 12px;
+  margin-top: 8px;
+}
+.pa-part > .pa-h2[id] {
+  scroll-margin-top: 80px; /* an address that names this part shows it below the bar */
+}
+.pa-part > .pa-card + .pa-btn {
+  margin-top: 12px;
+}
+.pa-row.pa-fact {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.pa-fact b {
+  overflow-wrap: anywhere;
+}
+.pa .pa-blue {
+  color: var(--pa-blue-ink);
+}
+.pa-look {
+  display: flex;
+  flex-wrap: wrap; /* with very big letters one stands under the other */
+  gap: 12px;
+}
+.pa-look > .pa-btn {
+  flex: 1 1 130px;
+  width: auto;
+}
+
+/* A child's own pages (design C11): the letter beside the name, and the ticks of "What's hard", one card with lines. */
+.pa .pa-child-head {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.pa .pa-child-head .pa-face {
+  width: 56px;
+  height: 56px;
+  font-size: 22px;
+}
+.pa .pa-child-head .pa-h1 {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.pa-lead-2 {
+  display: grid;
+  gap: 4px;
+}
+.pa .pa-chapters {
+  display: block;
+  padding-block: 4px;
+}
+.pa .pa-chapters .pa-tick {
+  align-items: start; /* the box stands beside the first line */
+  padding: 10px 0;
+}
+.pa .pa-chapters .pa-tick > span {
+  min-width: 0;
+  padding-top: 2px;
+  overflow-wrap: break-word;
+  hyphens: auto;
+}
+.pa-chapters .pa-tick + .pa-tick {
+  border-top: 1px solid var(--pa-line);
+}
+.pa-chapters .pa-small {
+  display: block;
+}
+.pa-chapters b {
+  font-weight: 600;
+}
+.pa .pa-field textarea.pa-note {
+  min-height: 104px;
+}
+.pa .pa-foot.pa-save {
+  display: grid;
+  gap: 10px;
+}

@@ -1,0 +1,173 @@
+/* The paper of a result (design C9): the circle, the words to the child, and every question. It goes with papers.css. */
+/* Area: family */
+.pp-hero {
+  display: flex;
+  gap: 26px;
+  align-items: center;
+  min-height: calc(132px + 48px * var(--air));
+  padding: calc(24px * var(--air)) 28px;
+  border: 1.5px solid #c9d4f5;
+  border-radius: 22px;
+  background: #eef2fd;
+}
+.pp-ring {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 132px;
+  min-height: 132px;
+}
+.pp-ring svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+.pp-ring b {
+  position: relative;
+  font: 600 36px/1 var(--font-display);
+  letter-spacing: -0.03em;
+}
+.pp-hero strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 600;
+}
+.pp-hero p {
+  margin-top: 6px;
+  color: var(--grey);
+  font-size: 15px;
+}
+.pp-dear {
+  margin-top: calc(22px * var(--air));
+  padding: calc(18px * var(--air)) 22px calc(20px * var(--air));
+  border-radius: 16px;
+  background: #fff3bf;
+  font-size: 19px;
+}
+.pp-dear b {
+  display: block;
+  font-size: 15px;
+}
+.pp-topics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0 28px;
+  padding: calc(22px * var(--air)) 0 calc(6px * var(--air));
+}
+.pp-topics h2 {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+.pp-topics [data-sign] {
+  display: flex;
+}
+.pp-topics [data-sign='right'] {
+  color: var(--ok);
+}
+.pp-topics [data-sign='next'] {
+  color: var(--blue);
+}
+.pp-topics p {
+  padding: 6px 0 0 32px;
+}
+.pp .pp-every {
+  padding: calc(20px * var(--air)) 0 calc(4px * var(--air));
+  font: 600 22px/1.2 var(--font-display);
+  letter-spacing: -0.01em;
+}
+/* "Photo 2", over the first question that stands on it */
+.pp .pp-sheet {
+  padding: 12px 0 0;
+  color: var(--grey);
+  font: 600 13px/1.4 var(--font-ui);
+}
+.pp-done {
+  padding: calc(12px * var(--air)) 0; /* sharedOut() */
+}
+.pp-done[data-free] {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pp-done :is(p, ol) {
+  font-size: 15px;
+  line-height: 23px;
+}
+.pp-done .pp-numbered {
+  margin-top: 4px;
+}
+.pp-numbered li {
+  display: grid;
+  grid-template-columns: 1.7em minmax(0, 1fr); /* the drawing takes no number of a list's own along */
+  gap: 0.35em;
+  align-items: baseline;
+  padding-bottom: 2px;
+}
+.pp-numbered b {
+  text-align: end;
+}
+.pp-done em {
+  color: var(--grey);
+  font-style: normal;
+}
+.pp-side {
+  display: flex;
+  flex-wrap: wrap; /* "You picked" and "Right answer" beside each other where there's room */
+  gap: 0 28px;
+}
+.pp-mark {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  color: var(--grey);
+  font-weight: 600;
+  font-size: 15px;
+  white-space: nowrap;
+}
+.pp-mark svg {
+  align-self: center;
+}
+.pp-mark[data-sign='right'] {
+  color: var(--ok);
+}
+.pp-mark[data-sign='part'] {
+  color: var(--blue);
+}
+.pp-mark[data-sign='not'] {
+  color: var(--warm);
+}
+.pp .pp-small {
+  padding-top: calc(14px * var(--air));
+  color: var(--grey);
+  font-size: 13px;
+}
+/* big letters, as on the test */
+.pp[data-big] :is(.pp-hero strong, .pp-dear, .pp-topics p, .pp-done > div) {
+  font-size: 26px;
+  line-height: 1.45;
+}
+.pp[data-big] .pp-done :is(p, ol) {
+  font-size: inherit;
+  line-height: inherit;
+}
+.pp[data-big] :is(.pp-hero p, .pp-dear b, .pp-topics h2, .pp-mark, .pp-small) {
+  font-size: 20px;
+}
+.pp[data-big] .pp-every {
+  font-size: 30px;
+}
+.pp[data-big] .pp-sheet {
+  font-size: 20px;
+}
+.pp[data-big] .pp-done {
+  grid-template-columns: 42px minmax(0, 1fr) auto;
+  padding: calc(18px * var(--air)) 0;
+}
+.pp[data-big] .pp-done > .pp-no {
+  width: 40px;
+  min-height: 40px;
+  font-size: 20px;
+}

@@ -1,12 +1,10 @@
-// Settings → Account (design §3.3 and SOT-21.7): the name, email, password and parent mode as rows of one card, then how
-// to close the account as a contact link. Parent mode sits here because parent-only accounts don't see Settings.
+// Settings → Account (design §3.3 and SOT-21.7): the name, email and password as rows of one card, then how to close the
+// account as a contact link.
 // Area: settings
 
 import { useState } from 'react';
 import { Button, Link } from '@mui/material';
-import useModeSwitch from '../../components/common/useModeSwitch';
 import { useAuth } from '../../hooks/useAuth';
-import { hasMode } from '../../services/accountModes';
 import { contactHref } from './contact';
 import NameDialog from './NameDialog';
 import PasswordDialog from './PasswordDialog';
@@ -23,31 +21,6 @@ function ContactUs({ href, children = ACCOUNT.contactUs }) {
     <Link href={href} rel="noopener noreferrer" target={href.startsWith('https:') ? '_blank' : undefined}>
       {children}
     </Link>
-  );
-}
-
-function ParentModeRow() {
-  const { user } = useAuth();
-  const { select, pending, error } = useModeSwitch();
-  const on = hasMode(user, 'parent');
-  return (
-    <SettingRow
-      action={
-        <Button
-          data-mst="parent-mode"
-          disabled={pending}
-          onClick={() => select('parent')}
-          size="small"
-          variant="outlined"
-        >
-          {on ? ACCOUNT.openParent : ACCOUNT.switchToParent}
-        </Button>
-      }
-      error={error ? ACCOUNT.parentFailed : undefined}
-      label={ACCOUNT.parentMode}
-    >
-      {ACCOUNT.parentHint}
-    </SettingRow>
   );
 }
 
@@ -98,7 +71,6 @@ export default function AccountSection() {
         >
           {ACCOUNT.passwordDots}
         </SettingRow>
-        <ParentModeRow />
         <p className="mst-set-close" data-mst="close-account">
           {href ? (
             <>

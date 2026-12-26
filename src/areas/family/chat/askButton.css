@@ -1,0 +1,61 @@
+/* What the chat's buttons on a page say while it's closed (follow-up 2, QA 27), and how much is in it. */
+/* Area: family */
+.pa-wait {
+  box-sizing: border-box;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 3px solid var(--pa-soft-edge);
+  border-top-color: var(--pa-blue-ink);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .pa-wait {
+    animation: pa-turn 1.1s linear infinite;
+  }
+}
+.pa :is(.pa-link, .pa-btn)[data-chatnow='here'] {
+  border-color: var(--pa-blue);
+}
+.pa-dot {
+  display: inline-block;
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pa-blue-ink);
+}
+.pa-link > span > .pa-dot {
+  margin-inline-start: 8px;
+}
+.rs-picture > .pa-dot {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
+  border: 2px solid var(--pa-card);
+}
+/* how many of her questions have an answer; its round sign grows with its figure */
+.pa-count {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  min-width: 26px;
+  min-height: 26px;
+  padding: 0 8px;
+  border-radius: 13px;
+  background: var(--pa-blue-tint);
+  color: var(--pa-blue-ink);
+  font: 600 15px/20px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.pa-link > span > .pa-count {
+  margin-inline-start: 8px;
+  background: var(--pa-card);
+}
+/* with the phone's biggest letters a big button with a number has no room for its picture, or its words break */
+:root[data-letters='big'] .pa-btn:has(.pa-count) > svg {
+  display: none;
+}

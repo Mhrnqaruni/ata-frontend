@@ -8,7 +8,7 @@ import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import UploadDropzone from '../../../components/common/UploadDropzone';
 import { readWithAI } from './api';
 import ImportFields from './ImportFields';
-import { importDefaults, typesOk } from './importChoice';
+import { askedFor, importDefaults, typesOk } from './importChoice';
 import { importedQuestion } from './questionModel';
 import { IMPORT } from './words';
 
@@ -51,7 +51,7 @@ function ImportForm({ onAdd, onBusy, onClose }) {
     try {
       const data = await readWithAI(importForm(choice));
       if (!data?.questions?.length) throw new Error(IMPORT.none);
-      onAdd(data.questions.map(importedQuestion));
+      onAdd(data.questions.map(importedQuestion), askedFor(choice));
     } catch (failure) {
       setError(
         /RESOURCE_EXHAUSTED|429/.test(failure.message) || failure.status === 429 ? IMPORT.busy : failure.message
@@ -104,7 +104,7 @@ function ImportForm({ onAdd, onBusy, onClose }) {
   );
 }
 
-// onAdd(questions) adds the imported questions; the window then closes. It can't close while AI is reading.
+// onAdd(questions, asked) adds the imported questions; the window then closes. It can't close while AI is reading.
 export default function ImportWithAI({ open, onAdd, onClose }) {
   const [busy, setBusy] = useState(false);
   const close = () => {
@@ -116,9 +116,9 @@ export default function ImportWithAI({ open, onAdd, onClose }) {
       {open ? (
         <ImportForm
           onBusy={setBusy}
-          onAdd={(questions) => {
+          onAdd={(questions, asked) => {
             setBusy(false);
-            onAdd(questions);
+            onAdd(questions, asked);
           }}
           onClose={close}
         />

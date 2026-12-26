@@ -406,7 +406,7 @@ test('the dialog on a teacher page: the icon, the title, the body, "You’re sti
 });
 
 // One look on every page: parent mode has used the teacher's look since Phase 1.38 (the Designer's P2, 16:27).
-test('the words are design.md §5’s; the look is the same on every page, which decides only the signed-in line', async (t) => {
+test('the words are design.md §5’s; the look is the same on every page, which decides the signed-in line; parents have their own words', async (t) => {
   const { BACK_SHORTLY } = await start(t);
   assert.deepEqual(BACK_SHORTLY, W);
   const lines = async (path, options) => {
@@ -414,10 +414,17 @@ test('the words are design.md §5’s; the look is the same on every page, which
     await down();
     return { className: dialog().props.className, signedIn: parts(view).includes(W.signedIn) };
   };
+  const { view, down } = await openPage(t, '/family/children/c-1/homework');
+  await down();
   assert.deepEqual(
-    await lines('/family/children/c-1/homework'),
-    { className: undefined, signedIn: true },
-    'parent mode'
+    parts(view),
+    [
+      'icon CloudSyncOutlined',
+      'We’ll be back in a moment',
+      'This page goes on by itself. You don’t have to do anything.',
+      `status ${W.checking}`,
+    ],
+    'the parent side (Phase 1.71, design B12)'
   );
   for (const pupil of ['/join', '/join/ABC123', '/quiz/join/ABC123', '/quiz/sp/join/XYZ789']) {
     assert.deepEqual(
@@ -428,7 +435,10 @@ test('the words are design.md §5’s; the look is the same on every page, which
   }
   assert.deepEqual(await lines('/owner/users'), { className: undefined, signedIn: false }, 'the owner’s own sign-in');
   assert.deepEqual(await lines('/owner/users', { owner: 'owner-token' }), { className: undefined, signedIn: true });
-  assert.deepEqual(await lines('/login', { token: null }), { className: undefined, signedIn: false });
+  assert.deepEqual(await lines('/reset-password', { token: null }), { className: undefined, signedIn: false });
+  const signIn = await openPage(t, '/login', { token: null }); // both sides' own page: the parents' plain words
+  await signIn.down();
+  assert.ok(parts(signIn.view).includes('We’ll be back in a moment'));
 });
 
 test('after 3 minutes the long-wait line is added after the body; reduced motion shows the dialog at once', async (t) => {
@@ -450,7 +460,7 @@ test('after 3 minutes the long-wait line is added after the body; reduced motion
 });
 
 test('offline: its own icon and words, with no long-wait line; a change of cause stays in the open dialog', async (t) => {
-  const { view, down, dialog } = await openPage(t, '/family/children/c-1');
+  const { view, down, dialog } = await openPage(t, '/classes');
   globalThis.navigator.onLine = false;
   await down();
   const opened = [];
@@ -463,6 +473,18 @@ test('offline: its own icon and words, with no long-wait line; a change of cause
   await pass(t, 1); // the long-wait line's timer: already past 3 minutes
   assert.deepEqual(look(), ['icon CloudSyncOutlined', W.title, W.body, W.longWait, W.signedIn, `status ${W.checking}`]);
   assert.deepEqual(opened, [true, true, true], 'it never closed and reopened');
+});
+
+test('offline, a parent’s page and the sign-in stay open and readable, with no dialog over them (Phase 1.71, design B12)', async (t) => {
+  for (const path of ['/family/children/c-1', '/login', '/register/parent']) {
+    const { down, dialog } = await openPage(t, path);
+    globalThis.navigator.onLine = false;
+    await down();
+    assert.equal(dialog().props.open, false, path);
+    globalThis.navigator.onLine = true; // our own server is down after all: the dialog says so
+    await pass(t, 15000);
+    assert.equal(dialog().props.open, true, path);
+  }
 });
 
 test('when the API answers, the dialog closes and keeps its words while it fades', async (t) => {

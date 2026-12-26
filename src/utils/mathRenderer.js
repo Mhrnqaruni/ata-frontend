@@ -4,13 +4,18 @@
 
 import katex from 'katex';
 import { create, all } from 'mathjs';
+import { FORMULA, plainDollars } from './formulas.js';
+import { pattern } from './oldPhones.js';
 
 const math = create(all, {});
 const trigRegex = /\b(arcsin|arccos|arctan|sin|cos|tan|log|ln)\b/g;
 
 // Every number in a formula as written: hex, octal or binary, or a decimal (`12`, `2.350`, `.5`) with its exponent.
 // Digits inside a name (`x2`, `log10`) are not numbers.
-const NUMBER = /(?<![\w.])(?:0[xXoObB][\dA-Fa-f]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g;
+const NUMBER = pattern(
+  () => /(?<![\w.])(?:0[xXoObB][\dA-Fa-f]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g,
+  () => /(?:0[xXoObB][\dA-Fa-f]+|(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?)/g
+);
 // The plain ones, which we print as written: digits, or digits with a decimal point and digits.
 const PLAIN_NUMBER = /^(?:\d+(?:\.\d+)?|\.\d+)$/;
 // A written number that is plain and has the value of the tree's node.
@@ -106,6 +111,7 @@ function convertSimpleMathFallback(expr) {
   out = out.replace(trigRegex, '\\$1');
   out = out.replace(/\bpi\b/g, '\\pi');
   out = out.replace(/\*/g, '\\cdot ');
+  out = out.replace(/_(\d{2,}|[A-Za-z]{2,})(?!\w)/g, '_{$1}'); // all of it stands low: K_sp, a_10
   return out;
 }
 
@@ -133,20 +139,19 @@ export function parseTextWithMath(text) {
   const source = normalizeMathText(typeof text === 'string' ? text : text == null ? '' : JSON.stringify(text));
   const parts = [];
   let lastIndex = 0;
-  // Preserve escaped currency; also accept existing \(...\)/\[...\] content.
-  const regex =
-    /(?<!\\)\$\$([\s\S]+?)\$\$|(?<![\\$])\$(?!\$)([^$\n]+?)\$(?![\d$])|\\\(([\s\S]+?)\\\)|\\\[([\s\S]+?)\\\]/g;
-  for (const match of source.matchAll(regex)) {
-    if (match.index > lastIndex) parts.push({ type: 'text', content: source.slice(lastIndex, match.index) });
+  const addWords = (words) => parts.push({ type: 'text', content: plainDollars(words) });
+  for (const match of source.matchAll(FORMULA)) {
+    if (match.index > lastIndex) addWords(source.slice(lastIndex, match.index));
     const content = match[1] ?? match[2] ?? match[3] ?? match[4];
     const isDisplay = match[1] != null || match[4] != null;
     try {
       if (content.length > 10000) throw new Error('Equation is too long');
       let tex = content.trim();
       if (!tex.includes('\\')) {
-        // Legacy quizzes used mathjs syntax. Do not reinterpret genuine LaTeX.
+        // Legacy quizzes used mathjs syntax. Do not reinterpret genuine LaTeX: mathjs draws "K_c" with its line, and
+        // "f'(x)" as something else.
         try {
-          tex = toLatex(tex);
+          tex = /[_']/.test(tex) ? convertSimpleMathFallback(tex) : toLatex(tex);
         } catch {
           tex = convertSimpleMathFallback(tex);
         }
@@ -170,6 +175,6 @@ export function parseTextWithMath(text) {
     }
     lastIndex = match.index + match[0].length;
   }
-  if (lastIndex < source.length) parts.push({ type: 'text', content: source.slice(lastIndex) });
+  if (lastIndex < source.length) addWords(source.slice(lastIndex));
   return parts.length ? parts : [{ type: 'text', content: source }];
 }

@@ -1,0 +1,140 @@
+/* The frame's small differences between the bar on a phone and the panel on a computer (Phase 1.71, design B1). */
+/* Area: family */
+
+/* "Amelia’s work" is only "Work" where it has no room: a long name on a phone, or a small phone with big letters */
+.pa-bar .pa-short-words {
+  display: none;
+}
+@media (max-width: 899px) {
+  .pa-bar [data-long] .pa-wide-words {
+    display: none;
+  }
+  .pa-bar [data-long] .pa-short-words {
+    display: inline;
+  }
+}
+@media (max-width: 389px) {
+  :root[data-letters='big'] .pa-bar .pa-wide-words {
+    display: none;
+  }
+  :root[data-letters='big'] .pa-bar .pa-short-words {
+    display: inline;
+  }
+}
+@media (min-width: 900px) {
+  .pa-bar .pa-wide-words {
+    overflow-wrap: anywhere;
+  }
+}
+.pa-top-end {
+  margin-inline-start: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+/* "No internet just now": under the top bar, and it stays there while the page is scrolled */
+.pa-offline {
+  position: sticky;
+  top: 64px;
+  z-index: 2;
+  margin: 0;
+  background: var(--pa-card);
+  color: var(--pa-ink-2);
+  font-size: 16px;
+  line-height: 24px;
+  text-align: center;
+}
+.pa-offline:not(:empty) {
+  padding: 10px 20px;
+  border-bottom: 1px solid var(--pa-line);
+}
+.pa-col > .pa-offline {
+  top: 0;
+  margin-inline: -20px;
+}
+.pa-col > .pa-offline:empty {
+  display: none;
+}
+
+/* The child on top: one button with a fine edge, the letter in a circle, the name with the year under it, an arrow down. */
+.pa-child {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  max-width: 100%;
+  padding: 5px 10px 5px 6px;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 26px;
+  background: var(--pa-card);
+  text-decoration: none;
+  cursor: pointer;
+}
+.pa .pa-child {
+  color: var(--pa-ink);
+}
+.pa-child:active {
+  background: var(--pa-blue-tint);
+}
+.pa-top .pa-child {
+  margin-left: 8px; /* its edge stands in line with the page under it */
+}
+.pa-child-words {
+  display: grid;
+  min-width: 0;
+  text-align: start;
+}
+.pa-child-words b {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2; /* a long name takes a second line before it's cut */
+  font-size: 17px;
+  line-height: 20px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.pa-child-words span {
+  color: var(--pa-ink-2);
+  font-size: 15px;
+  line-height: 18px;
+}
+.pa .pa-child > svg {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  fill: var(--pa-blue-ink);
+}
+/* a colour for each child, the first one's is the page's blue; white letters on all four (at least 5 : 1) */
+.pa-face[data-kid='1'] {
+  background: #0b746f;
+}
+.pa-face[data-kid='2'] {
+  background: #a8326b;
+}
+.pa-face[data-kid='3'] {
+  background: #56617a;
+}
+/* in a computer's panel, under the logo: as wide as the places below it */
+@media (min-width: 900px) {
+  .pa .pa-panel {
+    justify-items: stretch;
+    padding: 0 0 12px;
+  }
+  .pa .pa-panel .pa-logo {
+    justify-self: start;
+    margin-left: 6px;
+  }
+  .pa .pa-bar .pa-child-words {
+    justify-self: start;
+    text-align: start;
+  }
+  .pa .pa-bar .pa-child {
+    display: grid;
+    grid-template-columns: 40px minmax(0, 1fr) 24px;
+    gap: 10px;
+    padding: 7px 8px;
+    border-radius: 18px;
+    color: var(--pa-ink);
+  }
+}

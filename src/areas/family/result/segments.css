@@ -1,0 +1,357 @@
+/* Every question of a result, a card of its own (follow-up 2, K7). */
+/* Only the tile and the answers have a colour, so that twelve questions stay calm. */
+/* Area: family */
+
+/* "Every question", and beside it which ones, in three words */
+.pa .rs-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  margin-top: 12px;
+}
+.rs-which {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  border: 1px solid var(--pa-line);
+  border-radius: 15px;
+  background: var(--pa-grey-tint);
+}
+.pa .rs-which button {
+  min-height: 44px;
+  padding: 6px 13px;
+  border: 0;
+  border-radius: 11px;
+  background: none;
+  color: var(--pa-ink-2);
+  font: 600 16px/22px var(--font-ui);
+  cursor: pointer;
+}
+.pa .rs-which button[aria-pressed='true'] {
+  background: var(--pa-card);
+  color: var(--pa-blue-ink);
+  box-shadow: 0 1px 3px rgb(30 41 90 / 0.18);
+}
+@media (hover: hover) {
+  .pa .rs-which button:hover {
+    color: var(--pa-blue-ink);
+  }
+}
+/* the questions of one photo: "Photo 2", quiet, over their cards */
+.rs-sheet {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+.rs-sheet[hidden] {
+  display: none;
+}
+.pa .rs-sheet > h3 {
+  color: var(--pa-ink-2);
+  font: 600 16px/24px var(--font-ui);
+}
+.rs-list {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+}
+.rs-q {
+  position: relative;
+  border: 1px solid var(--pa-line);
+  border-radius: 20px;
+  background: var(--pa-card);
+}
+
+/* the one that the chat beside the page is about (chat/useAskAbout.jsx) */
+.rs-q[data-now] {
+  border-color: var(--pa-blue);
+  box-shadow: 0 0 0 1px var(--pa-blue);
+}
+
+/* the colour of a state, for the tile and for an answer; grey is what's neither right nor wrong. In the chat, too */
+/* (.pa-about, ask/AskedCard.jsx) */
+.rs-q,
+.pa-about,
+.rs-ans {
+  --is-tint: var(--pa-grey-tint);
+  --is-ink: var(--pa-ink-2);
+}
+:is(.rs-q, .pa-about)[data-state='right'],
+.rs-ans[data-is='right'] {
+  --is-tint: var(--pa-ok-tint);
+  --is-ink: var(--pa-ok);
+}
+:is(.rs-q, .pa-about)[data-state='not'],
+.rs-ans[data-is='not'] {
+  --is-tint: var(--pa-warn-tint);
+  --is-ink: var(--pa-warn);
+}
+:is(.rs-q, .pa-about)[data-state='some'],
+.rs-ans[data-is='some'] {
+  --is-tint: var(--pa-blue-tint);
+  --is-ink: var(--pa-blue-ink);
+}
+
+/* what's there while it's closed; a press anywhere on it opens the card */
+.rs-top {
+  display: grid;
+  grid-template: 'num ask end' auto 'two two two' auto / auto minmax(0, 1fr) auto;
+  align-items: baseline; /* the number and the state stand on the question's first line */
+  column-gap: 14px;
+  padding: 16px;
+  list-style: none;
+  cursor: pointer;
+}
+.rs-top::-webkit-details-marker {
+  display: none;
+}
+/* the frame of the keyboard goes round the whole card, with its corners */
+.pa .rs-top:focus-visible {
+  outline: none;
+}
+.rs-q:has(> details > .rs-top:focus-visible) {
+  outline: 3px solid var(--pa-blue-ink);
+  outline-offset: 3px;
+}
+/* and under a mouse the whole card answers, as all that can be pressed (parent.css) */
+@media (hover: hover) {
+  .rs-q:has(> details > .rs-top:hover) {
+    border-color: var(--pa-blue-ink);
+  }
+}
+.rs-num {
+  grid-area: num;
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0 9px;
+  border-radius: 13px;
+  background: var(--is-tint);
+  color: var(--is-ink);
+  font: 700 17px/24px var(--font-ui);
+  font-variant-numeric: tabular-nums;
+}
+.rs-ask {
+  grid-area: ask;
+  font: 600 18px/27px var(--font-ui);
+  overflow-wrap: anywhere;
+}
+.rs-end {
+  grid-area: end;
+  display: inline-flex;
+  align-items: baseline;
+  gap: 10px;
+}
+.rs-end .pa-mark {
+  align-items: baseline;
+}
+.rs-why {
+  margin-inline: 6px -4px;
+  color: var(--pa-blue-ink);
+  font-weight: 600;
+}
+.rs-q > details[open] > .rs-top .rs-why {
+  display: none;
+}
+.rs-end svg {
+  align-self: center;
+  flex: none;
+}
+.rs-end > svg {
+  width: 26px;
+  height: 26px;
+  fill: var(--pa-blue-ink);
+}
+.rs-q > details[open] > .rs-top > .rs-end > svg {
+  transform: rotate(180deg);
+}
+/* writing has no tile and no state: only the arrow, beside the first line */
+.rs-q[data-state=''] .rs-top {
+  display: grid; /* on a phone, too */
+  grid-template: 'ask end' auto / minmax(0, 1fr) auto;
+  align-items: start;
+}
+
+/* what the child wrote and the right answer: side by side, while each has room for its longest word */
+.rs-two {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.rs-top > .rs-two {
+  grid-area: two;
+  min-width: 0;
+  margin-top: 14px;
+}
+.rs-ans {
+  flex: 1 1 calc(50% - 5px);
+  max-width: 100%;
+  padding: 10px 14px 12px;
+  border-radius: 14px;
+  background: var(--is-tint);
+  font: 600 19px/27px var(--font-ui);
+}
+.rs-two[data-stack] > .rs-ans,
+:root[data-letters='big'] .rs-ans {
+  flex-basis: 100%;
+}
+.rs-ans > span {
+  display: block;
+  width: fit-content;
+  max-width: 100%;
+  overflow-wrap: break-word; /* not "anywhere": the field would be as narrow as one letter */
+}
+.rs-ans > .pa-small {
+  margin-bottom: 4px;
+  color: var(--is-ink);
+  font-weight: 600;
+}
+.rs-ans .pa-frac {
+  margin-left: 0;
+}
+
+/* the opened card */
+.rs-in {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+  padding: 0 16px 16px;
+}
+
+/* the last row: "Ask about this one", always in sight, and in an open card the parent's own word at its end */
+.rs-last {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px 16px;
+}
+.rs-own {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+  margin-inline-start: auto;
+  color: var(--pa-ink-2);
+}
+.rs-last > .pa-alert {
+  flex: 1 1 100%;
+}
+.rs-q > details:not([open]) ~ .rs-last > :not(:first-child) {
+  display: none;
+}
+
+/* a right one stays one line while it's closed: the button is only its picture, in a gap between the state and the arrow. */
+/* With the biggest letters there's no line to save, and it's like the others. */
+.pa .rs-picture {
+  position: absolute;
+  top: 18px;
+  inset-inline-end: 52px;
+  width: 44px;
+  min-height: 40px;
+  padding: 0;
+}
+.rs-picture::after {
+  position: absolute;
+  inset: -3px; /* a finger may miss it a little: beside it a press opens the card */
+  content: '';
+}
+.rs-q:has(> .rs-picture) > details:not([open]) > .rs-top > .rs-end > svg {
+  margin-inline-start: 54px;
+}
+.rs-q > details:not([open]) ~ .rs-picture ~ .rs-last,
+.pa .rs-q > details[open] ~ .rs-picture,
+:root[data-letters='big'] .pa .rs-q > .rs-picture {
+  display: none;
+}
+:root[data-letters='big'] .rs-q > details:not([open]) ~ .rs-picture ~ .rs-last {
+  display: flex;
+}
+:root[data-letters='big'] .rs-q:has(> .rs-picture) > details:not([open]) > .rs-top > .rs-end > svg {
+  margin-inline-start: 0;
+}
+
+/* one formula wider than the page, as a long equation at the biggest letters, moves by itself; the page never does */
+.rs-q .katex,
+.tr-unsure .katex {
+  display: inline-block;
+  max-width: 100%;
+  overflow: auto hidden;
+  vertical-align: middle;
+}
+
+/* on a phone the question stands under its number, over the whole width, and the parent's word on a line of its own; the */
+/* three words, too, fill the line */
+@media (max-width: 599px) {
+  .rs-which {
+    gap: 2px;
+    width: 100%;
+  }
+  .pa .rs-which button {
+    flex: 1 1 auto;
+    padding-inline: 4px; /* "Look at these 12" stays one line at 320 px; what's left over is shared out */
+  }
+  :root[data-letters='big'] .rs-which {
+    flex-wrap: wrap;
+  }
+  .rs-top {
+    display: flex;
+    flex-wrap: wrap; /* with the biggest letters a long number has a line of its own */
+    row-gap: 4px;
+  }
+  .rs-num {
+    min-width: 40px;
+    min-height: 40px;
+    border-radius: 12px;
+  }
+  .rs-end {
+    order: 1;
+    margin-inline-start: auto;
+  }
+  .rs-ask {
+    order: 2;
+    flex: 1 1 100%;
+    min-width: 0; /* a wide formula gives way (useFittingFormulas) */
+  }
+  .rs-num ~ .rs-ask {
+    margin-top: 6px;
+  }
+  .rs-top > .rs-two {
+    order: 3;
+    flex: 1 1 100%;
+    margin-top: 10px;
+  }
+  .rs-own {
+    flex: 1 1 100%;
+    justify-content: space-between;
+  }
+  .pa .rs-picture {
+    top: 16px;
+  }
+}
+@media (max-width: 374px) {
+  .rs-top {
+    column-gap: 8px;
+  }
+  .rs-end {
+    gap: 6px;
+  }
+  .rs-why {
+    margin-inline-start: 2px;
+    font-size: 16px;
+  }
+  .rs-end .pa-mark {
+    gap: 4px;
+    font-size: 16px;
+  }
+  .rs-end .pa-mark svg {
+    width: 20px;
+    height: 20px;
+  }
+  .rs-ans {
+    padding-inline: 10px;
+  }
+}

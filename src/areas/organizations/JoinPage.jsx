@@ -5,11 +5,12 @@
 import { useEffect, useRef, useState } from 'react';
 import { Alert, Button, Link, Skeleton } from '@mui/material';
 import ErrorOutlineRounded from '@mui/icons-material/ErrorOutlineRounded';
-import { Link as RouterLink, useNavigate } from 'react-router-dom';
+import { Link as RouterLink, useLocation, useNavigate } from 'react-router-dom';
 import logo from '../../assets/mst_logo_no_bg.png';
 import { useAuth } from '../../hooks/useAuth';
 import { hasMode } from '../../services/accountModes';
 import { codeOf, getMembers, getSpaces, readOrganization } from '../../services/organizationService';
+import { switchPath } from '../../services/sides';
 import useJoinActions from './joinActions';
 import { isFinal, joinState, otherOrgLine } from './joinRules';
 import { arriveWithToken, clearJoinToken, hideFragment } from './joinToken';
@@ -201,6 +202,16 @@ export default function JoinPage() {
     }
   }
 
+  // Somebody with only the parent side sets up their school side first; that page comes back here to join (Phase 1.71, D16).
+  const waiting = useRef(useLocation().state?.joinNow === true);
+  useEffect(() => {
+    if (!waiting.current || !teacher || kind !== 'join') return;
+    waiting.current = false;
+    void doJoin();
+  });
+  const press = () =>
+    teacher ? doJoin() : navigate(switchPath('teacher'), { state: { from: { pathname: JOIN_PATH } } });
+
   function switchAccount() {
     logout(); // the token stays (sign-out never clears it), so the signed-out page comes back to the same link
     navigate(JOIN_PATH, { replace: true });
@@ -325,7 +336,7 @@ export default function JoinPage() {
       {disclosure}
       {failed ? <Alert severity="error">{JOIN.failed}</Alert> : null}
       <div className="mst-join-actions">
-        <Button data-mst="join-organisation" disabled={busy} fullWidth onClick={doJoin} variant="contained">
+        <Button data-mst="join-organisation" disabled={busy} fullWidth onClick={press} variant="contained">
           {busy ? JOIN.joining : JOIN.join(name)}
         </Button>
       </div>

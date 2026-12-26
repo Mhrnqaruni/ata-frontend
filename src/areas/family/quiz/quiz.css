@@ -1,0 +1,66 @@
+/* "Question 1 of 5" with "Listen" at its right end; what's being read out has the blue ring (design B7). */
+/* Under the answers: the helps in one yellow box, and a row with the way back and the help (follow-up 2, K13, K19). */
+/* Area: family */
+/* "Listen" takes hardly a height of its own. */
+.quiz-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.quiz-top .pa-listen {
+  position: static;
+  margin: -8px 0;
+}
+/* for every child: an answer's word as long as the button goes on in the next line, not over its edge */
+.pa .pa-option > [dir] {
+  overflow-wrap: anywhere;
+}
+/* with the phone's biggest letters "Right answer" stands under the answer, not in the button's foot, where it would
+   lie on it */
+:root[data-letters='big'] .pa .pa-options[data-one] .pa-option > .pa-small {
+  position: static;
+}
+.pa .pa-option[data-saying] {
+  outline: 3px solid var(--pa-blue-ink);
+  outline-offset: 2px;
+}
+/* under the answers: the way one question back at the left, the help at the right. Each keeps its place and its width: */
+/* the back button never comes under the finger that asked for more help. */
+.pa .quiz-acts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+.pa .quiz-acts > [data-help] {
+  margin-left: auto;
+}
+@media (max-width: 599px) {
+  /* 2 px less at each side than a small button has, so that "Question 1" and the help fit one row on a 390 phone */
+  .pa .quiz-acts > .pa-link[data-icon] {
+    padding-inline: 12px;
+  }
+}
+/* while a help is on its way the light bulb is the turning ring of "Listen" (ui/listen.css); on the button's tint its
+   track is the button's edge, so that it shows */
+.pa .quiz-acts .pa-listen-ring {
+  border-color: var(--pa-soft-edge);
+  border-top-color: var(--pa-blue-ink);
+}
+/* under the last help */
+.pa .pa-say .quiz-stuck {
+  margin-top: 12px;
+  font-size: 16px;
+  line-height: 23px;
+  color: var(--pa-ink-2);
+}
+/* in a low window short answers are lower, so that the row under them is in sight without scrolling */
+@media (max-height: 760px) {
+  .pa .pa-options:not([data-one]) .pa-option {
+    min-height: 84px;
+  }
+  /* "Right answer" fits into that height too, so that nothing moves at "Check answer" */
+  .pa .pa-options:not([data-one]) .pa-option:is([data-right], [data-not]) {
+    padding-block: 10.5px;
+  }
+}

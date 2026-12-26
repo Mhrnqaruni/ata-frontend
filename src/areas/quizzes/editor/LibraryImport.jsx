@@ -34,7 +34,7 @@ function Steps({ onBusy, onAdd, onClose }) {
   );
 }
 
-// onAdd(questions) adds the imported questions (the page then closes the window); onClose() closes it.
+// onAdd(questions, asked) adds the imported questions (the page then closes the window); onClose() closes it.
 export default function LibraryImport({ open, onAdd, onClose }) {
   const phone = useMediaQuery('(max-width:599px)');
   const [busy, setBusy] = useState(false);
@@ -55,9 +55,9 @@ export default function LibraryImport({ open, onAdd, onClose }) {
       {open ? (
         <Steps
           onBusy={setBusy}
-          onAdd={(questions) => {
+          onAdd={(questions, asked) => {
             setBusy(false);
-            onAdd(questions);
+            onAdd(questions, asked);
           }}
           onClose={close}
         />

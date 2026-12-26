@@ -20,6 +20,8 @@ import QuizOutlined from '@mui/icons-material/QuizOutlined';
 import ArrowForwardRounded from '@mui/icons-material/ArrowForwardRounded';
 import GreetingBanner from '../components/home/GreetingBanner';
 import WelcomeCard from '../areas/organizations/WelcomeCard';
+import { sectionPath } from '../areas/settings/sections';
+import { SWITCH } from '../areas/settings/words';
 import PerformancePanel from '../components/home/PerformancePanel';
 import dashboardService from '../services/dashboardService';
 import assessmentService from '../services/assessmentService';
@@ -174,6 +176,14 @@ export default function Home() {
           </RecentPanel>
         </div>
       </div>
+      {summary?.classCount === 0 ? (
+        <p className="home-parent-line">
+          {SWITCH.emptyHome}{' '}
+          <Link data-mst="home-switch-to-parent" to={sectionPath('switch')}>
+            {SWITCH.button}
+          </Link>
+        </p>
+      ) : null}
     </div>
   );
 }

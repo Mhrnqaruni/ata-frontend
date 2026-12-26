@@ -2,7 +2,7 @@
 // It shows answer sheets marked three times by AI, then AI-graded or sent to a teacher, then feedback.
 // Area: identity
 
-import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 /**
  * "How marking works" — the sign-in page's story, drawn as one straight line in the style of the Moby Argus
@@ -47,7 +47,7 @@ const STILL_CAPTION = [
   'The readings must agree on evidence and marks; otherwise a teacher reviews.',
 ];
 
-/* ── geometry: two layouts, every path a line or a cubic, sampled once (no layout reads per frame) ── */
+/* ── geometry: every path a line or a cubic, sampled once (no layout reads per frame) ── */
 
 const L = (x, y) => ({ t: 'L', to: [x, y] });
 const C = (x1, y1, x2, y2, x, y) => ({ t: 'C', c1: [x1, y1], c2: [x2, y2], to: [x, y] });
@@ -100,191 +100,7 @@ function lineOf(start, segs) {
   return { start, segs };
 }
 
-function horizontal() {
-  const cy = 100;
-  const gates = [0, 1, 2].map((k) => ({ x: 270, y: cy - 44 + k * 32, w: 140, h: 24 }));
-  const gm = (g) => g.y + g.h / 2;
-  const teacher = { x: 32, y: cy };
-  const tile = { x: 182, y: cy, s: 48 };
-  const fan = [244, cy];
-  const merge = [434, cy];
-  const ring = { x: 498, y: cy, r: 30 };
-  const fork = [554, cy];
-  const graded = { x: 620, y: 42 };
-  const review = { x: 620, y: 158 };
-  const feedback = { x: 752, y: cy };
-  const student = { x: 866, y: cy };
-  const laneSegs = (g) => [C(fan[0] + 12, cy, g.x - 14, gm(g), g.x - 4, gm(g)), L(g.x, gm(g))];
-  const outSegs = (g) => [C(g.x + g.w + 14, gm(g), merge[0] - 12, cy, merge[0], cy), L(ring.x - ring.r, cy)];
-  const branchCurve = (s) => C(fork[0] + 26, cy, fork[0] + 26, s.y, s.x - 32, s.y);
-  const midCurve = (s) => C(s.x + R + 22, s.y, feedback.x - 50, cy, feedback.x - 28, cy);
-  const lines = {
-    bundle: lineOf([106, cy], [L(tile.x - tile.s / 2, cy)]),
-    emerge: lineOf([tile.x + tile.s / 2, cy], [L(fan[0], cy)]),
-    lanes: gates.map((g) => lineOf(fan, laneSegs(g))),
-    chips: gates.map((g) => lineOf([g.x + g.w, gm(g)], outSegs(g))),
-    up: lineOf([ring.x + ring.r, cy], [L(fork[0], cy), branchCurve(graded), L(graded.x - R, graded.y)]),
-    down: lineOf([ring.x + ring.r, cy], [L(fork[0], cy), branchCurve(review), L(review.x - R, review.y)]),
-    upMid: lineOf([graded.x + R, graded.y], [midCurve(graded), L(feedback.x - R, cy)]),
-    downMid: lineOf([review.x + R, review.y], [midCurve(review), L(feedback.x - R, cy)]),
-    end: lineOf([feedback.x + R, cy], [L(student.x - R, cy)]),
-  };
-  return {
-    kind: 'h',
-    vx: -24,
-    w: 928,
-    h: 216,
-    teacher,
-    bundle: { x: 106, y: cy },
-    tile,
-    gates,
-    ring,
-    fork,
-    graded,
-    review,
-    feedback,
-    student,
-    pile: [
-      [62, 56, -12],
-      [88, 34, 6],
-      [114, 54, 10],
-      [138, 30, -5],
-      [102, 14, 4],
-    ],
-    stackDir: [-1, -1],
-    lines,
-    base: [
-      toD([teacher.x, cy], [L(tile.x, cy)]),
-      toD([tile.x, cy], [L(fan[0], cy)]),
-      ...gates.map(
-        (g) =>
-          toD(fan, laneSegs(g)) +
-          ` L ${g.x + g.w} ${gm(g)} ` +
-          toD([g.x + g.w, gm(g)], outSegs(g)).slice(toD([g.x + g.w, gm(g)], []).length)
-      ),
-      toD(merge, [L(fork[0], cy)]),
-      toD(fork, [branchCurve(graded), L(graded.x, graded.y)]),
-      toD(fork, [branchCurve(review), L(review.x, review.y)]),
-      toD([graded.x, graded.y], [L(graded.x + R, graded.y), midCurve(graded), L(feedback.x, cy)]),
-      toD([review.x, review.y], [L(review.x + R, review.y), midCurve(review), L(feedback.x, cy)]),
-      toD([feedback.x, cy], [L(student.x, cy)]),
-    ],
-    labels: [
-      { text: 'Teacher', x: teacher.x, y: cy + 38, a: 'middle' },
-      { text: 'MySmartTeach', x: tile.x, y: cy + 46, a: 'middle', strong: true },
-      { text: 'Marked 3 times', x: 270 + 70, y: cy + 62, a: 'middle' },
-      { text: 'Student', x: student.x, y: cy + 38, a: 'middle' },
-      { text: 'AI graded', x: graded.x, y: graded.y - 28, a: 'middle', id: 'graded' },
-    ],
-    feedbackLabel: [
-      { text: 'Personalised', x: feedback.x, y: cy + 47 },
-      { text: 'feedback', x: feedback.x, y: cy + 63 },
-    ],
-    summary: {
-      up: toD(fork, [branchCurve(graded), L(graded.x - R, graded.y)]),
-      down: toD(fork, [branchCurve(review), L(review.x - R, review.y)]),
-    },
-    feedbackAnchor: 'middle',
-    reviewLabel: { x: review.x, y: review.y + 43, a: 'middle' },
-    ringLabel: { x: ring.x, y: cy + ring.r + 18, a: 'middle' },
-    gateText: true,
-  };
-}
-
-function vertical() {
-  const cx = 180;
-  const gates = [0, 1, 2].map((k) => ({ x: 12 + k * 120, y: 226, w: 96, h: 28 }));
-  const gc = (g) => g.x + g.w / 2;
-  const teacher = { x: cx, y: 30 };
-  const tile = { x: cx, y: 160, s: 48 };
-  const fan = [cx, 206];
-  const merge = [cx, 290];
-  const ring = { x: cx, y: 336, r: 28 };
-  const fork = [cx, 390];
-  const graded = { x: 72, y: 446 };
-  const review = { x: 288, y: 446 };
-  const feedback = { x: cx, y: 536 };
-  const student = { x: cx, y: 610 };
-  const laneSegs = (g) => [C(cx, fan[1] + 10, gc(g), g.y - 12, gc(g), g.y - 4), L(gc(g), g.y)];
-  const outSegs = (g) => [C(gc(g), g.y + g.h + 12, cx, merge[1] - 12, cx, merge[1]), L(cx, ring.y - ring.r)];
-  const branchCurve = (s) => C(cx, fork[1] + 26, s.x, s.y - 50, s.x, s.y - 30);
-  // the outcomes leave SIDEWAYS, toward the centre, so their labels below stay clear of every line
-  const side = (s) => (s.x < cx ? 1 : -1);
-  const midCurve = (s) => C(cx - side(s) * 8, s.y, cx, s.y + 30, cx, feedback.y - R - 12);
-  const lines = {
-    bundle: lineOf([cx, 96], [L(cx, tile.y - tile.s / 2)]),
-    emerge: lineOf([cx, tile.y + tile.s / 2], [L(cx, fan[1])]),
-    lanes: gates.map((g) => lineOf(fan, laneSegs(g))),
-    chips: gates.map((g) => lineOf([gc(g), g.y + g.h], outSegs(g))),
-    up: lineOf([cx, ring.y + ring.r], [L(cx, fork[1]), branchCurve(graded), L(graded.x, graded.y - R)]),
-    down: lineOf([cx, ring.y + ring.r], [L(cx, fork[1]), branchCurve(review), L(review.x, review.y - R)]),
-    upMid: lineOf([graded.x + R, graded.y], [midCurve(graded), L(cx, feedback.y - R)]),
-    downMid: lineOf([review.x - R, review.y], [midCurve(review), L(cx, feedback.y - R)]),
-    end: lineOf([cx, feedback.y + R], [L(cx, student.y - R)]),
-  };
-  return {
-    kind: 'v',
-    vx: 0,
-    w: 360,
-    h: 640,
-    teacher,
-    bundle: { x: cx, y: 96 },
-    tile,
-    gates,
-    ring,
-    fork,
-    graded,
-    review,
-    feedback,
-    student,
-    pile: [
-      [116, 62, -12],
-      [246, 64, 8],
-      [104, 108, -6],
-      [258, 110, 10],
-      [140, 128, 4],
-    ],
-    stackDir: [-1, -1],
-    lines,
-    base: [
-      toD([cx, teacher.y], [L(cx, tile.y)]),
-      toD([cx, tile.y], [L(cx, fan[1])]),
-      ...gates.map(
-        (g) =>
-          toD(fan, laneSegs(g)) +
-          ` L ${gc(g)} ${g.y + g.h} ` +
-          toD([gc(g), g.y + g.h], outSegs(g)).slice(toD([gc(g), g.y + g.h], []).length)
-      ),
-      toD(merge, [L(cx, fork[1])]),
-      toD(fork, [branchCurve(graded), L(graded.x, graded.y)]),
-      toD(fork, [branchCurve(review), L(review.x, review.y)]),
-      toD([graded.x, graded.y], [L(graded.x + R, graded.y), midCurve(graded), L(cx, feedback.y)]),
-      toD([review.x, review.y], [L(review.x - R, review.y), midCurve(review), L(cx, feedback.y)]),
-      toD([cx, feedback.y], [L(cx, student.y)]),
-    ],
-    labels: [
-      { text: 'Teacher', x: cx + 34, y: 35, a: 'start' },
-      { text: 'MySmartTeach', x: cx + 40, y: 165, a: 'start', strong: true },
-      { text: 'Marked 3 times', x: 22, y: 200, a: 'start' },
-      { text: 'Student', x: cx + 34, y: student.y + 5, a: 'start' },
-      { text: 'AI graded', x: graded.x, y: graded.y + 38, a: 'middle', id: 'graded' },
-    ],
-    feedbackLabel: [
-      { text: 'Personalised', x: cx + 34, y: feedback.y - 3 },
-      { text: 'feedback', x: cx + 34, y: feedback.y + 13 },
-    ],
-    feedbackAnchor: 'start',
-    reviewLabel: { x: review.x, y: review.y + 38, a: 'middle' },
-    ringLabel: { x: cx + ring.r + 14, y: ring.y + 5, a: 'start' },
-    summary: {
-      up: toD(fork, [branchCurve(graded), L(graded.x, graded.y - R)]),
-      down: toD(fork, [branchCurve(review), L(review.x, review.y - R)]),
-    },
-    gateText: false,
-  };
-}
-
-function tall() {
+function layout() {
   const cx = 260;
   const gates = [0, 1, 2].map((k) => ({ x: 20 + k * 170, y: 220, w: 140, h: 34 }));
   const gc = (g) => g.x + g.w / 2;
@@ -315,7 +131,6 @@ function tall() {
     end: lineOf([cx, feedback.y + R], [L(cx, student.y - R)]),
   };
   return {
-    kind: 't',
     vx: 0,
     w: 520,
     h: 630,
@@ -365,14 +180,12 @@ function tall() {
       { text: 'Personalised', x: cx + 34, y: feedback.y - 3 },
       { text: 'feedback', x: cx + 34, y: feedback.y + 13 },
     ],
-    feedbackAnchor: 'start',
     reviewLabel: { x: review.x, y: review.y + 40, a: 'middle' },
     ringLabel: { x: cx + ring.r + 14, y: ring.y + 5, a: 'start' },
     summary: {
       up: toD(fork, [branchCurve(graded), L(graded.x, graded.y - R)]),
       down: toD(fork, [branchCurve(review), L(review.x, review.y - R)]),
     },
-    gateText: true,
   };
 }
 
@@ -394,7 +207,7 @@ function withRoutes(g) {
     },
   };
 }
-const LAYOUTS = { h: withRoutes(horizontal()), v: withRoutes(vertical()), t: withRoutes(tall()) };
+const LAYOUT = withRoutes(layout());
 
 /* ── easing ── */
 const clamp01 = (v) => Math.min(1, Math.max(0, v));
@@ -456,10 +269,9 @@ function Sheet({ name, badge = false, glow = false, className = '' }) {
   );
 }
 
-export default function GradingLine({ tallFrom = 0 } = {}) {
-  const box = useRef(null);
+/** `story`: 'runs', 'waits' where it is (while the picture changes), or 'rewinds' and waits at its start (AuthStory.jsx). */
+export default function GradingLine({ story = 'runs' }) {
   const svg = useRef(null);
-  const [kind, setKind] = useState('h');
   const [paused, setPaused] = useState(() => {
     if (typeof window === 'undefined') return true;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) return true;
@@ -476,23 +288,6 @@ export default function GradingLine({ tallFrom = 0 } = {}) {
     media.addEventListener?.('change', change);
     return () => media.removeEventListener?.('change', change);
   }, []);
-  useLayoutEffect(() => {
-    const el = box.current;
-    if (!el) return undefined;
-    const measure = () => {
-      const w = el.getBoundingClientRect().width;
-      setKind(tallFrom && window.innerWidth >= tallFrom && w >= 380 ? 't' : w >= 720 ? 'h' : 'v');
-    };
-    measure();
-    if (typeof ResizeObserver === 'undefined') return undefined;
-    const ro = new ResizeObserver(measure);
-    ro.observe(el);
-    window.addEventListener('resize', measure);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [tallFrom]);
   const toggle = () =>
     setPaused((value) => {
       const next = !value;
@@ -504,8 +299,8 @@ export default function GradingLine({ tallFrom = 0 } = {}) {
       return next;
     });
 
-  const g = LAYOUTS[kind];
-  useLine(svg, g, paused);
+  const g = LAYOUT;
+  useLine(svg, g, paused, story);
 
   const arc = (from, to) => {
     const { x, y, r } = g.ring;
@@ -517,7 +312,7 @@ export default function GradingLine({ tallFrom = 0 } = {}) {
   const SEGS = [0, 1, 2].map((k) => [135 + k * 90 + 3, 135 + (k + 1) * 90 - 3]);
 
   return (
-    <div className="gl" data-kind={kind} data-still={paused ? 'true' : 'false'} ref={box}>
+    <div className="gl" data-still={paused ? 'true' : 'false'}>
       <div className="gl-top">
         <button
           aria-label={paused ? 'Play animation' : 'Pause animation'}
@@ -625,14 +420,7 @@ export default function GradingLine({ tallFrom = 0 } = {}) {
             </g>
           ))}
           <Sheet badge glow name="sheet" />
-          <g
-            className="gl-ghost"
-            transform={
-              g.kind === 'h'
-                ? `translate(${g.student.x - 34} ${g.student.y})`
-                : `translate(${g.student.x} ${g.student.y - 34})`
-            }
-          >
+          <g className="gl-ghost" transform={`translate(${g.student.x} ${g.student.y - 34})`}>
             <rect className="gl-sheet-paper" height={26} rx={2.5} width={20} x={-10} y={-13} />
             <rect className="gl-sheet-head is-on" height={5} rx={1.5} width={20} x={-10} y={-13} />
             <path
@@ -687,7 +475,7 @@ export default function GradingLine({ tallFrom = 0 } = {}) {
                 transform={`translate(${gate.x + 10} ${gate.y + gate.h / 2 - 6}) scale(0.5)`}
               />
               <text className="gl-gate-name" x={gate.x + 28} y={gate.y + gate.h / 2 + 4.5}>
-                {g.gateText ? `Marking ${k + 1}` : k + 1}
+                {`Marking ${k + 1}`}
               </text>
               <text
                 className="gl-gate-mark"
@@ -741,7 +529,7 @@ export default function GradingLine({ tallFrom = 0 } = {}) {
               className="gl-label"
               data-gl={`lb-feedback-${line.text}`}
               key={line.text}
-              textAnchor={g.feedbackAnchor}
+              textAnchor="start"
               x={line.x}
               y={line.y}
             >
@@ -781,7 +569,8 @@ export default function GradingLine({ tallFrom = 0 } = {}) {
 }
 
 /* ── the engine ── */
-function useLine(svgRef, g, paused) {
+function useLine(svgRef, g, paused, story) {
+  const tell = useRef(() => {}); // the loop's own way to hear that the story runs, waits or rewinds
   useEffect(() => {
     const root = svgRef.current;
     if (!root) return undefined;
@@ -909,7 +698,7 @@ function useLine(svgRef, g, paused) {
         let r = rot;
         if (gather <= 0) {
           const e = easeOut(fly);
-          const lift = Math.sin(fly * Math.PI) * (g.kind === 'h' ? -18 : 14);
+          const lift = Math.sin(fly * Math.PI) * 14;
           const float = t > 1_320 ? 2 * Math.sin(((t - 1_320) / 260) * Math.PI + i) : 0;
           p = { x: from.x + (px - from.x) * e, y: from.y + (py - from.y) * e + lift + float };
           r = rot * e;
@@ -1134,20 +923,23 @@ function useLine(svgRef, g, paused) {
     const canAnimate = typeof requestAnimationFrame !== 'undefined' && typeof root.getBBox === 'function';
     stage?.setAttribute('data-still', paused || !canAnimate ? 'true' : 'false');
     if (paused || !canAnimate) {
+      tell.current = () => {};
       draw(REST, true);
       return undefined;
     }
     let raf = 0;
     let visible = true;
     let pageVisible = document.visibilityState !== 'hidden';
+    let told = 'waits';
     let clock = 0;
     let lastNow = 0;
-    const running = () => visible && pageVisible;
+    const running = () => told === 'runs' && visible && pageVisible;
     function frame(now) {
+      if (!running()) return void (raf = 0);
       if (lastNow) clock = (clock + Math.min(now - lastNow, 64)) % LOOP;
       lastNow = now;
       draw(clock);
-      raf = running() ? requestAnimationFrame(frame) : 0;
+      raf = requestAnimationFrame(frame);
     }
     const wake = () => {
       if (running() && !raf) {
@@ -1172,11 +964,18 @@ function useLine(svgRef, g, paused) {
     };
     document.addEventListener('visibilitychange', onVisibility);
     draw(0);
-    raf = requestAnimationFrame(frame);
+    tell.current = (word) => {
+      told = word;
+      if (word === 'rewinds') draw((clock = 0));
+      wake();
+    };
     return () => {
       if (raf) cancelAnimationFrame(raf);
       io?.disconnect();
       document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [svgRef, g, paused]);
+  useEffect(() => {
+    tell.current(story);
+  }, [story, g, paused]);
 }

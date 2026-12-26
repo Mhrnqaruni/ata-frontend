@@ -1,0 +1,104 @@
+/* Choices in a form: a question with its answers in a row, or with boxes to tick (follow-up, design C6). */
+/* Area: family */
+
+.pa-ask {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.pa-ask + .pa-ask {
+  margin-top: 8px;
+}
+.pa-ask legend {
+  padding: 0 0 10px; /* a legend stands outside the grid, so it brings its own gap */
+  font-weight: 600;
+}
+
+/* equally wide in one line; where a word gets no room (320 px, big letters), it goes to the next one */
+.pa-one-of {
+  isolation: isolate; /* its unseen buttons stay under the bar at the foot when they scroll by behind it */
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.pa-one-of > span {
+  position: relative;
+  flex: 1 1 0;
+  min-width: max-content;
+}
+.pa-one-of label > span {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 12px;
+  background: var(--pa-card);
+  font-size: 16px;
+  font-weight: 500;
+}
+/* the radio button itself lies over its words and isn't seen: a press, the keyboard and a screen reader all find it */
+.pa-one-of input[type='radio'] {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+.pa-one-of :checked + span {
+  border-color: var(--pa-blue);
+  background: var(--pa-blue);
+  color: #fff;
+  font-weight: 600;
+}
+.pa-one-of :focus-visible + span {
+  outline: 3px solid var(--pa-blue-ink);
+  outline-offset: 2px;
+}
+
+/* a number to type; in a row it stands over the word "Other", so nothing moves when that is pressed */
+.pa .pa-number {
+  width: 100%;
+  min-height: 48px;
+  padding: 0 6px;
+  border: 2.5px solid var(--pa-blue);
+  border-radius: 12px;
+  background: var(--pa-blue-tint);
+  text-align: center;
+  font-weight: 600;
+}
+.pa .pa-number[aria-invalid] {
+  border-color: var(--pa-bad);
+}
+.pa .pa-number:focus {
+  outline: 3px solid var(--pa-blue-ink);
+  outline-offset: 0;
+  border-color: transparent;
+}
+.pa-one-of .pa-number {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+}
+.pa-one-of [data-typed] label > span {
+  border-color: transparent;
+  background: none;
+  color: transparent;
+}
+
+.pa-ticks {
+  display: grid;
+}
+.pa-ticks :is(b, .pa-small) {
+  display: block;
+}
+.pa-ticks b {
+  font-weight: 600;
+}

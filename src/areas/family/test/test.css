@@ -1,0 +1,151 @@
+/* A child's test (Phase 1.71's follow-up, design C7): the signs, a question's number in its circle, the lists. */
+/* Area: family */
+.ts-dot {
+  margin: 0 2px;
+}
+/* a word as long as the button goes to a second line instead of out of it; with big letters each answer gets a line */
+.ts-options .pa-option {
+  overflow-wrap: anywhere;
+}
+:root[data-letters='big'] .ts-options {
+  grid-template-columns: minmax(0, 1fr);
+}
+.pa .pa-field .ts-long {
+  min-height: 176px;
+  line-height: 28px;
+}
+/* two rows of four, so that each is 44 px or more */
+.ts-signs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+.pa .ts-signs button {
+  min-height: 44px;
+  padding: 0;
+  border: 1.5px solid var(--pa-edge);
+  border-radius: 10px;
+  background: var(--pa-card);
+  font-size: 19px;
+  cursor: pointer;
+}
+.pa .ts-signs button:active {
+  background: var(--pa-blue-tint);
+}
+@media (min-width: 600px) {
+  .ts-signs {
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+  }
+}
+.ts-no {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: var(--pa-blue-tint);
+  color: var(--pa-blue-ink);
+  font-weight: 600;
+  line-height: 1; /* big letters stay in the middle, too */
+}
+.pa .pa-row.ts-gap {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+/* a long question ends after two lines: the press opens it */
+.ts-gap > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.ts-list {
+  display: grid;
+  gap: 24px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-list > li {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  gap: 14px;
+}
+.ts-list > li > div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 6px;
+  overflow-wrap: anywhere;
+}
+.ts-list .pa-small {
+  display: block;
+}
+.ts-points {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.ts-steps > li > div {
+  gap: 12px;
+}
+.ts-steps + * {
+  margin-inline-start: 54px; /* in the column of the steps, beside their numbers */
+}
+/* the questions to read from while writing on paper */
+.ts-sheet p:first-child,
+.ts-letters {
+  font-size: 20px;
+  line-height: 30px;
+}
+.ts-sheet p:first-child {
+  font-weight: 600;
+}
+.ts-letters {
+  display: grid;
+  gap: 6px;
+  padding-inline-start: 28px;
+  list-style: upper-alpha;
+}
+/* an answer in Arabic letters begins beside its letter, too */
+.ts-letters [dir='rtl'] {
+  display: inline-block;
+  vertical-align: top;
+}
+/* the pages that were sent, and the empty place of one more */
+.ts-shots {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  list-style: none;
+}
+.ts-shots > li {
+  display: grid;
+  gap: 6px;
+  text-align: center;
+}
+.ts-shot {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 1px solid var(--pa-line);
+  border-radius: 10px;
+  background: var(--pa-card);
+}
+.ts-shot[data-none] {
+  border: 2px dashed var(--pa-edge);
+}
+.ts-shot > img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.ts-shot > svg {
+  width: 32px;
+  height: 32px;
+  fill: var(--pa-ink-2);
+}

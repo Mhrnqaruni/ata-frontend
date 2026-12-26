@@ -1,0 +1,35 @@
+/* Numbered steps (follow-up, design C11, the drawing's new.css): every step on a line of its own, its number at the left. */
+/* Area: family */
+/* The second selector is for an AI's Markdown, whose lists have rules of their own in a talk and on an old explanation. */
+.pa .pa-numbered,
+.pa .pa-col .fam-markdown ol.pa-numbered {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr); /* a long formula gets smaller, it doesn't widen the steps */
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  padding-inline-start: 1.5em;
+  list-style: decimal outside;
+}
+.pa .pa-numbered > li,
+.pa .pa-col .fam-markdown ol.pa-numbered > li {
+  margin: 0;
+  padding-inline-start: 2px;
+}
+.pa .pa-numbered > li::marker {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.pa-say .pa-numbered {
+  font-size: 19px;
+  line-height: 29px;
+}
+.pa[data-bigger] .pa-say .pa-numbered {
+  font-size: 24px;
+  line-height: 1.45;
+}
+.pa-say p + .pa-numbered,
+.pa-say .pa-numbered + p,
+.pa-say .pa-numbered + .pa-numbered {
+  margin-top: 10px;
+}
