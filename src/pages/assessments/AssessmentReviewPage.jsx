@@ -1,13 +1,16 @@
-// The marking review page for one student: every question on one page with the map, the AI's reading before each
-// mark, marks and feedback saved card by card with Undo (Phase 1.47), Download, and feedback for all students.
+// The marking review page for one student, its head there from the first moment: every question with the map, the AI's reading
+// before each mark, marks and feedback saved card by card with Undo (Phase 1.47), Download, feedback for all (Phase 1.73).
 // Area: assessments
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { useParams, useSearchParams } from 'react-router-dom';
-import { Alert, AlertTitle, Box, Button, CircularProgress, Skeleton } from '@mui/material';
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { Alert, AlertTitle, Box, Button, CircularProgress } from '@mui/material';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import ErrorAlert from '../../components/common/ErrorAlert';
+import { TitleLine } from '../../components/common/frame/Frame';
 import OriginalScriptDialog from '../../components/assessments/OriginalScriptDialog';
+import { PaperFeedbackLine } from '../../areas/assessments/progress/FeedbackLines';
+import { usePaperReady } from '../../areas/assessments/progress/useFeedback';
 import ReportDownloadMenu from '../../areas/assessments/ReportDownloadMenu';
 import realisticService from '../../areas/assessments/realisticService';
 import { preparedWords, WORDS } from '../../areas/assessments/realisticRules';
@@ -17,7 +20,12 @@ import UndoToast from '../../components/review/UndoToast';
 import useLeaveGuard from '../../components/review/useLeaveGuard';
 import useReviewSaves from '../../components/review/useReviewSaves';
 import AssessmentReviewCard from '../../areas/assessments/AssessmentReviewCard';
+import PaperFrame, { PaperLine, TotalLine } from '../../areas/assessments/PaperFrame';
+import useKnownPaper from '../../areas/assessments/useKnownPaper';
 import { reasonFromFeedback } from '../../areas/assessments/HeldReason';
+import MatchButton from '../../areas/assessments/matching/MatchButton';
+import MatchedBox from '../../areas/assessments/matching/MatchedBox';
+import { useFollowPaper } from '../../areas/assessments/matching/paperMoved';
 import * as rules from '../../areas/assessments/reviewRules';
 import { plural } from '../../components/classes/rosterImport';
 import { useSnackbar } from '../../hooks/useSnackbar';
@@ -29,6 +37,7 @@ const BACK = 'Back to results';
 // map's filter: the header sticks from 1440 (the Designer's final check, Phase 1.68).
 const STICK_FROM = 1440;
 const SCRIPT = 'View submitted script';
+const RESULTS = (jobId) => `/assessments/${jobId}/results`;
 
 // A held answer's reason once went into its feedback (TODO #106): its box starts empty (design §3.5), and an older
 // result's reason goes on the reason line instead.
@@ -36,7 +45,10 @@ const opened = (q) => (rules.isHeld(q) ? { ...q, feedback: '', oldReason: reason
 
 function StudentReview({ jobId, entityId }) {
   const asked = useSearchParams()[0].get('question'); // the held-questions alert opens a student on one
+  const navigate = useNavigate();
   const { showSnackbar } = useSnackbar();
+  const feedbackReady = usePaperReady(jobId, entityId); // asked beside the review; the page doesn't wait for it
+  const known = useKnownPaper(jobId, entityId); // for the head, until the paper itself is there
   const [load, setLoad] = useState({ loading: true, error: null, data: null });
   const [script, setScript] = useState(null); // the question whose submitted script is open
   const [inView, setInView] = useState(null);
@@ -84,17 +96,25 @@ function StudentReview({ jobId, entityId }) {
     requestedAt: data?.requestedAt,
   });
   useLeaveGuard(saves.unsaved, BACK);
+  useFollowPaper(jobId, entityId, data?.studentId); // a paper that goes to a student has another address there
 
-  if (load.loading)
-    return (
-      <Box>
-        <Skeleton height={80} />
-        <Skeleton height={420} />
-      </Box>
-    );
+  // "Reload this question", after it changed somewhere else. It stays the same function, for the cards' memo.
+  const { card } = saves;
+  const reload = useCallback(
+    async (id) => {
+      try {
+        const fresh = (await read()).perQuestion.find((q) => rules.idOf(q) === id);
+        if (fresh) card(fresh).reset(fresh);
+      } catch (error) {
+        showSnackbar(error.message || 'Could not load this review.', 'error', error.reference);
+      }
+    },
+    [read, card, showSnackbar]
+  );
+
   if (load.error)
     return <ErrorAlert error={load.error}>{load.error.message || 'Could not load this review.'}</ErrorAlert>;
-  if (!data) return <Alert severity="info">No review data found.</Alert>;
+  if (!data && !load.loading) return <Alert severity="info">No review data found.</Alert>;
 
   const questions = records.map((q) => saves.card(q).record); // each card's freshest record
   const labels = questionLabels(questions);
@@ -106,26 +126,18 @@ function StudentReview({ jobId, entityId }) {
   const viewed = byId.get(inView)?.question ?? questions[0];
   const { total, maximum } = rules.totals(questions);
   const context = [
-    data.assessmentName,
+    data?.assessmentName,
     plural(questions.length, 'question'),
     pending ? `${pending} pending review` : null,
+    feedbackReady,
   ];
-
-  // "Reload this question", after it changed somewhere else.
-  const reload = async (id) => {
-    try {
-      const fresh = (await read()).perQuestion.find((q) => rules.idOf(q) === id);
-      if (fresh) saves.card(fresh).reset(fresh);
-    } catch (error) {
-      showSnackbar(error.message || 'Could not load this review.', 'error', error.reference);
-    }
-  };
 
   // Queues every student whose review is final, then says how many are queued and ready (SOT-6 API).
   const prepareAll = async () => {
     setQueueing(true);
     try {
-      showSnackbar(preparedWords(await realisticService.prepareAll(jobId)), 'success');
+      const words = preparedWords(await realisticService.prepareAll(jobId));
+      showSnackbar(words, 'success', null, { label: WORDS.seeAll, onClick: () => navigate(RESULTS(jobId)) });
     } catch (error) {
       showSnackbar(error.message, 'error', error.reference);
     } finally {
@@ -149,68 +161,67 @@ function StudentReview({ jobId, entityId }) {
       ) : null}
       <ReviewHeader
         backLabel={BACK}
-        backTo={`/assessments/${jobId}/results`}
+        backTo={RESULTS(jobId)}
         breadcrumbs={[
           { label: 'Assessments', to: '/assessments' },
-          { label: 'Results', to: `/assessments/${jobId}/results` },
+          { label: 'Results', to: RESULTS(jobId) },
           { label: 'Review' },
         ]}
-        max={maximum}
-        score={total}
+        max={data ? maximum : known.max}
+        score={data ? total : known.score}
         stickFrom={STICK_FROM}
-        subtitle={context.filter(Boolean).join(' · ')}
-        title={data.studentName || 'Review'}
+        subtitle={data ? context.filter(Boolean).join(' · ') : <PaperLine assessmentName={known.assessmentName} />}
+        title={data ? data.studentName || 'Review' : known.studentName || <TitleLine words="Loading the paper" />}
       >
-        {viewed ? (
-          <Button onClick={() => setScript(viewed)} variant="outlined">
+        {data || known.max !== undefined ? null : <TotalLine />}
+        {viewed || !data ? (
+          <Button disabled={!viewed} onClick={() => setScript(viewed)} variant="outlined">
             {SCRIPT}
           </Button>
         ) : null}
         <Button
-          disabled={queueing}
+          disabled={queueing || !data}
           onClick={prepareAll}
           startIcon={queueing ? <CircularProgress size={16} /> : <AutoAwesomeRounded />}
           variant="outlined"
         >
           {WORDS.prepareAll}
         </Button>
-        {total === null ? null : <ReportDownloadMenu entityId={entityId} jobId={jobId} name={data.studentName} />}
+        {(data ? total : known.score) === null ? null : (
+          <ReportDownloadMenu disabled={!data} entityId={entityId} jobId={jobId} name={data?.studentName} />
+        )}
       </ReviewHeader>
-      {data.isOutsider && data.matchNote ? (
-        <Alert
-          action={
-            viewed ? (
-              <Button onClick={() => setScript(viewed)} size="small">
-                {SCRIPT}
-              </Button>
-            ) : null
-          }
-          severity="warning"
-          sx={{ mb: 2 }}
-        >
+      {data ? <MatchedBox jobId={jobId} review={data} /> : null}
+      <PaperFeedbackLine entityId={entityId} jobId={jobId} />
+      {data?.isOutsider && data.matchNote ? (
+        <Alert action={<MatchButton jobId={jobId} paper={data} />} severity="warning" sx={{ mb: 2 }}>
           <AlertTitle>Not matched to the student list</AlertTitle>
           {data.matchNote}
         </Alert>
       ) : null}
-      <ReviewLayout
-        initialId={start ? rules.idOf(start) : undefined}
-        items={questions.map((q, index) => rules.mapItem(q, labels[index]))}
-        legend={rules.LEGEND}
-        onActive={setInView}
-        renderCard={(item) => {
-          const { question, name } = byId.get(item.id);
-          return (
-            <AssessmentReviewCard
-              card={saves.card(question)}
-              key={item.id}
-              name={name}
-              onReload={() => reload(item.id)}
-              onScript={setScript}
-              question={question}
-            />
-          );
-        }}
-      />
+      {data ? (
+        <ReviewLayout
+          initialId={start ? rules.idOf(start) : undefined}
+          items={questions.map((q, index) => rules.mapItem(q, labels[index]))}
+          legend={rules.LEGEND}
+          onActive={setInView}
+          renderCard={(item) => {
+            const { question, name } = byId.get(item.id);
+            return (
+              <AssessmentReviewCard
+                {...saves.card(question)}
+                key={item.id}
+                name={name}
+                onReload={reload}
+                onScript={setScript}
+                question={question}
+              />
+            );
+          }}
+        />
+      ) : (
+        <PaperFrame />
+      )}
       <UndoToast onClose={saves.closeToast} toast={saves.toast} />
     </Box>
   );

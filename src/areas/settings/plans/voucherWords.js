@@ -13,8 +13,13 @@ export const VOUCHER = {
   check: 'Check code',
   // The page header's action, which brings the box into view (design §3.1)
   action: 'Use a voucher',
-  hintAdmin: (org) => `Vouchers for ${org} change its plan. Personal ones go to your Personal space.`,
-  hintMember: 'A voucher you use here goes to your Personal space.',
+  // `classes`: the organisation that has all their classes, or '' (Phase 1.58), so nobody uses one for the wrong place
+  hintPersonal: (classes) =>
+    classes ? `Your classes are in ${classes}. A plan for Personal doesn’t count there.` : '',
+  hintAdmin: (org, classes) =>
+    `Vouchers for ${org} change its plan. Personal ones go to your Personal space${classes ? ' and don’t count here' : ''}.`,
+  hintMember: (classes) =>
+    `A voucher you use here goes to your Personal space${classes ? ` and doesn’t count in ${classes}` : ''}.`,
   // The sign-in and sign-up pages' line, from an email's link (design §5.1)
   signIn: 'Sign in, or create a free account, to use your voucher.',
 

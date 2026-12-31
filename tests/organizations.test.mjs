@@ -133,7 +133,12 @@ test('making a member says what happens: for yourself, and for another admin wit
 
 test("the server's spaces and organisation are read as built: the role is admin or member, and owner means admin", () => {
   const read = r.readSpaces({ personal: { id: 'p1' }, organization: { id: 'o1', name: 'Oak', role: 'admin' } });
-  assert.deepEqual(read, { personalId: 'p1', organization: { id: 'o1', name: 'Oak', role: 'admin' } });
+  assert.deepEqual(read, {
+    personalId: 'p1',
+    organization: { id: 'o1', name: 'Oak', role: 'admin' },
+    wasInOrganization: false,
+  });
+  assert.equal(r.readSpaces({ organization: null, was_in_organization: true }).wasInOrganization, true);
   assert.equal(r.readSpaces({ personal: { id: 'p1' }, organization: null }).organization, null);
   assert.equal(r.readSpaces(undefined).organization, null);
   assert.equal(r.readOrganization({ id: 'o1', name: 'Oak', role: 'member' }).role, 'member');
@@ -260,11 +265,8 @@ test('the other-space refusals have the teacher own words, naming the other spac
   assert.equal(school, 'This is in Oak Primary School. Switch to Oak Primary School first.');
   assert.equal(r.refusalWords('OTHER_SPACE', ''), '', 'with no name known, what the server said stays');
   assert.equal(r.refusalWords('LINK_OTHER_SPACE', 'Personal'), 'You can only link things in the same space.');
-  assert.equal(
-    r.refusalWords('PUPIL_SHARED', 'Personal'),
-    "Another teacher also teaches this pupil, so their details can't be changed here."
-  );
   assert.equal(r.refusalWords('ADMIN_ONLY', 'Personal'), '');
+  assert.equal(r.refusalWords('PUPIL_SHARED', 'Personal'), '', 'a question, not a refusal (Phase 1.58)');
   assert.equal(r.refusalWords(undefined, 'Personal'), '');
 });
 
@@ -276,6 +278,11 @@ test("a page's item is noted from a single-item reply that names its space and w
   assert.equal(r.itemFromReply('get', '/api/quiz-sessions/s1', data, '/quizzes/sessions/s1/host').kind, 'quiz');
   assert.equal(r.itemFromReply('get', '/api/quiz-sp-sessions/s2', data, '/quizzes/sp-sessions/s2/host').kind, 'quiz');
   assert.equal(r.itemFromReply('get', '/api/assessments/j1', data, '/assessments/j1/results').kind, 'assessment');
+  assert.equal(
+    r.itemFromReply('get', '/api/assessments/j1/overview', data, '/assessments/j1/results').kind,
+    'assessment'
+  );
+  assert.equal(r.itemFromReply('get', '/api/students/s3/transcript', data, '/students/s3').kind, 'student');
   assert.equal(r.itemFromReply('post', '/api/classes/c1', data, '/classes/c1'), null, 'a save is not a page');
   assert.equal(r.itemFromReply('get', '/api/classes', data, '/classes'), null, 'a list is not one item');
   assert.equal(r.itemFromReply('get', '/api/classes/c1/students', data, '/classes/c1'), null, 'nor is a part of it');

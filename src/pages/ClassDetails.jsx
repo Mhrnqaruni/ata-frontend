@@ -3,9 +3,11 @@
 // Area: academics
 
 import AddStudentsDialog from '../components/classes/AddStudentsDialog';
-import { useTeacherData } from '../hooks/useTeacherData';
+import ClassFrame from '../components/classes/ClassFrame';
+import { useKnownRow, useTeacherData } from '../hooks/useTeacherData';
 import { useSelection } from '../hooks/useSelection';
 import { useSpace } from '../areas/organizations/SpaceProvider';
+import useSharedEdit from '../areas/organizations/useSharedEdit';
 import QueryNotice from '../components/common/QueryNotice';
 import RemoveStudentsDialog from '../components/classes/RemoveStudentsDialog';
 import { REMOVAL, classRemovalWords, failureWords } from '../components/classes/removalWords.js';
@@ -15,18 +17,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useParams, Link as RouterLink, useNavigate, useLocation } from 'react-router-dom';
 
 // --- MUI Component Imports ---
-import {
-  Box,
-  Button,
-  Skeleton,
-  Alert,
-  AlertTitle,
-  IconButton,
-  Tooltip,
-  Menu,
-  MenuItem,
-  ListItemIcon,
-} from '@mui/material';
+import { Box, Button, Alert, AlertTitle, IconButton, Tooltip, Menu, MenuItem, ListItemIcon } from '@mui/material';
 
 // --- Icon Imports ---
 import PersonAddOutlined from '@mui/icons-material/PersonAddOutlined';
@@ -73,10 +64,12 @@ const ClassDetails = () => {
   // --- State Management ---
   const classQuery = useTeacherData('class', class_id);
   const classData = classQuery.data;
+  const known = useKnownRow('classes', class_id); // the list's row: its name stands there from the first moment
   const isLoading = classQuery.isPending;
   const error = classData === undefined && classQuery.error;
   const selection = useSelection(classData?.students || NO_STUDENTS, class_id); // another class starts with none
   const inOrganization = Boolean(useSpace()?.space?.id); // the class-removal words differ there (design §3.5a)
+  const sharedEdit = useSharedEdit(); // a colleague's student, too: it asks before the change (Phase 1.58)
 
   // State organized by feature for clarity
   const [addOpen, setAddOpen] = useState(false);
@@ -114,9 +107,10 @@ const ClassDetails = () => {
 
   const handleStudentModalSubmit = async (formData) => {
     setStudentModal((prev) => ({ ...prev, state: { isLoading: true, error: null } }));
+    const send = (shared) => classService.updateStudent(class_id, studentModal.data.id, { ...formData, shared });
     try {
-      await classService.updateStudent(class_id, studentModal.data.id, formData);
-      showSnackbar('Student updated successfully!', 'success');
+      await sharedEdit.save(studentModal.data.name, send);
+      showSnackbar('Student updated.', 'success');
       handleStudentModalClose();
     } catch (err) {
       setStudentModal((prev) => ({ ...prev, state: { isLoading: false, error: err.message } }));
@@ -207,20 +201,7 @@ const ClassDetails = () => {
   };
 
   // --- Render Logic ---
-  if (isLoading) {
-    return (
-      <Box>
-        <Skeleton height={36} sx={{ mb: 1, maxWidth: 220 }} variant="rounded" />
-        <Skeleton height={44} sx={{ mb: 3.5, maxWidth: 360 }} variant="rounded" />
-        <div className="mst-grid mst-grid-3">
-          {[0, 1, 2].map((i) => (
-            <Skeleton height={104} key={i} variant="rectangular" />
-          ))}
-        </div>
-        <Skeleton height={320} sx={{ mt: 4 }} variant="rectangular" />
-      </Box>
-    );
-  }
+  if (isLoading) return <ClassFrame known={known} />;
   if (error) return <QueryNotice query={classQuery} label="this class" />;
   if (!classData) return <Alert severity="warning">Could not find class data.</Alert>;
 
@@ -361,6 +342,7 @@ const ClassDetails = () => {
         isLoading={studentModal.state.isLoading}
         error={studentModal.state.error}
       />
+      {sharedEdit.question}
       <ClassEditModal
         open={classEditModal.open}
         onClose={handleClassEditModalClose}

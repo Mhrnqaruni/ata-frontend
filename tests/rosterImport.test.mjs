@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   addedNotice,
+  notAdded,
   alsoIn,
   checkLimits,
   emptyRow,
@@ -240,4 +241,18 @@ test('plural counts one thing without an s, and none or several with one', () =>
   assert.equal(plural(2, 'question'), '2 questions');
   assert.equal(plural(12, 'question'), '12 questions');
   assert.equal(plural(0, 'question'), '0 questions');
+});
+
+test('a list that was refused says why: the reason, the line, or our own mistake with its code (Phase 1.73)', () => {
+  const refused = (status, detail) => notAdded({ reference: 'ref-1', response: { status, data: { detail } } });
+  // The server's own sentence, such as an ID someone took meanwhile.
+  assert.deepEqual(refused(409, 'Row 3: Same ID as Ada Byrne.'), { words: 'Row 3: Same ID as Ada Byrne.' });
+  // A form the server can't read, five presses on 31 December, and a fault in the server: ours, so with the code.
+  for (const ours of [refused(422, [{ type: 'extra_forbidden', loc: ['body', 'workspace_id'] }]), refused(500, 'Oh')]) {
+    assert.match(ours.words, /^This is our mistake, not your file's\. Your list is still here\./);
+    assert.equal(ours.reference, 'ref-1');
+  }
+  const line = notAdded(new Error('Network Error'));
+  assert.match(line.words, /^We couldn't reach the server\. Your list is still here\./);
+  assert.equal(line.reference, undefined);
 });

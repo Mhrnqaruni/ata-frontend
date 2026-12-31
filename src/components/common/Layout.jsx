@@ -63,9 +63,14 @@ const Layout = ({ children }) => {
       });
   }, [isCollapsed]);
 
+  // A new page starts at its top. In a layout effect, so before the page's own effects: one that opens at one of its parts
+  // (/plans#voucher) stays there.
+  useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [location.pathname]);
+
   // page enter: up to six top-level blocks rise 8px and fade in, 40ms apart (route changes only)
   useEffect(() => {
-    window.scrollTo(0, 0);
     const page = pageRef.current;
     if (!page || reducedMotion() || typeof page.animate !== 'function') return;
     const raf = requestAnimationFrame(() => {

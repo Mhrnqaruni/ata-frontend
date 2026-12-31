@@ -4,15 +4,17 @@
 
 import { NOTES, SPACES } from './words';
 
-// The single-item replies that make a page: GET /api/<collection>/<id>, and what the item is called to the teacher.
+// The single-item replies that make a page: GET /api/<collection>/<id> (a student's has "/transcript" after it, an
+// assessment's "/overview"), and what the item is called to the teacher.
 const COLLECTIONS = {
   classes: 'class',
+  students: 'student',
   quizzes: 'quiz',
   'quiz-sessions': 'quiz',
   'quiz-sp-sessions': 'quiz',
   assessments: 'assessment',
 };
-const ITEM_URL = /^\/api\/([a-z-]+)\/([^/?#]+)\/?$/;
+const ITEM_URL = /^\/api\/([a-z-]+)\/([^/?#]+)(?:\/(?:transcript|overview))?\/?$/;
 
 /**
  * The item a reply is for, as { kind, workspaceId, pathname }, or null: a GET of one item that says which space it is

@@ -1,0 +1,1186 @@
+{
+  "about": "One example of every answer, request and refusal of the space moves API (Phase 1.58, step 1.1). tests/test_space_moves_answers.py holds each against its schema. All people are made up.",
+  "GET /api/space-moves": {
+    "never brought, a member": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] }
+        }
+      ],
+      "last_move": null,
+      "news": []
+    },
+    "never brought, the admin, no plan": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 13, "students": 276, "assessments": 0, "quizzes": 183 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": { "active": false, "left_behind": true, "you_can_add": true, "admins": ["Robin Marsh"] }
+        }
+      ],
+      "last_move": null,
+      "news": []
+    },
+    "everything brought": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "active",
+          "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+          "bringings": [
+            {
+              "id": "00000000-0000-4000-8000-000000000901",
+              "brought_on": "2026-12-27",
+              "class_names": ["8A", "8B", "8C", "8D", "8E", "9A", "9B", "9C", "10A", "Maths club"],
+              "take_back_until": "2027-01-26"
+            }
+          ],
+          "take_back_until": "2027-01-26",
+          "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] }
+        }
+      ],
+      "last_move": {
+        "id": "00000000-0000-4000-8000-000000000901",
+        "request_id": "00000000-0000-4000-8000-000000001401",
+        "direction": "bring",
+        "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+        "moved_on": "2026-12-27",
+        "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+        "everything": true,
+        "take_back_until": "2027-01-26"
+      },
+      "news": [{ "kind": "teaches_yours", "teacher": "Priya Sample", "on": "2026-12-27", "count": 97 }]
+    },
+    "brought in parts": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 3, "students": 61, "assessments": 0, "quizzes": 22 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "active",
+          "counts": { "classes": 7, "students": 154, "assessments": 1, "quizzes": 62 },
+          "bringings": [
+            {
+              "id": "00000000-0000-4000-8000-000000000902",
+              "brought_on": "2027-01-03",
+              "class_names": ["9A", "9B"],
+              "take_back_until": "2027-02-02"
+            },
+            {
+              "id": "00000000-0000-4000-8000-000000000901",
+              "brought_on": "2026-12-27",
+              "class_names": ["8A", "8B", "8C", "8D", "8E"],
+              "take_back_until": "2027-01-26"
+            }
+          ],
+          "take_back_until": "2027-01-26",
+          "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] }
+        }
+      ],
+      "last_move": {
+        "id": "00000000-0000-4000-8000-000000000902",
+        "request_id": "00000000-0000-4000-8000-000000001402",
+        "direction": "bring",
+        "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+        "moved_on": "2027-01-03",
+        "counts": { "classes": 2, "students": 42, "assessments": 0, "quizzes": 21 },
+        "everything": false,
+        "take_back_until": "2027-02-02"
+      },
+      "news": []
+    },
+    "after the 30 days": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "active",
+          "counts": { "classes": 11, "students": 221, "assessments": 1, "quizzes": 88 },
+          "bringings": [
+            {
+              "id": "00000000-0000-4000-8000-000000000901",
+              "brought_on": "2026-12-27",
+              "class_names": ["8A", "8B", "8C", "8D", "8E", "9A", "9B", "9C", "10A", "Maths club"],
+              "take_back_until": null
+            }
+          ],
+          "take_back_until": null,
+          "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] }
+        }
+      ],
+      "last_move": {
+        "id": "00000000-0000-4000-8000-000000000901",
+        "request_id": "00000000-0000-4000-8000-000000001401",
+        "direction": "bring",
+        "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+        "moved_on": "2026-12-27",
+        "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+        "everything": true,
+        "take_back_until": "2027-01-26"
+      },
+      "news": []
+    },
+    "not in it any more": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "ended",
+          "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+          "bringings": [
+            {
+              "id": "00000000-0000-4000-8000-000000000901",
+              "brought_on": "2026-12-27",
+              "class_names": ["8A", "8B", "8C", "8D", "8E", "9A", "9B", "9C", "10A", "Maths club"],
+              "take_back_until": "2027-01-26"
+            }
+          ],
+          "take_back_until": "2027-01-26",
+          "plan": null
+        }
+      ],
+      "last_move": {
+        "id": "00000000-0000-4000-8000-000000000901",
+        "request_id": "00000000-0000-4000-8000-000000001401",
+        "direction": "bring",
+        "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+        "moved_on": "2026-12-27",
+        "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+        "everything": true,
+        "take_back_until": "2027-01-26"
+      },
+      "news": []
+    },
+    "the organisation was deleted": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "deleted",
+          "counts": { "classes": 12, "students": 230, "assessments": 1, "quizzes": 90 },
+          "bringings": [
+            {
+              "id": "00000000-0000-4000-8000-000000000901",
+              "brought_on": "2026-12-27",
+              "class_names": ["8A", "8B", "8C", "8D", "8E", "9A", "9B", "9C", "10A", "Maths club"],
+              "take_back_until": "2027-02-04"
+            }
+          ],
+          "take_back_until": "2027-02-04",
+          "plan": null
+        }
+      ],
+      "last_move": {
+        "id": "00000000-0000-4000-8000-000000000901",
+        "request_id": "00000000-0000-4000-8000-000000001401",
+        "direction": "bring",
+        "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+        "moved_on": "2026-12-27",
+        "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+        "everything": true,
+        "take_back_until": "2027-01-26"
+      },
+      "news": []
+    },
+    "in a new one, the work still in the old one": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "00000000-0000-4000-8000-000000000077",
+          "name": "Elm College",
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Tom Example"] }
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "ended",
+          "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+          "bringings": [
+            {
+              "id": "00000000-0000-4000-8000-000000000901",
+              "brought_on": "2026-12-27",
+              "class_names": ["8A", "8B", "8C", "8D", "8E", "9A", "9B", "9C", "10A", "Maths club"],
+              "take_back_until": "2027-01-26"
+            }
+          ],
+          "take_back_until": "2027-01-26",
+          "plan": null
+        }
+      ],
+      "last_move": {
+        "id": "00000000-0000-4000-8000-000000000901",
+        "request_id": "00000000-0000-4000-8000-000000001401",
+        "direction": "bring",
+        "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+        "moved_on": "2026-12-27",
+        "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+        "everything": true,
+        "take_back_until": "2027-01-26"
+      },
+      "news": []
+    },
+    "nothing anywhere": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] }
+        }
+      ],
+      "last_move": null,
+      "news": []
+    },
+    "an admin with news": {
+      "places": [
+        {
+          "kind": "personal",
+          "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10",
+          "name": null,
+          "membership": "active",
+          "counts": { "classes": 0, "students": 0, "assessments": 0, "quizzes": 0 },
+          "bringings": [],
+          "take_back_until": null,
+          "plan": null
+        },
+        {
+          "kind": "organization",
+          "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+          "name": "Oak School",
+          "membership": "active",
+          "counts": { "classes": 13, "students": 276, "assessments": 0, "quizzes": 183 },
+          "bringings": [
+            {
+              "id": "00000000-0000-4000-8000-000000000903",
+              "brought_on": "2026-12-27",
+              "class_names": ["7A", "7B", "7C", "8A", "8B", "8C", "9A", "9B", "9C", "10A", "10B", "11A", "11B"],
+              "take_back_until": "2027-01-26"
+            }
+          ],
+          "take_back_until": "2027-01-26",
+          "plan": { "active": true, "left_behind": false, "you_can_add": true, "admins": ["Robin Marsh"] }
+        }
+      ],
+      "last_move": {
+        "id": "00000000-0000-4000-8000-000000000903",
+        "request_id": "00000000-0000-4000-8000-000000001403",
+        "direction": "bring",
+        "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+        "moved_on": "2026-12-27",
+        "counts": { "classes": 13, "students": 276, "assessments": 0, "quizzes": 183 },
+        "everything": true,
+        "take_back_until": "2027-01-26"
+      },
+      "news": [
+        { "kind": "brought", "teacher": "Casey Dale", "on": "2026-12-28", "count": 10 },
+        { "kind": "taken_back", "teacher": "Casey Dale", "on": "2027-01-02", "count": 10 },
+        { "kind": "teaches_yours", "teacher": "Casey Dale", "on": "2026-12-28", "count": 97 },
+        { "kind": "stopped_sharing", "teacher": "Casey Dale", "on": "2027-01-02", "count": 3 }
+      ]
+    }
+  },
+  "POST /api/space-moves/check": {
+    "a member, one question": {
+      "direction": "bring",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+      "open_homework": 46,
+      "take_back_until": "2027-01-26",
+      "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] },
+      "waiting_quicks": [],
+      "running": [],
+      "already_there": [
+        {
+          "student_id": "stu_000000000101",
+          "name": "Daniel Reed",
+          "number": "1040",
+          "classes": ["8A"],
+          "there": {
+            "id": "stu_000000000201",
+            "name": "Daniel Reed",
+            "number": "1040",
+            "teachers": ["Priya Sample"],
+            "classes": []
+          },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1040-2"
+        },
+        {
+          "student_id": "stu_000000000102",
+          "name": "Aisha Khan",
+          "number": "1041",
+          "classes": ["8B"],
+          "there": {
+            "id": "stu_000000000202",
+            "name": "Aisha Khan",
+            "number": "1041",
+            "teachers": ["Priya Sample", "Tom Example"],
+            "classes": []
+          },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1041-2"
+        },
+        {
+          "student_id": "stu_000000000103",
+          "name": "Maya Patel",
+          "number": "1042",
+          "classes": ["8B", "9A"],
+          "there": { "id": "stu_000000000203", "name": "Maya Patel", "number": "1042", "teachers": [], "classes": [] },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1042-2"
+        },
+        {
+          "student_id": "stu_000000000104",
+          "name": "Leo Turner",
+          "number": "1043",
+          "classes": ["9C"],
+          "there": {
+            "id": "stu_000000000204",
+            "name": "Leo Turner",
+            "number": "1043",
+            "teachers": [],
+            "classes": ["8A"]
+          },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1043-2"
+        }
+      ],
+      "questions": [
+        {
+          "student_id": "stu_000000000110",
+          "name": "Sofia Costa",
+          "number": "1207",
+          "classes": ["9C"],
+          "there": {
+            "id": "stu_000000000210",
+            "name": "Sofia Costa",
+            "number": "8834",
+            "teachers": ["Priya Sample"],
+            "classes": []
+          },
+          "match": "name",
+          "answer": "different",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": null
+        }
+      ],
+      "new_names": [],
+      "other_admins": true,
+      "class_groups": [
+        {
+          "classes": [
+            { "id": "cls_8a", "name": "8A" },
+            { "id": "cls_8b", "name": "8B" },
+            { "id": "cls_8c", "name": "8C" },
+            { "id": "cls_8d", "name": "8D" },
+            { "id": "cls_8e", "name": "8E" }
+          ],
+          "students": 112,
+          "chosen": true
+        },
+        { "classes": [{ "id": "cls_9a", "name": "9A" }], "students": 24, "chosen": true },
+        { "classes": [{ "id": "cls_9b", "name": "9B" }], "students": 21, "chosen": true },
+        { "classes": [{ "id": "cls_9c", "name": "9C" }], "students": 19, "chosen": true },
+        { "classes": [{ "id": "cls_10a", "name": "10A" }], "students": 22, "chosen": true },
+        { "classes": [{ "id": "cls_mathsclub", "name": "Maths club" }], "students": 17, "chosen": true }
+      ],
+      "no_class": { "quizzes": 6, "assessments": 0, "drafts": 3, "chosen": true },
+      "bringings": [],
+      "goes_along": [],
+      "stays": null,
+      "shares_ending": [],
+      "shared_students": 0
+    },
+    "the first admin, no plan, a waiting Quick": {
+      "direction": "bring",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "counts": { "classes": 13, "students": 276, "assessments": 0, "quizzes": 183 },
+      "open_homework": 30,
+      "take_back_until": "2027-01-26",
+      "plan": { "active": false, "left_behind": true, "you_can_add": true, "admins": ["Robin Marsh"] },
+      "waiting_quicks": [{ "id": "00000000-0000-4000-8000-000000000305", "title": "Quick check" }],
+      "running": [],
+      "already_there": [],
+      "questions": [],
+      "new_names": [],
+      "other_admins": false,
+      "class_groups": [
+        { "classes": [{ "id": "cls_7a", "name": "7A" }], "students": 28, "chosen": true },
+        { "classes": [{ "id": "cls_7b", "name": "7B" }], "students": 26, "chosen": true },
+        { "classes": [{ "id": "cls_8a", "name": "8A" }], "students": 27, "chosen": true }
+      ],
+      "no_class": { "quizzes": 29, "assessments": 0, "drafts": 0, "chosen": true },
+      "bringings": [],
+      "goes_along": [],
+      "stays": null,
+      "shares_ending": [],
+      "shared_students": 0
+    },
+    "a member, no plan": {
+      "direction": "bring",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+      "open_homework": 46,
+      "take_back_until": "2027-01-26",
+      "plan": {
+        "active": false,
+        "left_behind": false,
+        "you_can_add": false,
+        "admins": ["Priya Sample", "Tom Example"]
+      },
+      "waiting_quicks": [],
+      "running": [],
+      "already_there": [],
+      "questions": [],
+      "new_names": [],
+      "other_admins": true,
+      "class_groups": [
+        {
+          "classes": [
+            { "id": "cls_8a", "name": "8A" },
+            { "id": "cls_8b", "name": "8B" },
+            { "id": "cls_8c", "name": "8C" },
+            { "id": "cls_8d", "name": "8D" },
+            { "id": "cls_8e", "name": "8E" }
+          ],
+          "students": 112,
+          "chosen": true
+        },
+        { "classes": [{ "id": "cls_9a", "name": "9A" }], "students": 24, "chosen": true },
+        { "classes": [{ "id": "cls_9b", "name": "9B" }], "students": 21, "chosen": true },
+        { "classes": [{ "id": "cls_9c", "name": "9C" }], "students": 19, "chosen": true },
+        { "classes": [{ "id": "cls_10a", "name": "10A" }], "students": 22, "chosen": true },
+        { "classes": [{ "id": "cls_mathsclub", "name": "Maths club" }], "students": 17, "chosen": true }
+      ],
+      "no_class": null,
+      "bringings": [],
+      "goes_along": [],
+      "stays": null,
+      "shares_ending": [],
+      "shared_students": 0
+    },
+    "many questions": {
+      "direction": "bring",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+      "open_homework": 46,
+      "take_back_until": "2027-01-26",
+      "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] },
+      "waiting_quicks": [],
+      "running": [],
+      "already_there": [
+        {
+          "student_id": "stu_000000000101",
+          "name": "Daniel Reed",
+          "number": "1040",
+          "classes": ["8A"],
+          "there": {
+            "id": "stu_000000000201",
+            "name": "Daniel Reed",
+            "number": "1040",
+            "teachers": ["Priya Sample"],
+            "classes": []
+          },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1040-2"
+        },
+        {
+          "student_id": "stu_000000000102",
+          "name": "Aisha Khan",
+          "number": "1041",
+          "classes": ["8B"],
+          "there": {
+            "id": "stu_000000000202",
+            "name": "Aisha Khan",
+            "number": "1041",
+            "teachers": ["Priya Sample", "Tom Example"],
+            "classes": []
+          },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1041-2"
+        },
+        {
+          "student_id": "stu_000000000103",
+          "name": "Maya Patel",
+          "number": "1042",
+          "classes": ["8B", "9A"],
+          "there": { "id": "stu_000000000203", "name": "Maya Patel", "number": "1042", "teachers": [], "classes": [] },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1042-2"
+        },
+        {
+          "student_id": "stu_000000000104",
+          "name": "Leo Turner",
+          "number": "1043",
+          "classes": ["9C"],
+          "there": {
+            "id": "stu_000000000204",
+            "name": "Leo Turner",
+            "number": "1043",
+            "teachers": [],
+            "classes": ["8A"]
+          },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1043-2"
+        }
+      ],
+      "questions": [
+        {
+          "student_id": "stu_000000000111",
+          "name": "Omar Aziz",
+          "number": "1050",
+          "classes": ["8A"],
+          "there": {
+            "id": "stu_000000000211",
+            "name": "Ivan Petrov",
+            "number": "1050",
+            "teachers": ["Priya Sample"],
+            "classes": []
+          },
+          "match": "number",
+          "answer": null,
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1050-2"
+        },
+        {
+          "student_id": "stu_000000000112",
+          "name": "Ali",
+          "number": "1051",
+          "classes": ["8C"],
+          "there": {
+            "id": "stu_000000000212",
+            "name": "Ali",
+            "number": "1051",
+            "teachers": ["Priya Sample"],
+            "classes": []
+          },
+          "match": "number",
+          "answer": null,
+          "remembered": false,
+          "clear": false,
+          "number_if_different": "1051-2"
+        },
+        {
+          "student_id": "stu_000000000113",
+          "name": "Grace Hill",
+          "number": "1052",
+          "classes": ["8D"],
+          "there": { "id": "stu_000000000213", "name": "Nora Lind", "number": "1052", "teachers": [], "classes": [] },
+          "match": "number",
+          "answer": "different",
+          "remembered": true,
+          "clear": true,
+          "number_if_different": "1052-2"
+        },
+        {
+          "student_id": "stu_000000000110",
+          "name": "Sofia Costa",
+          "number": "1207",
+          "classes": ["9C"],
+          "there": {
+            "id": "stu_000000000210",
+            "name": "Sofia Costa",
+            "number": "8834",
+            "teachers": ["Priya Sample"],
+            "classes": []
+          },
+          "match": "name",
+          "answer": "different",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": null
+        },
+        {
+          "student_id": "stu_000000000114",
+          "name": "Yusuf",
+          "number": "1219",
+          "classes": ["9C"],
+          "there": {
+            "id": "stu_000000000214",
+            "name": "Yusuf",
+            "number": "8850",
+            "teachers": ["Priya Sample"],
+            "classes": []
+          },
+          "match": "name",
+          "answer": "different",
+          "remembered": false,
+          "clear": false,
+          "number_if_different": null
+        }
+      ],
+      "new_names": [],
+      "other_admins": true,
+      "class_groups": [
+        {
+          "classes": [
+            { "id": "cls_8a", "name": "8A" },
+            { "id": "cls_8b", "name": "8B" },
+            { "id": "cls_8c", "name": "8C" },
+            { "id": "cls_8d", "name": "8D" },
+            { "id": "cls_8e", "name": "8E" }
+          ],
+          "students": 112,
+          "chosen": true
+        },
+        { "classes": [{ "id": "cls_9a", "name": "9A" }], "students": 24, "chosen": true },
+        { "classes": [{ "id": "cls_9b", "name": "9B" }], "students": 21, "chosen": true },
+        { "classes": [{ "id": "cls_9c", "name": "9C" }], "students": 19, "chosen": true },
+        { "classes": [{ "id": "cls_10a", "name": "10A" }], "students": 22, "chosen": true },
+        { "classes": [{ "id": "cls_mathsclub", "name": "Maths club" }], "students": 17, "chosen": true }
+      ],
+      "no_class": null,
+      "bringings": [],
+      "goes_along": [],
+      "stays": null,
+      "shares_ending": [],
+      "shared_students": 0
+    },
+    "five of ten classes, one name twice": {
+      "direction": "bring",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "counts": { "classes": 5, "students": 112, "assessments": 0, "quizzes": 41 },
+      "open_homework": 0,
+      "take_back_until": "2027-01-26",
+      "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] },
+      "waiting_quicks": [],
+      "running": [],
+      "already_there": [
+        {
+          "student_id": "stu_000000000101",
+          "name": "Daniel Reed",
+          "number": "1040",
+          "classes": ["8A"],
+          "there": {
+            "id": "stu_000000000201",
+            "name": "Daniel Reed",
+            "number": "1040",
+            "teachers": ["Priya Sample"],
+            "classes": []
+          },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1040-2"
+        },
+        {
+          "student_id": "stu_000000000102",
+          "name": "Aisha Khan",
+          "number": "1041",
+          "classes": ["8B"],
+          "there": {
+            "id": "stu_000000000202",
+            "name": "Aisha Khan",
+            "number": "1041",
+            "teachers": ["Priya Sample", "Tom Example"],
+            "classes": []
+          },
+          "match": "number_and_name",
+          "answer": "same",
+          "remembered": false,
+          "clear": true,
+          "number_if_different": "1041-2"
+        }
+      ],
+      "questions": [],
+      "new_names": [{ "name": "8A", "new_name": "8A (2)" }],
+      "other_admins": true,
+      "class_groups": [
+        {
+          "classes": [
+            { "id": "cls_8a", "name": "8A" },
+            { "id": "cls_8b", "name": "8B" },
+            { "id": "cls_8c", "name": "8C" },
+            { "id": "cls_8d", "name": "8D" },
+            { "id": "cls_8e", "name": "8E" }
+          ],
+          "students": 112,
+          "chosen": true
+        },
+        { "classes": [{ "id": "cls_9a", "name": "9A" }], "students": 24, "chosen": false },
+        { "classes": [{ "id": "cls_9b", "name": "9B" }], "students": 21, "chosen": false },
+        { "classes": [{ "id": "cls_9c", "name": "9C" }], "students": 19, "chosen": false },
+        { "classes": [{ "id": "cls_10a", "name": "10A" }], "students": 22, "chosen": false },
+        { "classes": [{ "id": "cls_mathsclub", "name": "Maths club" }], "students": 17, "chosen": false }
+      ],
+      "no_class": { "quizzes": 6, "assessments": 0, "drafts": 3, "chosen": false },
+      "bringings": [],
+      "goes_along": [],
+      "stays": null,
+      "shares_ending": [],
+      "shared_students": 0
+    },
+    "something is running": {
+      "direction": "bring",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+      "open_homework": 46,
+      "take_back_until": "2027-01-26",
+      "plan": { "active": true, "left_behind": false, "you_can_add": false, "admins": ["Priya Sample"] },
+      "waiting_quicks": [],
+      "running": [
+        {
+          "kind": "live_quiz",
+          "id": "00000000-0000-4000-8000-000000000301",
+          "title": "Fractions",
+          "class_name": "8A",
+          "ends_itself": false
+        },
+        {
+          "kind": "marking",
+          "id": "00000000-0000-4000-8000-000000000302",
+          "title": "Year 9 mock paper",
+          "class_name": "9A",
+          "ends_itself": true
+        },
+        {
+          "kind": "question_paper",
+          "id": "00000000-0000-4000-8000-000000000303",
+          "title": "Autumn paper",
+          "class_name": null,
+          "ends_itself": true
+        },
+        {
+          "kind": "quick",
+          "id": "00000000-0000-4000-8000-000000000304",
+          "title": "Quick check",
+          "class_name": "8B",
+          "ends_itself": true
+        },
+        {
+          "kind": "feedback",
+          "id": "00000000-0000-4000-8000-000000000302",
+          "title": "Year 9 mock paper",
+          "class_name": "9A",
+          "ends_itself": true
+        }
+      ],
+      "already_there": [],
+      "questions": [],
+      "new_names": [],
+      "other_admins": true,
+      "class_groups": [
+        {
+          "classes": [
+            { "id": "cls_8a", "name": "8A" },
+            { "id": "cls_8b", "name": "8B" },
+            { "id": "cls_8c", "name": "8C" },
+            { "id": "cls_8d", "name": "8D" },
+            { "id": "cls_8e", "name": "8E" }
+          ],
+          "students": 112,
+          "chosen": true
+        },
+        { "classes": [{ "id": "cls_9a", "name": "9A" }], "students": 24, "chosen": true },
+        { "classes": [{ "id": "cls_9b", "name": "9B" }], "students": 21, "chosen": true },
+        { "classes": [{ "id": "cls_9c", "name": "9C" }], "students": 19, "chosen": true },
+        { "classes": [{ "id": "cls_10a", "name": "10A" }], "students": 22, "chosen": true },
+        { "classes": [{ "id": "cls_mathsclub", "name": "Maths club" }], "students": 17, "chosen": true }
+      ],
+      "no_class": null,
+      "bringings": [],
+      "goes_along": [],
+      "stays": null,
+      "shares_ending": [],
+      "shared_students": 0
+    },
+    "the way back": {
+      "direction": "take_back",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "counts": { "classes": 11, "students": 221, "assessments": 1, "quizzes": 88 },
+      "open_homework": 46,
+      "take_back_until": "2027-01-26",
+      "plan": { "active": true, "left_behind": false, "you_can_add": true, "admins": [] },
+      "waiting_quicks": [],
+      "running": [],
+      "already_there": [],
+      "questions": [],
+      "new_names": [],
+      "other_admins": true,
+      "class_groups": [],
+      "no_class": null,
+      "bringings": [
+        {
+          "id": "00000000-0000-4000-8000-000000000901",
+          "brought_on": "2026-12-27",
+          "class_names": ["8A", "8B", "8C", "8D", "8E", "9A", "9B", "9C", "10A", "Maths club"],
+          "take_back_until": "2027-01-26"
+        }
+      ],
+      "goes_along": [{ "class_name": "9D", "title": "Fractions", "with_class": "8A" }],
+      "stays": { "classes": 1, "students": 28, "assessments": 0, "quizzes": 3 },
+      "shares_ending": ["Fractions", "Forces", "The heart"],
+      "shared_students": 97
+    }
+  },
+  "POST /api/space-moves": {
+    "everything": {
+      "id": "00000000-0000-4000-8000-000000000901",
+      "request_id": "00000000-0000-4000-8000-000000001401",
+      "direction": "bring",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "moved_on": "2026-12-27",
+      "counts": { "classes": 10, "students": 215, "assessments": 1, "quizzes": 84 },
+      "everything": true,
+      "take_back_until": "2027-01-26"
+    },
+    "five classes": {
+      "id": "00000000-0000-4000-8000-000000000902",
+      "request_id": "00000000-0000-4000-8000-000000001402",
+      "direction": "bring",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "moved_on": "2026-12-27",
+      "counts": { "classes": 5, "students": 112, "assessments": 0, "quizzes": 41 },
+      "everything": false,
+      "take_back_until": "2027-01-26"
+    },
+    "taken back": {
+      "id": "00000000-0000-4000-8000-000000000904",
+      "request_id": "00000000-0000-4000-8000-000000001404",
+      "direction": "take_back",
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School" },
+      "moved_on": "2027-01-02",
+      "counts": { "classes": 11, "students": 221, "assessments": 1, "quizzes": 88 },
+      "everything": true,
+      "take_back_until": null
+    }
+  },
+  "requests": {
+    "check everything": {
+      "direction": "bring",
+      "organization_id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+      "class_ids": null,
+      "no_class": true,
+      "bringing_id": null,
+      "answers": []
+    },
+    "check five classes": {
+      "direction": "bring",
+      "organization_id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+      "class_ids": ["cls_8a", "cls_8b", "cls_8c", "cls_8d", "cls_8e"],
+      "no_class": false,
+      "bringing_id": null,
+      "answers": []
+    },
+    "bring, with answers": {
+      "direction": "bring",
+      "organization_id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+      "class_ids": null,
+      "no_class": true,
+      "bringing_id": null,
+      "answers": [
+        { "student_id": "stu_000000000110", "there_id": "stu_000000000210", "same": true },
+        { "student_id": "stu_000000000102", "there_id": "stu_000000000202", "same": false }
+      ],
+      "request_id": "00000000-0000-4000-8000-000000001401"
+    },
+    "take back one bringing": {
+      "direction": "take_back",
+      "organization_id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+      "class_ids": null,
+      "no_class": true,
+      "bringing_id": "00000000-0000-4000-8000-000000000901",
+      "answers": [],
+      "request_id": "00000000-0000-4000-8000-000000001404"
+    }
+  },
+  "refusals": {
+    "WORK_RUNNING": {
+      "status": 409,
+      "body": {
+        "detail": "Something is still running. Finish it first.",
+        "code": "WORK_RUNNING",
+        "running": [
+          {
+            "kind": "live_quiz",
+            "id": "00000000-0000-4000-8000-000000000301",
+            "title": "Fractions",
+            "class_name": "8A",
+            "ends_itself": false
+          },
+          {
+            "kind": "marking",
+            "id": "00000000-0000-4000-8000-000000000302",
+            "title": "Year 9 mock paper",
+            "class_name": "9A",
+            "ends_itself": true
+          },
+          {
+            "kind": "question_paper",
+            "id": "00000000-0000-4000-8000-000000000303",
+            "title": "Autumn paper",
+            "class_name": null,
+            "ends_itself": true
+          },
+          {
+            "kind": "quick",
+            "id": "00000000-0000-4000-8000-000000000304",
+            "title": "Quick check",
+            "class_name": "8B",
+            "ends_itself": true
+          },
+          {
+            "kind": "feedback",
+            "id": "00000000-0000-4000-8000-000000000302",
+            "title": "Year 9 mock paper",
+            "class_name": "9A",
+            "ends_itself": true
+          }
+        ]
+      }
+    },
+    "ANSWERS_NEEDED": {
+      "status": 409,
+      "body": {
+        "detail": "Please say whether these students are the same.",
+        "code": "ANSWERS_NEEDED",
+        "questions": [
+          {
+            "student_id": "stu_000000000111",
+            "name": "Omar Aziz",
+            "number": "1050",
+            "classes": ["8A"],
+            "there": {
+              "id": "stu_000000000211",
+              "name": "Ivan Petrov",
+              "number": "1050",
+              "teachers": ["Priya Sample"],
+              "classes": []
+            },
+            "match": "number",
+            "answer": null,
+            "remembered": false,
+            "clear": true,
+            "number_if_different": "1050-2"
+          },
+          {
+            "student_id": "stu_000000000112",
+            "name": "Ali",
+            "number": "1051",
+            "classes": ["8C"],
+            "there": {
+              "id": "stu_000000000212",
+              "name": "Ali",
+              "number": "1051",
+              "teachers": ["Priya Sample"],
+              "classes": []
+            },
+            "match": "number",
+            "answer": null,
+            "remembered": false,
+            "clear": false,
+            "number_if_different": "1051-2"
+          }
+        ]
+      }
+    },
+    "TRY_AGAIN": {
+      "status": 409,
+      "body": {
+        "detail": "Something else is being saved right now. Nothing has changed. Try again in a minute.",
+        "code": "TRY_AGAIN"
+      }
+    },
+    "TOO_LATE": {
+      "status": 409,
+      "body": { "detail": "The time to take it back is over.", "code": "TOO_LATE", "ended_on": "2027-01-26" }
+    },
+    "CLASSES_GONE": {
+      "status": 409,
+      "body": { "detail": "These classes aren't in Personal any more.", "code": "CLASSES_GONE" }
+    },
+    "NOTHING_TO_MOVE": { "status": 409, "body": { "detail": "There's nothing to move.", "code": "NOTHING_TO_MOVE" } },
+    "MOVE_FAILED": {
+      "status": 500,
+      "body": { "detail": "It didn't work. Nothing has changed.", "code": "MOVE_FAILED" }
+    },
+    "ORG_NOT_FOUND": {
+      "status": 404,
+      "body": { "detail": "This organisation wasn't found.", "code": "ORG_NOT_FOUND" }
+    },
+    "ORGANIZATION_DELETED": {
+      "status": 403,
+      "body": { "detail": "This organisation was deleted.", "code": "ORGANIZATION_DELETED" }
+    },
+    "PUPIL_SHARED": {
+      "status": 409,
+      "body": {
+        "detail": "Another teacher also teaches this student.",
+        "code": "PUPIL_SHARED",
+        "teachers": ["Priya Sample"]
+      }
+    }
+  },
+  "GET /api/spaces": {
+    "never in an organisation": {
+      "personal": { "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10" },
+      "organization": null,
+      "was_in_organization": false
+    },
+    "left one": {
+      "personal": { "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10" },
+      "organization": null,
+      "was_in_organization": true
+    },
+    "in one": {
+      "personal": { "id": "0b6a2f38-91a7-4c1b-8f7e-5d2c9e4b7a10" },
+      "organization": { "id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01", "name": "Oak School", "role": "member" },
+      "was_in_organization": false
+    }
+  },
+  "GET /api/students/{student_id}/transcript": {
+    "in an organisation, with an old number": {
+      "id": "stu_000000000110",
+      "studentId": "1207-2",
+      "name": "Sofia Costa",
+      "workspace_id": "6f0f7c1e-2f0b-4b52-9d0c-3a1f0f6c1a01",
+      "old_numbers": ["1207"],
+      "aggregateAvailable": true,
+      "overallAveragePercent": 72.5,
+      "classSummaries": []
+    }
+  }
+}

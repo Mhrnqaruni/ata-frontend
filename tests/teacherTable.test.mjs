@@ -140,17 +140,18 @@ test('while the counts load, or if they fail, the table still shows the members,
 
 test('a phone card has two muted lines, each number held to its word', () => {
   const jo = m.readTeacher(row());
-  assert.equal(m.factsLine(jo), `4${NB}classes · 112${NB}pupils · 23${NB}quizzes · 9${NB}assessments`);
+  assert.equal(m.factsLine(jo), `4${NB}classes · 112${NB}students · 23${NB}quizzes · 9${NB}assessments`);
   assert.equal(m.aiLine(jo), `311${NB}AI requests in the last 30 days`);
   const one = m.readTeacher(row({ classes: 1, pupils: 1, quizzes: 1, assessments: 1, ai_calls_30d: 0 }));
-  assert.equal(m.factsLine(one), `1${NB}class · 1${NB}pupil · 1${NB}quiz · 1${NB}assessment`);
+  assert.equal(m.factsLine(one), `1${NB}class · 1${NB}student · 1${NB}quiz · 1${NB}assessment`);
   assert.equal(m.aiLine(one), `0${NB}AI requests in the last 30 days`);
   assert.equal(m.figure(1234), '1,234');
 });
 
 test("the pop-up's line under the name says who they are and when they joined, or that they are a former member", () => {
-  const at = (extra) => m.headerLine(m.readTeacher(row(extra)), NOW);
-  assert.equal(at({}), 'jo.patel@example.test · joined 22 Nov');
+  const line = (extra) => m.headerLine(m.readTeacher(row(extra)), NOW);
+  assert.equal(line({}), `jo.patel@example.test · joined${NB}22${NB}Nov`, 'the date stays together on one line');
+  const at = (extra) => line(extra).replaceAll(NB, ' ');
   assert.equal(at({ role: 'admin' }), 'jo.patel@example.test · Admin · joined 22 Nov');
   assert.equal(at({ status: 'removed' }), 'jo.patel@example.test · Former member · joined 22 Nov');
   assert.equal(at({ status: 'left' }), 'jo.patel@example.test · Former member · joined 22 Nov', 'no Left: one word');
@@ -228,15 +229,6 @@ test("a tab is asked for by its own route, one for the teacher's id and the tab'
   assert.deepEqual(tab, { rows: [], truncated: false });
 });
 
-test("the pupils' results heading names the teacher by first name", () => {
-  assert.equal(m.firstName('Jo Patel'), 'Jo');
-  assert.equal(m.firstName('  Mary Ann  Smith '), 'Mary');
-  assert.equal(m.firstName('Cher'), 'Cher');
-  assert.equal(m.firstName(''), '');
-  assert.equal(m.firstName(undefined), '');
-  assert.equal(m.POPUP.resultsFrom(m.firstName('Jo Patel')), 'Results from Jo');
-});
-
 test('the quizzes and the assessments run newest first, with the undated last and equal dates in their order', () => {
   const quizzes = [
     { id: 'a', lastRun: '2026-11-10T09:00:00Z' },
@@ -275,9 +267,9 @@ test('searching the pupils matches every word of the name in any case, and a pho
   assert.deepEqual(ids('ben car'), ['p2']);
   assert.deepEqual(ids('ben lewis'), []);
   assert.equal(m.SEARCH_OVER, 10, 'a search field from 11 pupils');
-  assert.equal(m.pupilLine(pupils[0]), 'Year 5 Maths, Year 5 Science · Overall 78% · 6 results');
-  assert.equal(m.pupilLine(pupils[1]), 'Year 5 Maths · Overall — · 0 results');
-  assert.equal(m.pupilLine(pupils[2]), 'Year 6 Maths · Overall 91% · 1 result');
+  assert.equal(m.pupilLine(pupils[0]), 'Year 5 Maths, Year 5 Science · Overall 78% · 6 marked assessments');
+  assert.equal(m.pupilLine(pupils[1]), 'Year 5 Maths · Overall —');
+  assert.equal(m.pupilLine(pupils[2]), 'Year 6 Maths · Overall 91% · 1 marked assessment');
   assert.equal(m.dayText('2026-11-23T08:00:00', NOW), 'Today');
   assert.equal(m.dayText(null, NOW), '—');
 });
@@ -286,20 +278,23 @@ test('the table and the pop-up say what design.md says', () => {
   const t = m.TEACHERS;
   assert.deepEqual(
     [t.teacher, t.classes, t.pupils, t.quizzes, t.assessments, t.ai, t.former],
-    ['Teacher', 'Classes', 'Pupils', 'Quizzes', 'Assessments', 'AI requests · 30 days', 'Former member']
+    ['Teacher', 'Classes', 'Students', 'Quizzes', 'Assessments', 'AI requests · 30 days', 'Former member']
   );
   assert.deepEqual([t.removed, t.left, m.POPUP.removed, m.POPUP.left], [undefined, undefined, undefined, undefined]);
   const p = m.POPUP;
-  assert.deepEqual([p.overview, p.pupils, p.quizzes, p.assessments], ['Overview', 'Pupils', 'Quizzes', 'Assessments']);
+  assert.deepEqual(
+    [p.overview, p.pupils, p.quizzes, p.assessments],
+    ['Overview', 'Students', 'Quizzes', 'Assessments']
+  );
   assert.deepEqual(
     [p.ai, p.last30, p.classes, p.pupilsIn(28), p.searchPupils],
-    ['AI requests', 'last 30 days', 'Classes', '28 pupils', 'Search pupils']
+    ['AI requests', 'last 30 days', 'Classes', '28 students', 'Search students']
   );
   assert.deepEqual(
     [
       p.pupil,
       p.overall,
-      p.resultsFrom('Jo'),
+      p.markedAssessments,
       p.quiz,
       p.runs,
       p.average,
@@ -310,9 +305,9 @@ test('the table and the pop-up say what design.md says', () => {
       p.created,
     ],
     [
-      'Pupil',
+      'Student',
       'Overall grade',
-      'Results from Jo',
+      'Marked assessments',
       'Quiz',
       'Runs',
       'Average',
@@ -323,16 +318,15 @@ test('the table and the pop-up say what design.md says', () => {
       'Created',
     ]
   );
-  assert.equal(p.resultsFrom(''), 'Results', 'with no name to give, just Results');
   assert.deepEqual([p.results, p.date], [undefined, undefined], 'the bare Results and Date headings are gone');
-  assert.equal(p.caption, "Overall grade comes from all the pupil's teachers here.");
+  assert.equal(p.caption, "Overall grade counts quizzes and assessments from all the student's teachers here.");
   assert.deepEqual(
     [p.none.pupils, p.none.quizzes, p.none.assessments],
-    ['No pupils yet', 'No quizzes yet', 'No assessments yet']
+    ['No students yet', 'No quizzes yet', 'No assessments yet']
   );
   assert.equal(p.failed('Jo Patel'), "Couldn't load Jo Patel's details. Try again.");
   assert.deepEqual([p.tryAgain, p.close], ['Try again', 'Close']);
-  assert.equal(p.truncated(500, 'pupils'), 'Showing the first 500 pupils.');
+  assert.equal(p.truncated(500, 'students'), 'Showing the first 500 students.');
 });
 
 test('no word the quiz pages never show is in the teacher table or the pop-up', () => {

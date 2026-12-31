@@ -194,14 +194,6 @@ export const prepareLabel = (k) => `Prepare feedback for ${plural(k, 'student')}
 /** "Uses 30 credits", or null when the space doesn't count credits (the cost is null). */
 export const usesLine = (cost) => (cost == null ? null : `Uses ${plural(cost, 'credit')}`);
 
-/** The well's second line once Prepare has queued `k` students; above 3 it adds the time for the rounds of 3 (design §3.2). */
-export function queuedLine(k) {
-  const lead = `Feedback queued for ${plural(k, 'student')}. They're prepared 3 at a time, 2–4 minutes each, longer for papers of 2 or more pages. You can close this; they keep going.`;
-  if (k <= 3) return lead;
-  const rounds = Math.ceil(k / 3);
-  return `${lead} ${figure(k)} can take ${rounds * 2}–${rounds * 4} minutes.`;
-}
-
 /** About 3 s a page (D35): "under a minute", then "about 2 minutes" and up, rounded up. */
 export function timeWords(pages) {
   const seconds = pages * 3;

@@ -15,10 +15,10 @@ import {
 } from '@mui/material';
 import BlockRounded from '@mui/icons-material/BlockRounded';
 import CreditCardOffOutlined from '@mui/icons-material/CreditCardOffOutlined';
-import FolderOffOutlined from '@mui/icons-material/FolderOffOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import PlayDisabledOutlined from '@mui/icons-material/PlayDisabledOutlined';
+import Undo from '@mui/icons-material/Undo';
 import { codeOf, deleteOrganization } from '../../services/organizationService';
 import { nameMatches } from './orgRules';
 import { DELETE, codeWords } from './orgWords';
@@ -39,7 +39,7 @@ export default function DeleteOrganizationDialog({ organization, teachers, onClo
     [PeopleAltOutlined, DELETE.lose(teachers, organization.name)],
     ...(paidPlan ? [[CreditCardOffOutlined, DELETE_PAID]] : []), // a paid plan: what happens to the payment
     [PlayDisabledOutlined, DELETE.ends],
-    [FolderOffOutlined, DELETE.nobody],
+    [Undo, DELETE.nobody],
     [BlockRounded, DELETE.undo],
   ];
 

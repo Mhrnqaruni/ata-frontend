@@ -144,7 +144,7 @@ const classService = {
     } catch (error) {
       console.error(`Error updating student ${studentId}:`, error);
       const errorMessage = error.response?.data?.detail || 'Failed to update student details.';
-      throw new Error(errorMessage);
+      throw new Error(errorMessage, { cause: error });
     }
   },
   // One student leaves the class and stays in the account. The error keeps its status, so a 404 can say the list

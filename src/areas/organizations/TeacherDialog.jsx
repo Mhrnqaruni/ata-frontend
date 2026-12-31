@@ -1,5 +1,5 @@
 // The teacher pop-up (Phase 1.52 S4.3; design §3.7): a read-only dialog for an admin, 760 px wide and full screen on a phone,
-// with the teacher's name and a line under it, four pill tabs (Overview, Pupils, Quizzes, Assessments) and a Close button.
+// with the teacher's name and a line under it, four pill tabs (Overview, Students, Quizzes, Assessments) and a Close button.
 // Area: organizations
 
 import { useId, useState } from 'react';

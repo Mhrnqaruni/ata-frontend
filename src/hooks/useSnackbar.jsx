@@ -1,5 +1,5 @@
-// The app-wide pop-up messages: a provider that shows them and a hook with showSnackbar(message, severity, reference,
-// action). An error with a reference stays until it's closed; an action ({ label, onClick }) adds one button.
+// The app-wide pop-up messages: a provider that shows them and a hook with showSnackbar(message, severity, reference, action)
+// and hideSnackbar(). An error with a reference stays until it's closed; an action ({ label, onClick }) adds one button.
 // Area: platform
 
 // --- Core React Imports ---
@@ -12,7 +12,7 @@ import ErrorReference from '../components/common/ErrorReference';
 import { formatReference } from '../services/clientErrors';
 
 // --- Create the Context ---
-// This context will only hold the function to show a snackbar.
+// This context will only hold the functions to show a snackbar and to hide it.
 const SnackbarContext = createContext(null);
 
 /**
@@ -37,6 +37,9 @@ export const SnackbarProvider = ({ children }) => {
     setSnackbarState({ open: true, message, severity, reference, action });
   };
 
+  // For a window that opens, so that no message lies over its title. An error stays: it may not have been read yet.
+  const hideSnackbar = () => setSnackbarState((prev) => (prev.severity === 'error' ? prev : { ...prev, open: false }));
+
   // This function handles the closing of the snackbar, either by timeout or close button.
   const handleClose = (event, reason) => {
     // We don't want to close the snackbar if the user clicks away.
@@ -50,7 +53,7 @@ export const SnackbarProvider = ({ children }) => {
   // --- Memoize the Context Value ---
   // We memoize the context value to prevent consumers from re-rendering
   // every time the provider's internal state changes.
-  const contextValue = useMemo(() => ({ showSnackbar }), []);
+  const contextValue = useMemo(() => ({ showSnackbar, hideSnackbar }), []);
 
   // An error's reference is its last line, and the error then stays until it's closed, so there's time to copy it.
   const reference = snackbarState.severity === 'error' ? snackbarState.reference : null;
@@ -105,7 +108,7 @@ export const SnackbarProvider = ({ children }) => {
 };
 
 /**
- * The custom hook that components will use to access the showSnackbar function.
+ * The custom hook that components will use to access showSnackbar and hideSnackbar.
  */
 export const useSnackbar = () => {
   const context = useContext(SnackbarContext);

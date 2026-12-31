@@ -132,6 +132,63 @@ test('stick={false}: no observer, never condensed, and turning it off lets go of
   assert.deepEqual(state(never), ['false', 'false']);
 });
 
+test('condensed, the head gives the height it loses back as margin, so a page never gets shorter (Phase 1.58)', async () => {
+  let view;
+  let measured;
+  const margins = []; // every margin that is set, in order
+  const head = {
+    height: 76,
+    getBoundingClientRect: () => ({ height: head.height }),
+    get dataset() {
+      return { condensed: headerOf(view).props['data-condensed'] };
+    },
+    style: { set marginBottom(value) { margins.push(value); } }, // prettier-ignore
+  };
+  globalThis.getComputedStyle = () => ({ marginBottom: '28px' });
+  globalThis.ResizeObserver = class {
+    constructor(callback) {
+      measured = callback;
+    }
+    observe() {}
+    disconnect() {}
+  };
+  await act(async () => {
+    view = create(h(PageHeader, { title: 'Oak School' }), {
+      createNodeMock: (element) => (element.type === 'header' ? head : {}),
+    });
+  });
+  measured(); // the browser's first call: 76 px, and 28 px below it
+  assert.deepEqual(margins, [''], 'the whole head has the margin of the style sheet');
+  head.height = 38;
+  await report(false);
+  assert.deepEqual(margins.slice(1), ['104px', '66px'], 'at once, and never too short: a page would jump back');
+  head.height = 50; // the bar grows for a moment
+  measured();
+  assert.equal(margins.at(-1), '54px');
+  head.height = 76;
+  await report(true);
+  assert.equal(margins.at(-1), '');
+  delete globalThis.ResizeObserver;
+  delete globalThis.getComputedStyle;
+});
+
+test('what measures the head ends together with it, before the browser can measure again (Phase 1.58)', async () => {
+  let measures = false;
+  globalThis.ResizeObserver = class {
+    observe() {
+      measures = true;
+    }
+    disconnect() {
+      measures = false;
+    }
+  };
+  const view = await draw(h(PageHeader, { title: 'Oak School' }));
+  assert.equal(measures, true);
+  view.unmount(); // without act: what React leaves for after the paint hasn't run yet
+  assert.equal(measures, false);
+  delete globalThis.ResizeObserver;
+});
+
 test('the review header sticks from 1200 px and scrolls away below it (F15b)', async () => {
   observers.length = 0;
   media.asked.length = 0;
@@ -161,7 +218,7 @@ test("the review card's scroll margin clears the bar from 1200 px: 128 px, and 9
   assert.equal(margin(css.match(/\.mst-rv-card \{[^}]*\}/)[0]), '96', 'below 1200 px the header scrolls away');
   const wide = css.match(/@media \(min-width: 1200px\) \{\s*\.mst-rv-card \{([^}]*)\}\s*\}/);
   assert.ok(wide, 'from 1200 px the card has a margin of its own');
-  // the bar ends at 112 px, or 86 px once condensed (the opening jump moves the page up 26 px): 128 - 26 - 86 = 16 clear
+  // the bar ends at 112 px, or 86 px once condensed: at 128 px the card is clear of it either way
   assert.equal(margin(wide[1]), '128');
   const header = fs.readFileSync('src/components/review/ReviewHeader.jsx', 'utf8');
   assert.ok(header.includes('stickFrom = 1200,'), 'the same width the header starts to stick at, by default');

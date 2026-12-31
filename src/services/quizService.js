@@ -657,13 +657,13 @@ const quizService = {
    *
    * @param {string} sessionId - Session ID
    * @param {string} outsiderId - Outsider record ID
-   * @param {string} targetStudentSchoolId - Correct student school ID
+   * @param {string} studentId - The student's id in the app (not their school ID)
    * @returns {Promise<Object>} Assignment result
    */
-  assignOutsiderToStudent: async (sessionId, outsiderId, targetStudentSchoolId) => {
+  assignOutsiderToStudent: async (sessionId, outsiderId, studentId) => {
     try {
       const response = await apiClient.post(`/api/quiz-sessions/${sessionId}/outsiders/${outsiderId}/assign`, {
-        target_student_school_id: targetStudentSchoolId,
+        target_student_id: studentId,
       });
       return response.data;
     } catch (error) {

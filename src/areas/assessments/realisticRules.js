@@ -1,6 +1,9 @@
-// Realistic feedback's rules (Phase 1.49 and its follow-up): the student's feedback status as the app reads it, what
-// each status allows in the one Download menu, and the progress dialog's prepare-then-download loop (SOT-6 frontend).
+// Realistic feedback's rules (Phase 1.49): the status as the app reads it, what it allows in the one Download menu, and the
+// progress dialog's prepare-then-download loop (SOT-6 frontend). How far it is, in words: progress/feedbackRules.js.
 // Area: assessments
+
+import { failedWords, menuWords, stepWords, WORDS as PROGRESS } from './progress/feedbackRules.js';
+import { isRunning } from './progress/waitRules.js';
 
 // The six statuses the status route returns (SOT-6 API).
 export const STATUSES = ['ready', 'needed', 'preparing', 'interrupted', 'failed', 'unavailable'];
@@ -29,89 +32,65 @@ export const WORDS = {
   noComments: "Personal comments couldn't be written.",
   noPaper: "Couldn't prepare the marked paper.",
   title: 'Preparing feedback',
-  aboutTime:
-    "Usually 2–4 minutes for a student. Longer when the AI is busy. You can close this; it keeps going. We'll tell you here when it's ready.",
+  downloading: 'The feedback is ready. Downloading it now…',
   close: 'Close',
   reportDownloaded: 'Report downloaded.',
   paperDownloaded: 'Marked paper downloaded.',
   feedbackReady: 'Feedback ready to download.',
   // The message once a preparation started from the menu is ready, after its dialog was closed.
   ready: (name) => (name ? `Feedback for ${name} is ready` : 'Feedback is ready'),
-  stopped: 'Preparation stopped.',
-  prepareAgain: 'Prepare again',
   tryAgain: 'Try again',
   prepareAll: 'Prepare feedback for all students',
+  seeAll: 'See all', // to the page with all students
 };
 
-// The page being marked, counted from 1 ("2 of 3" once one page is done).
-const pageOf = (done, total) => `${Math.min(done + 1, total)} of ${total}`;
-const marking = (state) => state?.stage === 'marking' && state.total > 0;
-
-// The progress dialog's line for the stage (SOT-6 API's `stage`): writing the feedback, then marking each page.
-export function stageLine(state) {
-  return marking(state) ? `Marking page ${pageOf(state.done, state.total)}…` : 'Writing the feedback…';
+// A status (this route's, or a press's answer) as a student of the one call (readProgress): null while nothing of it is
+// known. 'marking' is that call's drawing. 'unavailable' is only a refusal's: the review isn't final, or no pages were kept.
+export function entryOf({ status, stage, done, total, reason, hasPaper }) {
+  if (status === 'needed') return null;
+  const drawing = stage === 'marking';
+  const step = { step: drawing ? 'drawing' : 'writing', done, total, wait: null };
+  if (status === 'preparing') return { state: 'running', ...step };
+  if (status === 'unavailable') return { state: status, hasPaper };
+  if (status === 'ready') return { state: status };
+  const interrupted = status === 'interrupted';
+  return { state: 'failed', drawingOnly: drawing, interrupted, reason: interrupted ? PROGRESS.interrupted : reason };
 }
 
-// A menu item's line while preparing: "Preparing · writing the feedback", then "Preparing · marking page 2 of 3".
-export function preparingLine(state) {
-  return `Preparing · ${marking(state) ? `marking page ${pageOf(state.done, state.total)}` : 'writing the feedback'}`;
+// The progress dialog's words when it stops following. 'error' is a failure that carried no status: its own words are
+// the reason. After 'plain' the report was downloaded all the same, without personal comments.
+export function stopWords(phase, entry) {
+  if (phase === 'error') return entry.reason || WORDS.noPaper;
+  if (phase === 'changed') return PROGRESS.changed;
+  if (phase === 'unavailable') return entry.hasPaper === false ? WORDS.noPages : WORDS.notFinal;
+  return failedWords(entry);
 }
 
-// The progress dialog's line when it stops following. A failure while writing means no personal comments (the
-// report is the plain version); while marking, the words were written and only the marked paper failed. 'error' is a
-// failure that carried no status: its own words are the reason.
-export function stopLine(phase, state) {
-  if (phase === 'stopped') return WORDS.stopped;
-  if (phase === 'error') return state?.reason || WORDS.noPaper;
-  if (phase === 'failed' || phase === 'plain') {
-    return `${state?.stage === 'marking' ? WORDS.noPaper : WORDS.noComments} ${state?.reason || ''}`.trim();
-  }
-  return state?.hasPaper === false ? WORDS.noPages : WORDS.notFinal;
-}
-
-// How often the progress dialog asks for the status (SOT "Frontend": every 2 s), and how often the menu asks once the
-// dialog is closed, for a preparation it started, until it ends.
+// How often the progress dialog looks at the one call's answer, which itself is asked anew every 5 s (progress/useFeedback.js).
 export const POLL_MS = 2000;
-export const WATCH_MS = 5000;
 
-// What the menu does with a fresh status while it watches a preparation with the dialog closed: null keeps watching
-// while it prepares, 'ready' tells the teacher, and 'stop' ends quietly (the menu shows why when it next opens).
-export function watchEnd(state) {
-  if (state.status === 'preparing') return null;
-  return state.status === 'ready' ? 'ready' : 'stop';
+// The progress dialog's phase for a student's entry: keep following ('preparing'), 'download', or a stop: 'failed',
+// 'changed' (a mark, while it was written) or 'unavailable'. For the report a failure still downloads (SOT-2): 'plain'
+// when the words weren't written, and the whole report when only the marked paper failed. An interruption stops both.
+export function phaseOf(entry, report = false) {
+  if (!entry || isRunning(entry)) return 'preparing';
+  if (entry.state === 'ready') return 'download';
+  if (entry.state === 'failed' && report && !entry.interrupted) return entry.drawingOnly ? 'download' : 'plain';
+  return entry.state;
 }
 
-// The ready status carries no stage or page counts, so while the dialog downloads it keeps the last ones it saw,
-// every page done, instead of reading as if it had started again (Phase 1.49's S6.6).
-export function withCounts(state, last) {
-  if (state?.status !== 'ready' || !last?.stage) return state;
-  return { ...state, stage: last.stage, done: last.total, total: last.total };
-}
-
-// The progress dialog's phase for a status: keep following ('preparing'), 'download', or a stop: 'stopped'
-// (interrupted), 'failed' or 'unavailable'. For the report a failure still downloads (SOT-2): 'plain' when the words
-// weren't written, and the whole report when only the marked paper failed.
-export function phaseOf(state, report = false) {
-  if (state.status === 'ready') return 'download';
-  if (state.status === 'needed' || state.status === 'preparing') return 'preparing';
-  if (state.status === 'interrupted') return 'stopped';
-  if (state.status !== 'failed') return 'unavailable';
-  if (!report) return 'failed';
-  return state.stage === 'marking' ? 'download' : 'plain';
-}
-
-// Prepares the student's feedback, follows it every POLL_MS until it's ready, then downloads the item. prepare, status
-// and download are the service's calls (download is null when nothing downloads: Try again); report: whether the
-// item is the report; wait(ms) pauses; onState(state, phase) shows each step; stopped() is true once the dialog has
-// closed, which ends the loop (the job itself keeps going). Returns the last phase: 'downloaded', 'ready' (with no
-// download), 'plain' (the report without personal comments), 'stopped', 'failed', 'unavailable', 'error' or 'closed'.
-export async function runPreparation({ prepare, status, download, report = false, wait, onState, stopped }) {
+// Prepares the student's feedback, follows it until it's ready, then downloads the item. prepare() presses and look()
+// reads how it stands, both as entries; download is the service's call (null when nothing downloads: Try again);
+// report: whether the item is the report; wait(ms) pauses; onState(entry, phase) shows each step; stopped() is true once
+// the dialog has closed, which ends the loop (the job itself keeps going). Returns the last phase: 'downloaded', 'ready'
+// (with no download), 'plain' (the report without personal comments), 'failed', 'changed', 'unavailable', 'error' or 'closed'.
+export async function runPreparation({ prepare, look, download, report = false, wait, onState, stopped }) {
   try {
-    let state = await prepare();
+    let entry = await prepare();
     for (;;) {
       if (stopped()) return 'closed';
-      const phase = phaseOf(state, report);
-      onState(state, phase);
+      const phase = phaseOf(entry, report);
+      onState(entry, phase);
       if (phase === 'download' || phase === 'plain') {
         if (!download) return 'ready';
         await download();
@@ -120,20 +99,26 @@ export async function runPreparation({ prepare, status, download, report = false
       if (phase !== 'preparing') return phase;
       await wait(POLL_MS);
       if (stopped()) return 'closed';
-      state = await status();
+      entry = await look();
     }
   } catch (error) {
     if (stopped()) return 'closed';
     // A refusal can carry the status that explains it; any other error says what went wrong in its own words.
-    const refused = error?.realistic;
-    const phase = refused ? phaseOf(refused, report) : 'error';
-    if (phase === 'stopped' || phase === 'failed' || phase === 'unavailable') {
+    const refused = error?.realistic ? entryOf(error.realistic) : null;
+    const phase = phaseOf(refused);
+    if (phase === 'failed' || phase === 'unavailable') {
       onState(refused, phase);
       return phase;
     }
-    onState({ ...readStatus({ status: 'failed' }), reason: error?.message || '' }, 'error');
+    onState({ state: 'failed', reason: error?.message || '' }, 'error');
     return 'error';
   }
+}
+
+// What a refused press says: why the feedback can't be written now, or the error's own words.
+export function pressRefused(error) {
+  const refused = error?.realistic ? entryOf(error.realistic) : null;
+  return refused?.state === 'unavailable' ? stopWords('unavailable', refused) : error?.message || '';
 }
 
 // What the dialog says when it ends well: the report or the marked paper downloaded, or after Try again, that the
@@ -153,6 +138,13 @@ export async function makeAgainOrPrepare(makeAgain, prepare) {
     throw error;
   }
 }
+
+// Feedback that's being written, as the menu reads a status: every item waits, and says how far it is.
+export const writingStatus = (entry) => ({
+  status: 'preparing',
+  hasPaper: entry.total !== 0,
+  line: menuWords(entry),
+});
 
 const open = (prepares, line = '') => ({ disabled: false, line, prepares });
 const shut = (line) => ({ disabled: true, line, prepares: false });
@@ -178,7 +170,7 @@ export function menuItems(state) {
     grade: paper(grade),
   });
   if (state.status === 'preparing') {
-    const busy = shut(preparingLine(state));
+    const busy = shut(state.line ?? stepWords(entryOf(state)));
     return items(busy, busy, busy);
   }
   if (state.status === 'unavailable') return items(open(false), shut(WORDS.notFinal), shut(WORDS.notFinal));

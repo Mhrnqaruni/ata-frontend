@@ -1,8 +1,8 @@
-// A status chip for assessments and students; work in progress shows a pulsing dot and a progress bar.
+// A status chip for assessments and students; work in progress shows a pulsing dot.
 // Area: assessments
 
 import React from 'react';
-import { Box, Chip, LinearProgress, Typography } from '@mui/material';
+import { Box, Chip } from '@mui/material';
 import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
 import CheckCircleOutlineOutlined from '@mui/icons-material/CheckCircleOutlineOutlined';
 import ErrorOutlineOutlined from '@mui/icons-material/ErrorOutlineOutlined';
@@ -30,10 +30,8 @@ const statusConfig = {
   UNMATCHED: { label: 'Not matched', color: 'warning', icon: <WarningAmberRounded /> },
 };
 
-const StatusChip = ({ status, progress }) => {
+const StatusChip = ({ status }) => {
   const config = statusConfig[status] || { label: status, color: 'default', icon: null };
-  const progressPercent = progress && progress.total > 0 ? (progress.processed / progress.total) * 100 : 0;
-  const isProcessing = status === 'Processing' || status === 'Summarizing';
 
   return (
     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start', gap: 1 }}>
@@ -44,18 +42,6 @@ const StatusChip = ({ status, progress }) => {
         label={config.label}
         size="small"
       />
-      {isProcessing && progress && (
-        <Box sx={{ width: '100%', minWidth: 160 }}>
-          <LinearProgress aria-label="Grading progress" value={progressPercent} variant="determinate" />
-          <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 0.75, gap: 1 }}>
-            <Typography color="text.secondary" variant="caption">
-              {status === 'Summarizing'
-                ? 'Finishing the results…'
-                : `${progress.processed} of ${progress.total} analysed`}
-            </Typography>
-          </Box>
-        </Box>
-      )}
     </Box>
   );
 };

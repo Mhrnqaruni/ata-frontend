@@ -15,13 +15,6 @@ export const stepDescriptions = [
   'Check the details, then start grading. AI marks each answer three times; anything it disagrees on comes to you.',
 ];
 
-// Start needs a marking scheme for every question (an answer or a rubric), and none from the library.
-export const needsScheme = (config) =>
-  config?.gradingMode === 'library' ||
-  (config?.sections.flatMap((section) => section.questions) || []).some(
-    (q) => !String(q.answer || '').trim() && !String(q.rubric || '').trim()
-  );
-
 // Whether the question paper and the answer key share a file, by content: both are kept, with a warning.
 export async function sameDocument(questionFiles, keyFiles) {
   if (!keyFiles.length) return false;
@@ -32,9 +25,6 @@ export async function sameDocument(questionFiles, keyFiles) {
 }
 
 // design.md §5's words.
-const UPLOADING = 'Uploading documents…'; // Phase 1.64, D34
-const READING = 'Reading your paper… This usually takes a minute or two.';
-const DRAFTING = 'Drafting the model answers… This usually takes a minute or two.';
 const NO_FILES = 'Add question-paper files to continue.';
 const NOT_READ = 'Press Structure assessment first. AI reads the paper and lists its questions for you to check.';
 const FILES_CHANGED = 'Press Read again to continue.'; // Phase 1.64, design §3.4
@@ -45,6 +35,19 @@ const NO_NAME_OR_STUDENTS = 'Add a name and choose the students to continue.';
 
 const blank = (value) => !String(value ?? '').trim();
 const questionsOf = (config) => (config?.sections || []).flatMap((section) => section.questions || []);
+
+/** The questions with nothing to mark by: no model answer, no marking criteria. The server starts no grading with one. */
+export const withoutScheme = (config) => questionsOf(config).filter((q) => blank(q.answer) && blank(q.rubric));
+
+/** What Review & start says about them (Phase 1.73, design 12.2): its line and the first one's id, or null. */
+export function schemeMissing(config) {
+  const missing = withoutScheme(config);
+  if (!missing.length) return null;
+  const questions = questionsOf(config);
+  const first = questionName(questionLabels(questions)[questions.indexOf(missing[0])]);
+  const [who, needs] = missing.length === 1 ? [first, 'needs'] : [`${missing.length} questions`, 'need'];
+  return { title: `${who} still ${needs} a model answer.`, first: missing[0].id };
+}
 
 /** Define may go on once the paper has been read and every question has its text and marks. */
 export function defineReady(config) {
@@ -78,7 +81,7 @@ export function stepReady(step, { state, retry = null, filesDiffer = false }) {
     case 2:
       return retry ? Boolean(retry.ready) : scriptsReady(state);
     case 3:
-      return retry ? Boolean(retry.ready) : true;
+      return !withoutScheme(state.config).length && (retry ? Boolean(retry.ready) : true);
     default:
       return true;
   }
@@ -120,16 +123,13 @@ const uploadBlocker = (retry) => (retry?.scripts > 0 ? '' : NO_SHEETS);
 /**
  * The line just above "Next" on Set up, Define and Upload answers, saying why it's grey, or '' when it's blue.
  * It's a sentence exactly when Next is disabled (`!stepReady || busy`), except where the page already shows the
- * reason: the audience field's "No students match" warning, and a retry's warning on a saved script it can't use.
- * `drafting` is true while "Draft with AI" runs, and `uploading` while a reading's files upload: while it runs, this is
- * the one working line, never two (Phase 1.64, D34). `filesDiffer` as for stepReady. Review & start has no line: its
- * own progress shows there.
+ * reason: the audience field's "No students match" warning, a retry's warning on a saved script it can't use, and on
+ * Define (Phase 1.73) the wait line while something runs, and why the paper couldn't be read (`unread`: it's the same).
+ * `filesDiffer` as for stepReady. Review & start has no line: its yellow box says what's missing.
  */
-export function stepBlocker(step, { state, retry = null, drafting = false, uploading = false, filesDiffer = false }) {
-  if (step > 2) return '';
-  if (state.status === 'parsing') return drafting ? DRAFTING : uploading ? UPLOADING : READING;
-  // Submitting happens only on Review & start.
-  if (state.status === 'submitting' || stepReady(step, { state, retry, filesDiffer })) return '';
+export function stepBlocker(step, { state, retry = null, unread = false, filesDiffer = false }) {
+  if (step > 2 || (step === 1 && unread) || ['parsing', 'submitting'].includes(state.status)) return '';
+  if (stepReady(step, { state, retry, filesDiffer })) return '';
   if (step === 0) return setupBlocker(state, retry);
   return step === 1 ? defineBlocker(state, filesDiffer) : uploadBlocker(retry);
 }

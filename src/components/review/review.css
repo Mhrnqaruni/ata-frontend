@@ -27,9 +27,10 @@
 .mst-rv-filter button:disabled { cursor: default; opacity: 0.6; }
 .mst-rv-filter button:focus-visible, .mst-rv-square:focus-visible { outline: 2px solid var(--mst-accent-ink); outline-offset: 2px; }
 
-.mst-rv-grid { display: grid; grid-template-columns: repeat(5, 36px); gap: 8px; align-content: start; min-height: 0; margin: 0; padding: 4px; overflow-y: auto; list-style: none; }
-.mst-rv-grid[data-wide="true"] { grid-template-columns: repeat(4, 44px); }
-.mst-rv-grid[data-wide="two"] { grid-template-columns: repeat(2, 102px); }
+/* with many questions its up-and-down bar takes some of the width: the squares give way, and no sideways bar comes */
+.mst-rv-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 36px)); gap: 8px; align-content: start; min-height: 0; margin: 0; padding: 4px; overflow: hidden auto; scrollbar-width: thin; scrollbar-color: var(--mst-edge-control) transparent; list-style: none; }
+.mst-rv-grid[data-wide="true"] { grid-template-columns: repeat(4, minmax(0, 44px)); }
+.mst-rv-grid[data-wide="two"] { grid-template-columns: repeat(2, minmax(0, 102px)); }
 .mst-rv-square {
   position: relative;
   display: grid;
@@ -114,8 +115,8 @@
   .mst-rv-card-marking { grid-template-columns: minmax(0, 1fr); }
   .mst-rv-total { justify-items: start; }
 }
-/* From 1200 px the page header sticks: its bar ends at 112 px, or at 86 px once condensed, which happens just after the */
-/* opening jump and moves the page up 26 px. A 128 px margin leaves the card 16 px clear of the bar either way. */
+/* From 1200 px the page header sticks: its bar ends at 112 px, or at 86 px once condensed, just after the opening jump. */
+/* A 128 px margin leaves the card clear of the bar either way. */
 @media (min-width: 1200px) {
   .mst-rv-card { scroll-margin-top: 128px; }
 }

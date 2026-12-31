@@ -15,16 +15,14 @@ import {
   Tabs,
 } from '@mui/material';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
-import { refusalWords } from '../../areas/organizations/otherSpace';
 import classService from '../../services/classService';
-import { codeOf } from '../../services/organizationService';
 import ConfirmationModal from '../common/ConfirmationModal';
+import NotAddedAlert from './NotAddedAlert';
 import RosterImport, { useRosterImport } from './RosterImport';
 import StudentFields from './StudentFields';
-import { addedNotice, plural } from './rosterImport';
+import { addedNotice, notAdded, plural } from './rosterImport';
 
 const NO_STUDENT = { name: '', studentId: '' };
-const SAVE_FAILED = "The students weren't added. Nothing was saved, so you can try again.";
 
 /**
  * @param {object} props
@@ -40,7 +38,8 @@ export default function AddStudentsDialog({ open, classId, className, onClose, o
   const [tab, setTab] = useState(0);
   const [student, setStudent] = useState(NO_STUDENT);
   const [saving, setSaving] = useState(false);
-  const [error, setError] = useState(null);
+  const [error, setError] = useState(null); // the one student's, in words
+  const [why, setWhy] = useState(null); // why the list wasn't added
   const [asking, setAsking] = useState(false);
   const [height, setHeight] = useState(null);
   const body = useRef(null);
@@ -53,6 +52,7 @@ export default function AddStudentsDialog({ open, classId, className, onClose, o
       setTab(0);
       setStudent(NO_STUDENT);
       setError(null);
+      setWhy(null);
       setHeight(null);
     }, 300);
     return () => clearTimeout(timer);
@@ -68,17 +68,18 @@ export default function AddStudentsDialog({ open, classId, className, onClose, o
   const changeTab = (_, next) => {
     if (next === 1) setHeight(body.current?.offsetHeight ?? null);
     setError(null);
+    setWhy(null);
     setTab(next);
   };
 
   const addRows = async () => {
     setSaving(true);
-    setError(null);
+    setWhy(null);
     try {
       const outcome = await classService.commitRoster(classId, roster.requestId(), roster.payload, roster.workspaceId);
       onAdded(addedNotice(outcome));
     } catch (err) {
-      setError(refusalWords(codeOf(err)) || SAVE_FAILED); // or the words of a refusal for the other space
+      setWhy(notAdded(err)); // a refusal for the other space has its words already (services/api.js)
       roster.retryCheck(); // a row someone took meanwhile shows as a fix
     } finally {
       setSaving(false);
@@ -145,6 +146,7 @@ export default function AddStudentsDialog({ open, classId, className, onClose, o
               />
             </div>
           )}
+          <NotAddedAlert why={why} />
           {error ? (
             <Alert className="mst-roster-error" severity="error">
               {error}

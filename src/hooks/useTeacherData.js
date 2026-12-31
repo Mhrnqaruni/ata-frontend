@@ -7,11 +7,12 @@ import { useQuery, useQueries } from '@tanstack/react-query';
 import { useAuth } from './useAuth';
 import api from '../services/api';
 import { queryClient, sessionGeneration, invalidateTeacher, cacheFamilies } from '../services/queryCache';
+import { isUnderWay, stateOf } from '../areas/assessments/readingState';
 
 const paths = {
   classes: '/api/classes',
   assessments: '/api/assessments',
-  drafts: '/api/assessment-analyses', // the open drafts: completed readings not yet started (Phase 1.64)
+  drafts: '/api/assessment-analyses', // the drafts, from their name on (Phase 1.73), not started yet
   quick: '/api/quick-assessments',
   quizzes: '/api/quizzes',
   summary: '/api/dashboard/summary',
@@ -32,7 +33,7 @@ export function teacherOptions(userId, family, id) {
       const { data } = await api.get(path, { signal, mstPrefetchFor: meta?.mstPrefetchFor });
       return lists[family] ? data[lists[family]] : data;
     },
-    // Drafts refresh every 15 s like an idle list; the wizard and a Delete also refresh them (SOT-3, Q2-18).
+    // Drafts refresh as the assessments do, sooner while a paper is read; the wizard and a Delete also refresh them.
     refetchInterval: (query) =>
       family === 'assessments'
         ? query.state.data?.some(activeAssessment)
@@ -43,10 +44,12 @@ export function teacherOptions(userId, family, id) {
             ? 5000
             : 15000
           : family === 'drafts'
-            ? 15000
+            ? query.state.data?.some((draft) => isUnderWay(stateOf(draft)))
+              ? 5000
+              : 15000
             : 60000,
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: ['assessments', 'quick'].includes(family) ? 'always' : true,
+    refetchOnWindowFocus: ['assessments', 'drafts', 'quick'].includes(family) ? 'always' : true,
   };
 }
 export function useTeacherData(family, id) {
@@ -70,6 +73,33 @@ export function useTeacherData(family, id) {
   }, [family, query.data]);
   const inaccessible = [403, 404].includes(query.error?.response?.status);
   return { ...query, data: inaccessible ? undefined : query.data };
+}
+
+/**
+ * What a list that was open before knows about one thing, for the first moment of the thing's own page (Phase 1.73).
+ * It never asks the server and never waits; undefined when no list knew it. A draft that is read again opens by the id of
+ * its new reading (`openId`).
+ */
+export function useKnownRow(family, id) {
+  const { user } = useAuth();
+  const rows = queryClient.getQueryData(teacherOptions(user?.id, family).queryKey);
+  const own = (row) => [row.id, row.openId].some((one) => one && String(one) === String(id));
+  return Array.isArray(rows) ? rows.find(own) : undefined;
+}
+
+/** The same for one student: from the list of all students, or from a class that was open before. */
+export function useKnownStudent(id) {
+  const { user } = useAuth();
+  const mine = ['teacher', sessionGeneration(), user?.id];
+  const lists = [
+    queryClient.getQueryData([...mine, 'students']),
+    ...queryClient.getQueriesData({ queryKey: [...mine, 'class'] }).map(([, data]) => data?.students),
+  ];
+  for (const rows of lists) {
+    const row = Array.isArray(rows) && rows.find((student) => String(student.id) === String(id));
+    if (row) return row;
+  }
+  return undefined;
 }
 
 export function quizSessionOptions(userId, quiz) {

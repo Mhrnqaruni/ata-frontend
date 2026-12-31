@@ -33,6 +33,7 @@ import SettingsOutlined from '@mui/icons-material/SettingsOutlined';
 import WorkspacePremiumOutlined from '@mui/icons-material/WorkspacePremiumOutlined';
 import { useAuth } from '../../hooks/useAuth';
 import { useThemeMode } from '../../hooks/useThemeMode';
+import { confirmLeave } from '../../services/leaving';
 import './AccountMenu.css';
 
 // The menu opens on its first row (a space, or Light in parent mode), so the arrows, Home and End move from there. MUI's own
@@ -75,6 +76,11 @@ export default function AccountMenu({ compact = false, renderButton }) {
   const name = user?.fullName || user?.full_name || user?.email || 'Your account';
   const initial = name.trim().charAt(0).toUpperCase() || '?';
   const open = (e) => setAnchor(e.currentTarget);
+  // The page may hold work that leaving would lose: its guard asks first.
+  const leaveBy = (go) => () => {
+    setAnchor(null);
+    if (confirmLeave()) go();
+  };
   // In the teacher shell the button names the space under the name, and an organisation's monogram badges the avatar
   // (Phase 1.61, design §3.5). Parent mode has no space, so its button stays as it was.
   const shell = useSpace();
@@ -198,13 +204,7 @@ export default function AccountMenu({ compact = false, renderButton }) {
         <Divider />
         {/* Plans, just above Settings, in the teacher app (Phase 1.67, design §3.5): the menu already names the plan. */}
         {!parentSpace && (
-          <MenuItem
-            data-mst="plans"
-            onClick={() => {
-              setAnchor(null);
-              navigate('/plans');
-            }}
-          >
+          <MenuItem data-mst="plans" onClick={leaveBy(() => navigate('/plans'))}>
             <ListItemIcon>
               <WorkspacePremiumOutlined fontSize="small" />
             </ListItemIcon>
@@ -213,23 +213,14 @@ export default function AccountMenu({ compact = false, renderButton }) {
         )}
         <MenuItem
           data-mst="settings"
-          onClick={() => {
-            setAnchor(null);
-            navigate(parentSpace ? '/family/settings' : SETTINGS_PATH);
-          }}
+          onClick={leaveBy(() => navigate(parentSpace ? '/family/settings' : SETTINGS_PATH))}
         >
           <ListItemIcon>
             <SettingsOutlined fontSize="small" />
           </ListItemIcon>
           {SET.menu}
         </MenuItem>
-        <MenuItem
-          data-mst="sign-out"
-          onClick={() => {
-            setAnchor(null);
-            logout();
-          }}
-        >
+        <MenuItem data-mst="sign-out" onClick={leaveBy(logout)}>
           <ListItemIcon>
             <LogoutRounded fontSize="small" />
           </ListItemIcon>

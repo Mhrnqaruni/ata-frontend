@@ -25,15 +25,16 @@ const studentService = {
 
   /**
    * Saves a student's name and ID, whether or not they are in a class. A failure throws an Error whose message is
-   * the edit window's words: the server's, or the duplicate-ID words for a 409.
+   * the edit window's words: the server's, or the duplicate-ID words for a 409. `shared`: a colleague teaches them,
+   * too, and the teacher knows it (useSharedEdit).
    *
    * @param {string} id - The student's id in the app (not their school ID)
-   * @param {{name: string, studentId: string}} changes
+   * @param {{name: string, studentId: string, shared?: boolean}} changes
    * @returns {Promise<Object>} The saved student
    */
-  async update(id, { name, studentId }) {
+  async update(id, { name, studentId, shared }) {
     try {
-      const response = await api.put(`/api/students/${encodeURIComponent(id)}`, { name, studentId });
+      const response = await api.put(`/api/students/${encodeURIComponent(id)}`, { name, studentId, shared });
       return response.data;
     } catch (error) {
       throw apiError(error, error.response?.status === 409 ? DUPLICATE_ID : "Couldn't save the student. Try again.");

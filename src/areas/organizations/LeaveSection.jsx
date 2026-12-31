@@ -5,6 +5,7 @@
 import { useState } from 'react';
 import { Button } from '@mui/material';
 import { leaveOrganization } from '../../services/organizationService';
+import { useMoves } from '../space_moves/queries';
 import OrgConfirm from './OrgConfirm';
 import { CONFIRM, ORG } from './orgWords';
 import useBackToPersonal from './useBackToPersonal';
@@ -14,6 +15,7 @@ import './organization.css';
 export default function LeaveSection({ organization, block }) {
   const backToPersonal = useBackToPersonal();
   const [asking, setAsking] = useState(false);
+  const here = useMoves().data?.places.find((place) => place.id === organization.id);
 
   return (
     <section className="mst-org-leave">
@@ -31,7 +33,7 @@ export default function LeaveSection({ organization, block }) {
       {asking ? (
         <OrgConfirm
           confirmLabel={CONFIRM.leave}
-          line={CONFIRM.leaveLine(organization.name)}
+          line={CONFIRM.leaveLine(organization.name, here?.take_back_until)}
           onClose={() => setAsking(false)}
           orgName={organization.name}
           run={async () => {

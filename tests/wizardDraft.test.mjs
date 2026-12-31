@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import {
   WIZARD_PATH,
   clear,
+  follow,
   forget,
   keepSetUp,
   read,
@@ -94,6 +95,22 @@ test('a space switch from the open wizard keeps the set-up in its own space (QA 
   assert.equal(read('u1', 'personal').step, 1, 'its own space still saves it');
   save(draft({ spaceId: 'org-1', analysisId: 'a2' }));
   assert.equal(read('u1', 'org-1').analysisId, 'a2', 'a new reading in the new space is kept, as before');
+});
+
+test("when the teacher's work moves into the organisation, a set-up kept in Personal goes along (Phase 1.58)", () => {
+  globalThis.sessionStorage = memoryStorage();
+  keepSetUp('u1', null, { assessmentName: 'Autumn test', audience: { class_ids: ['c1'], tag_ids: [] } });
+  follow('org-1');
+  assert.equal(setUpBefore('u1', null), null);
+  assert.equal(setUpBefore('u1', 'org-1').assessmentName, 'Autumn test');
+  keepSetUp('u1', 'org-1', { assessmentName: 'Autumn test, part 2', audience: null });
+  follow('org-2');
+  assert.equal(setUpBefore('u1', 'org-1').assessmentName, 'Autumn test, part 2', 'only what was kept in Personal');
+  follow(null, 'org-1'); // the way back
+  assert.equal(setUpBefore('u1', null).assessmentName, 'Autumn test, part 2');
+  clear();
+  follow('org-1'); // nothing kept
+  assert.equal(setUpBefore('u1', 'org-1'), null);
 });
 
 test('a set-up older than a day is dropped', () => {

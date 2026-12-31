@@ -11,7 +11,7 @@ import OrgConfirm from './OrgConfirm';
 import { makeMemberLine, roleLocked } from './orgRules';
 import { CONFIRM, ORG, TEACHERS, codeWords } from './orgWords';
 import TeacherDialog from './TeacherDialog';
-import { useOrgUsage } from './queries';
+import { useLastDays, useOrgUsage } from './queries';
 import TeacherRow from './TeacherRow';
 import { creditColumn, isFormer, teacherRows } from './teacherRules';
 import '../../components/common/responsive-table.css';
@@ -33,6 +33,7 @@ export default function TeachersTable({ organization, members, teachers }) {
   const { me, launched } = usePlanMe({ spaceId: organization.id });
   const usage = useOrgUsage(organization.id, launched).data;
   const credits = useMemo(() => creditColumn(me, usage), [me, usage]);
+  const lastDays = useLastDays(organization.id, true).data; // read with the page, so the window has it at once
 
   async function promote(member) {
     setSaving(member.id);
@@ -62,7 +63,7 @@ export default function TeachersTable({ organization, members, teachers }) {
               <TableCell className="mst-org-num" sx={{ width: 100, textAlign: 'right' }}>
                 {TEACHERS.classes}
               </TableCell>
-              <TableCell className="mst-org-num" sx={{ width: 92, textAlign: 'right' }}>
+              <TableCell className="mst-org-num" sx={{ width: 104, textAlign: 'right' }}>
                 {TEACHERS.pupils}
               </TableCell>
               <TableCell className="mst-org-num" sx={{ width: 100, textAlign: 'right' }}>
@@ -71,7 +72,7 @@ export default function TeachersTable({ organization, members, teachers }) {
               <TableCell className="mst-org-num" sx={{ width: 140, textAlign: 'right' }}>
                 {TEACHERS.assessments}
               </TableCell>
-              <TableCell className="mst-org-num" sx={{ width: 216, textAlign: 'right' }}>
+              <TableCell className="mst-org-num" sx={{ width: 184, textAlign: 'right' }}>
                 {credits ? credits.title : TEACHERS.ai}
               </TableCell>
               <TableCell sx={{ width: 56 }} />
@@ -113,7 +114,7 @@ export default function TeachersTable({ organization, members, teachers }) {
       {kind === 'remove' ? (
         <OrgConfirm
           confirmLabel={CONFIRM.remove}
-          line={CONFIRM.removeLine(organization.name)}
+          line={CONFIRM.removeLine(organization.name, lastDays?.[target.id])}
           onClose={() => setConfirm(null)}
           orgName={organization.name}
           run={async () => {

@@ -44,8 +44,7 @@ import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import toolService from '../../services/toolService';
 import libraryService from '../../services/libraryService';
 import historyService from '../../services/historyService';
-
-// Custom Hook Imports
+import { isPlanLimit } from '../../areas/settings/planLimit';
 import { useSnackbar } from '../../hooks/useSnackbar';
 
 // --- Sub-Component: The final, 3-tab SettingsPanel (Refactored for snake_case) ---
@@ -348,6 +347,7 @@ const QuestionGenerator = () => {
       const response = await toolService.generateContent(requestPayload, formState.source_file);
       setGeneratedContent(response.content);
     } catch (err) {
+      if (isPlanLimit(err)) return; // its window says it
       console.error('Failed to generate questions:', err);
       const errorMessage = err.message || 'An unexpected error occurred. Please try again.';
       setError(errorMessage);

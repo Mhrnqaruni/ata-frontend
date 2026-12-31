@@ -16,7 +16,7 @@ export default function YourPrivacy() {
   return (
     <section className="mst-org-section" data-mst="your-privacy">
       <h2 className="mst-card-title">{PRIVACY.title}</h2>
-      <ul className="mst-g1 mst-rim mst-org-privacy">
+      <ul className="mst-g1 mst-rim mst-org-lines">
         {rows.map(([Icon, { subject, rest }]) => (
           <li key={subject}>
             <Icon aria-hidden="true" />

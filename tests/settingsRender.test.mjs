@@ -9,6 +9,7 @@ import { build } from 'esbuild';
 const STUBS = {
   space: 'export const useSpace = () => globalThis.__shell;',
   plan: 'export const usePlanMe = () => globalThis.__plan;',
+  moves: 'export const useMoves = () => ({ data: globalThis.__moves });',
   auth: "export const useAuth = () => ({ user: { id: 'u1' } });",
   icon: "import { createElement } from 'react'; export default (props) => createElement('svg', { className: props.className });", // the icons are CommonJS: their default import needs this stand-in; the svg keeps each icon's class
 };
@@ -48,6 +49,7 @@ const bundle = await build({
       setup(b) {
         b.onResolve({ filter: /(^|\/)SpaceProvider$/ }, () => ({ path: 'space', namespace: 'stub' }));
         b.onResolve({ filter: /^\.\/queries$/ }, () => ({ path: 'plan', namespace: 'stub' }));
+        b.onResolve({ filter: /space_moves\/queries$/ }, () => ({ path: 'moves', namespace: 'stub' }));
         b.onResolve({ filter: /(^|\/)useAuth$/ }, () => ({ path: 'auth', namespace: 'stub' }));
         b.onResolve({ filter: /^@mui\/icons-material\// }, () => ({ path: 'icon', namespace: 'stub' }));
         b.onLoad({ filter: /.*/, namespace: 'stub' }, (args) => ({
@@ -104,13 +106,27 @@ test('Personal: Back to app, one group "Personal" and five rows, the open one ma
   for (const absent of ['Members', 'Organisation', 'Your account']) assert.equal(html.includes(absent), false, absent);
 });
 
-test("an organisation's admin sees Your account (four rows) and the school's group with Members and Organisation", () => {
+test('Personal shows My work to a teacher who is in an organisation, or can take something back from one', () => {
+  const mine = ['Back to app', 'Account', 'My work', 'Plan and billing', 'Usage', 'Appearance', 'Switch to parent'];
+  globalThis.__plan = launched;
+  globalThis.__shell = { ...personal, organization: school('member').organization };
+  assert.deepEqual(labels(r.sidebar('/settings/work')), mine);
+  globalThis.__shell = personal;
+  globalThis.__moves = { places: [{ take_back_until: null }, { take_back_until: '2027-01-26' }] };
+  assert.deepEqual(labels(r.sidebar('/settings/work')), mine);
+  assert.equal(lit(r.sidebar('/settings/work'), 'work'), true);
+  globalThis.__moves = undefined;
+  assert.equal(labels(r.sidebar('/settings/account')).includes('My work'), false);
+});
+
+test("an organisation's admin sees Your account (five rows) and the school's group with Members and Organisation", () => {
   globalThis.__shell = school('admin');
   globalThis.__plan = launched;
   const html = r.sidebar('/settings/members');
   assert.deepEqual(labels(html), [
     'Back to app',
     'Account',
+    'My work',
     'Usage',
     'Appearance',
     'Switch to parent',
@@ -131,6 +147,7 @@ test('a member sees Organisation only in the school group', () => {
   assert.deepEqual(labels(r.sidebar('/settings/organisation')), [
     'Back to app',
     'Account',
+    'My work',
     'Usage',
     'Appearance',
     'Switch to parent',

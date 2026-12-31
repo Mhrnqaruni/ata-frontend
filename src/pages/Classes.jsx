@@ -20,6 +20,9 @@ import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 // --- Custom Component Imports ---
 import ClassCard from '../components/classes/ClassCard';
 import AddClassModal from '../components/classes/AddClassModal';
+import BringButton from '../areas/space_moves/BringButton';
+import { OFFER } from '../areas/space_moves/offerWords';
+import { useOffer } from '../areas/space_moves/queries';
 
 import PageHeader from '../components/common/PageHeader';
 import EmptyState from '../components/common/EmptyState';
@@ -45,7 +48,9 @@ const Classes = () => {
   const [newTagRequest, setNewTagRequest] = useState(0);
   const classesQuery = useTeacherData('classes');
   const classes = classesQuery.data || [];
-  const isLoading = classesQuery.isPending;
+  const { waiting, offer } = useOffer();
+  const isLoading = classesQuery.isPending || (classes.length === 0 && waiting);
+  const bringing = classes.length === 0 && offer?.kind === 'bring'; // their classes are in Personal: that comes first
   const error = classesQuery.data === undefined && classesQuery.error;
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -76,6 +81,17 @@ const Classes = () => {
     }
     if (!Array.isArray(classes)) {
       return <Alert severity="warning">Could not display class data due to an unexpected format.</Alert>;
+    }
+    if (bringing) {
+      return (
+        <EmptyState
+          action={<BringButton variant="contained" />}
+          icon={<SchoolOutlined />}
+          title={OFFER.inPersonal(offer)}
+        >
+          {offer.what === 'classes' ? OFFER.withStudents(offer) : OFFER.withResults(offer)}
+        </EmptyState>
+      );
     }
     if (classes.length === 0) {
       return (
@@ -120,7 +136,7 @@ const Classes = () => {
               <Button
                 onClick={view === 'tags' ? () => setNewTagRequest((value) => value + 1) : handleOpenModal}
                 startIcon={<AddOutlined />}
-                variant="contained"
+                variant={bringing && view === 'classes' ? 'outlined' : 'contained'}
               >
                 {view === 'tags' ? 'New group' : 'Create class'}
               </Button>

@@ -3,6 +3,7 @@
 // Area: quizzes
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { nameOf } from '../untitled';
 import { setQuizTags, tagsOf } from './api';
 
 // openedId: the quiz the page opened with (none for a new quiz); quiz: the editor's quiz, once it's loaded.
@@ -23,7 +24,7 @@ export default function useTags(openedId, quiz) {
   useEffect(() => {
     if (!openedId || !quiz || asked.current) return;
     asked.current = true;
-    tagsOf(openedId, quiz.title)
+    tagsOf(openedId, nameOf(quiz.title))
       .then((found) => {
         setTags(found);
         setState('ready');

@@ -119,19 +119,26 @@ const SignIn = ({ variant = 'outlined', label = JOIN.signIn }) => (
   </Button>
 );
 
-// The auth pages' own bottom line, centred under the main button: "Already have an account? Sign in" and the like.
-const OtherWay = ({ ask, label, to }) => (
+// The auth pages' own bottom line, centred under the main button: "Don't have an account? Sign up" and the like. Without
+// `to` its label is plain words, because the button for it stands right above.
+const OtherWay = ({ ask, label, to, after }) => (
   <p className="mst-join-switch">
     {ask}
-    <Link component={RouterLink} to={to}>
-      {label}
-    </Link>
+    {to ? (
+      <Link component={RouterLink} to={to}>
+        {label}
+      </Link>
+    ) : (
+      label
+    )}
+    {after}
   </p>
 );
 
 // Signed out (Phase 1.66 design §3.2 step 8): one main button for their case. From the email's link it follows whether
 // the invited address has an account, with the other way as a bottom line; a link with no address, or a copied one whose
-// account isn't known (F2, D11), offers both, as before.
+// account isn't known (F2, D11), offers both, as before. Whoever may be about to make a second account reads at the foot
+// that their first one can join, too (Phase 1.58).
 function SignedOutActions({ sentTo, hasAccount }) {
   if (sentTo && hasAccount === true) {
     return (
@@ -141,16 +148,19 @@ function SignedOutActions({ sentTo, hasAccount }) {
       </div>
     );
   }
+  const newHere = sentTo && hasAccount === false;
   return (
     <div className="mst-join-actions">
       <Button component={RouterLink} fullWidth to={SIGN_UP_PATH} variant="contained">
         {JOIN.createAndJoin}
       </Button>
-      {sentTo && hasAccount === false ? (
-        <OtherWay ask={JOIN.askHaveAccount} label={JOIN.signIn} to={SIGN_IN_PATH} />
-      ) : (
-        <SignIn label={JOIN.signInAndJoin} />
-      )}
+      {newHere ? null : <SignIn label={JOIN.signInAndJoin} />}
+      <OtherWay
+        after={JOIN.comeAlong}
+        ask={JOIN.askHaveAccount}
+        label={JOIN.signIn}
+        to={newHere ? SIGN_IN_PATH : undefined}
+      />
     </div>
   );
 }

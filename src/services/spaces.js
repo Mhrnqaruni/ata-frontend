@@ -2,6 +2,7 @@
 // and per user, decides where a tab starts, and gives the X-MST-Space header and the refusals the server can send.
 // Area: organizations
 
+import { follow } from '../areas/assessments/wizardDraft.js';
 import { resetTeacherSession } from './queryCache.js';
 
 /** Personal is the space with no id: what the server uses when a request carries no header. Never changed. */
@@ -49,13 +50,14 @@ export function readSpace(raw) {
 
 /**
  * Where a tab starts (SOT-2, round 3): its own space first (a tab opened from another keeps its opener's), then the
- * last space used in this browser, then Personal. Only the signed-in user's keys are read, so another account's space
+ * last space used in this browser. Where nobody ever chose one: `work`, the organisation that has all of the teacher's
+ * work ({ id, name }; Phase 1.58), else Personal. Only the signed-in user's keys are read, so another account's space
  * can never carry over. `storage` is { session, local }.
  */
-export function startingSpace(storage, userId) {
+export function startingSpace(storage, userId, work = null) {
   if (!userId) return PERSONAL;
   const own = readSpace(read(storage?.session, tabKey(userId)));
-  return own ?? readSpace(read(storage?.local, lastKey(userId))) ?? PERSONAL;
+  return own ?? readSpace(read(storage?.local, lastKey(userId))) ?? work ?? PERSONAL;
 }
 
 /** The X-MST-Space value: the organisation's id, and only while the teacher shell is open. Personal sends none. */
@@ -147,12 +149,18 @@ function remember(userId, space, { last = true } = {}) {
   if (last) write(local, lastKey(userId), text);
 }
 
-/** Starts for a signed-in user: the shell calls it on each render, and it does nothing for the user it has. */
-export function enterUser(userId) {
-  if (!userId || state.userId === userId) return;
-  const space = startingSpace(browser(), userId);
-  state = { userId, space };
-  remember(userId, space, { last: false }); // this tab keeps it, even if another tab then changes the last
+/**
+ * Starts for the signed-in person: the shell calls it on each render, and it does nothing for one who has entered. Their
+ * `startSpace` is the organisation that has all of their work, or null; a set-up kept in Personal goes along to it.
+ */
+export function enterUser(user) {
+  const userId = user?.id;
+  if (!userId || (state.entered && state.userId === userId)) return;
+  const work = user.startSpace ?? null;
+  const space = startingSpace(browser(), userId, work);
+  if (work && space.id === work.id) follow(work.id);
+  state = { userId, space, entered: true };
+  remember(userId, space, { last: false }); // this tab keeps it, also after a reload, whatever another tab then chooses
 }
 
 /** Makes `next` ({ id, name }; none is Personal) this tab's space, and the last one used in this browser. */
@@ -179,7 +187,7 @@ export function leaveSpaces() {
   announce();
 }
 
-/** Tells `listener` when this person is out of the organisation they were in: ({ name, saved, silent, deleted }). */
+/** Tells `listener` when this person is out of the organisation they were in: ({ id, name, saved, silent, deleted }). */
 export function onSpaceEnded(listener) {
   endedListeners.add(listener);
   return () => endedListeners.delete(listener);
@@ -197,6 +205,6 @@ export function endSpace({ code = 'SPACE_ACCESS_ENDED', saved = false } = {}) {
   resetTeacherSession(); // first, so a call that's still out is dropped as old and no error screen flashes
   chooseSpace(PERSONAL);
   const deleted = code === 'ORGANIZATION_DELETED';
-  endedListeners.forEach((listener) => listener({ name: gone.name, saved, silent: code === 'SPACE_INVALID', deleted }));
+  endedListeners.forEach((listener) => listener({ ...gone, saved, silent: code === 'SPACE_INVALID', deleted }));
   return true;
 }

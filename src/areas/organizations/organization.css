@@ -65,7 +65,7 @@
 .mst-join-line { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
 /* The card's lines wrap evenly, never leaving one word alone (the design gate: 10 such lines at 390–1440 px) */
 .mst-join-head h1 { text-wrap: balance; }
-.mst-join-head p, .mst-join-note li, .mst-join-line { text-wrap: pretty; }
+.mst-join-head p, .mst-join-note li, .mst-join-line, .mst-join-switch { text-wrap: pretty; }
 /* The account row (Phase 1.66 design §3.2 step 4): "Signed in as {name}" wraps before it is ever cut, the email is 13/18 */
 /* ink-3 and ends in "…" only when it can't fit, and Switch account sits under the email, its words lined up with the */
 /* name and on one line, as Google's and Slack's account rows do (the design gate: on the right it left 94 px at 390). */
@@ -80,7 +80,7 @@
 .mst-join-other .MuiAlert-icon { flex: none; width: 32px; justify-content: center; margin-right: 12px; }
 .mst-join-other strong { font-weight: 600; overflow-wrap: anywhere; }
 .mst-join-actions { display: grid; gap: 10px; }
-/* The auth pages' bottom line under the main button ("Already have an account? Sign in"), centred, 16 px under it */
+/* The auth pages' bottom line under the main button ("Don't have an account? Sign up"), centred, 16 px under it */
 .mst-join-switch { margin: 6px 0 0; text-align: center; font-size: 14px; line-height: 20px; font-weight: 500; color: var(--mst-ink-2); }
 .mst-join-switch .MuiLink-root { color: var(--mst-accent-ink); font: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .mst-join-loading { display: grid; gap: 12px; }
@@ -100,10 +100,10 @@
 .mst-org-shared-line { font-size: 12px; line-height: 16px; color: var(--mst-ink-2); }
 .mst-org-chevron.MuiSvgIcon-root { flex: none; color: var(--mst-ink-3); }
 .mst-org-shared-links { display: flex; flex-wrap: wrap; gap: 4px 16px; }
-.mst-org-privacy { display: grid; gap: 14px; margin: 0; padding: 20px 24px; list-style: none; }
-.mst-org-privacy li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
-.mst-org-privacy svg { flex: none; margin-top: 2px; font-size: 20px; color: var(--mst-ink-3); }
-.mst-org-privacy strong { font-weight: 600; color: var(--mst-ink); }
+.mst-org-lines { display: grid; gap: 14px; margin: 0; padding: 20px; list-style: none; }
+.mst-org-lines li { display: flex; align-items: flex-start; gap: 12px; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
+.mst-org-lines svg { flex: none; margin-top: 2px; font-size: 20px; color: var(--mst-ink-3); }
+.mst-org-lines strong { font-weight: 600; color: var(--mst-ink); }
 @media (max-width: 599px) {
   .mst-org-shared-links { flex-direction: column; align-items: stretch; gap: 0; }
   .mst-org-shared-links .MuiButton-root { justify-content: flex-start; min-height: 44px; }
@@ -112,7 +112,8 @@
 }
 
 /* The admin's last card, Leave or delete (Phase 1.52 design §3.8), and the delete dialog's lines. */
-.mst-org-danger { display: grid; gap: 16px; padding: 20px 24px; }
+.mst-org-danger { display: grid; gap: 16px; padding: 20px; }
+@media (max-width: 599px) { .mst-org-lines, .mst-org-danger { padding: 16px; } }
 .mst-org-danger .mst-org-leave { padding-bottom: 16px; border-bottom: 1px solid var(--mst-edge); }
 .mst-org-delete { display: grid; justify-items: start; gap: 12px; }
 .mst-org-delete h3 { margin: 0; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--mst-ink); overflow-wrap: anywhere; }
@@ -153,9 +154,11 @@
 .mst-org-former-chip.MuiChip-root { max-width: none; border: 0; background: var(--mst-neutral); color: var(--mst-ink-2); } /* "Former member" is wider than the Role column's content box: never an ellipsis */
 .mst-org-former-chip .MuiChip-label { overflow: visible; }
 @media (min-width: 641px) {
-  .mst-org-teachers { min-width: 1100px; }
+  .mst-org-teachers { min-width: 980px; } /* a laptop's window leaves about 1,060: "…" at the end of a row stays in sight */
   .mst-org-teachers .mst-org-facts, .mst-org-teachers .mst-org-facts-head { display: none; }
 }
+/* what still scrolls has a quiet bar */
+.mst-org-popup-body.MuiDialogContent-root, .MuiTableContainer-root:has(> .mst-org-table) { scrollbar-width: thin; scrollbar-color: var(--mst-edge-control) transparent; }
 
 /* The teacher pop-up (Phase 1.52 design §3.7): 760 px wide and a fixed height on desktop, so the header and tabs stay put
    and only the body scrolls; its name and Close at the top, four pill tabs, flat stats. */
@@ -192,8 +195,8 @@ ul.mst-org-listbox { margin: 0; padding: 0; list-style: none; }
 .mst-org-mini-line { display: none; }
 @media (max-width: 599px) {
   .mst-org-popup-head { padding: 16px; border-bottom: 1px solid var(--mst-edge); }
-  .mst-org-popup-tabs.MuiTabs-root { margin: 12px 16px 0; }
-  .mst-org-popup-tabs .MuiTab-root { padding-inline: 10px; }
+  .mst-org-popup-tabs.MuiTabs-root { max-width: calc(100% - 32px); margin: 12px 16px 0; }
+  .mst-org-popup-tabs .MuiTab-root { padding-inline: 8px; }
   .mst-org-popup-body.MuiDialogContent-root { padding: 16px; }
   .mst-org-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .mst-org-mini thead { display: none; }

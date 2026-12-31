@@ -22,10 +22,17 @@
   .mst-responsive-table td .mst-grade-bar { flex: 0 1 64px; min-width: 32px; }
 }
 
-/* #86: the unmatched sheet's alert is a direct child of the review page. Under 600 px it wraps, and its
-   "View submitted script" button takes its own row under the note (the same pattern as the plan notice bar). */
+/* #86: the alerts about a paper's student (not matched, or matched by the teacher: Phase 1.73) are direct children of the
+   review page. Under 600 px each wraps, and its button takes its own row under the note, as in the plan notice bar. */
 @media (max-width: 599px) {
   .mst-review-page > .MuiAlert-root { flex-wrap: wrap; row-gap: 4px; }
   .mst-review-page > .MuiAlert-root > .MuiAlert-message { flex: 1 1 0; }
   .mst-review-page > .MuiAlert-root > .MuiAlert-action { flex-basis: 100%; justify-content: flex-end; margin-left: 0; padding: 0; }
+}
+
+/* Phase 1.58: a window's buttons stand 8 px apart, as on a page (MUI's own margin came on top of our gap), so "Cancel" and
+   "Change for both" share one row at 360 px. In a student's head the classes are as wide as the boxes above them. */
+@media (max-width: 599px) {
+  .MuiDialog-root .MuiDialogActions-root > :not(style) ~ :not(style) { margin-left: 0; }
+  .mst-profile-hero .mst-profile-hero-classes { width: 100%; }
 }

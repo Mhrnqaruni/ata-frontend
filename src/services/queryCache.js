@@ -26,14 +26,15 @@ export function resetTeacherSession({ preserveDrafts = false } = {}) {
   queryClient.clear(); // Cancels old reads before a new account can render.
   return generation;
 }
-// What a class or student change refreshes, the Students list (Phase 1.48) included.
-const roster = ['classes', 'class', 'summary', 'tags', 'quizzes', 'performance', 'students'];
+// What a class or student change refreshes: the Students list (Phase 1.48), where the work is (Phase 1.58) and the names in an
+// assessment's results (Phase 1.73) included.
+const roster = ['classes', 'class', 'summary', 'tags', 'quizzes', 'performance', 'students', 'spaceMoves', 'results'];
 export const cacheFamilies = {
   roster,
-  assessment: ['assessments', 'quick', 'class', 'summary', 'performance'],
+  assessment: ['assessments', 'quick', 'class', 'summary', 'performance', 'results'],
   quiz: ['quizzes', 'quizSession', 'class', 'summary', 'performance'],
   tags: ['tags', 'classes', 'class', 'quizzes', 'performance'],
-  all: [...roster, 'assessments', 'quick', 'quizSession'],
+  all: [...roster, 'assessments', 'drafts', 'quick', 'quizSession', 'organization'],
 };
 // Only a notification crosses tabs. No student data or credentials are broadcast.
 const channel =

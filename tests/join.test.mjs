@@ -248,7 +248,10 @@ test('the words: who invited them, on every state; the dead ends\' line; no seat
     r.JOIN.otherAddress.join('new@example.org'),
     'This invitation was sent to new@example.org. To join with that address instead, switch account.'
   );
-  assert.equal(`${r.JOIN.askHaveAccount}${r.JOIN.signIn}`, 'Already have an account? Sign in');
+  assert.equal(
+    `${r.JOIN.askHaveAccount}${r.JOIN.signIn}${r.JOIN.comeAlong}`,
+    'Already use MySmartTeach, even with another email? Sign in, and your classes can come along.'
+  );
   assert.equal(`${r.JOIN.askNoAccount}${r.JOIN.signUp}`, "Don't have an account? Sign up");
   assert.equal(r.JOIN.askForNew('Sam Lee'), 'Ask Sam Lee for a new one.');
   assert.equal(r.JOIN.askForNew(''), 'Ask for a new one.');

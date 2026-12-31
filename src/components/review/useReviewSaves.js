@@ -14,6 +14,7 @@ const nothing = () => {};
  * canUndo(before): whether the toast may offer Undo for a change made from that record (default: yes).
  * requestedAt: when the read behind `records` was asked for, so a read older than a save never undoes it.
  * Returns { card(record), unsaved, toast, closeToast }; card(record) gives the card's values, status and handlers.
+ * Each of these stays the same thing until it changes, so a page can leave a card that didn't change undrawn (memo).
  */
 export default function useReviewSaves({ records, idOf, valuesOf, isValid, save, canUndo, requestedAt = 0 }) {
   const savers = useRef(new Map());
@@ -83,15 +84,18 @@ export default function useReviewSaves({ records, idOf, valuesOf, isValid, save,
     };
   }, []);
 
-  const card = (record) => {
-    const saver = savers.current.get(String(idOf(record)));
-    if (!saver) {
-      const values = valuesOf(record);
-      const idle = { status: 'idle', error: null, unsaved: false };
-      return { ...idle, values, record, edit: nothing, leave: nothing, retry: nothing, reset: nothing };
-    }
-    return { ...saver.snapshot(), edit: saver.edit, leave: saver.leave, retry: saver.retry, reset: saver.reset };
-  };
+  const card = useCallback(
+    (record) => {
+      const saver = savers.current.get(String(idOf(record)));
+      if (!saver) {
+        const values = valuesOf(record);
+        const idle = { status: 'idle', error: null, unsaved: false };
+        return { ...idle, values, record, edit: nothing, leave: nothing, retry: nothing, reset: nothing };
+      }
+      return { ...saver.snapshot(), edit: saver.edit, leave: saver.leave, retry: saver.retry, reset: saver.reset };
+    },
+    [idOf, valuesOf]
+  );
   const unsaved = [...savers.current.values()].filter((saver) => saver.snapshot().unsaved).length;
   const closeToast = useCallback(() => setToast((now) => ({ ...now, open: false })), []);
   return { card, unsaved, toast, closeToast };

@@ -1,16 +1,17 @@
-// "Back to quizzes" (design.md §3.2): a draft saves its last changes first, a quiz that isn't a draft asks whether to
-// save them, and an untitled one with questions (from ?start=import) warns; in-app windows, never the browser's.
+// "Back to quizzes" (design.md §3.2): a draft saves its last changes first, with a title or without (untitled.js), and a
+// quiz that isn't a draft asks whether to save them; in-app windows, never the browser's.
 // Area: quizzes
 
 import { useCallback, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import ConfirmDialog from '../shared/ConfirmDialog';
+import { isKept } from '../untitled';
 import { LEAVE } from './words';
 
 // Returns leave(), which goes back to the list when nothing would be lost, and the window to render beside the page.
 export default function useLeave(editor) {
   const navigate = useNavigate();
-  // What the window asks: 'failed' (a draft's save failed), 'ready' (unsaved changes) or 'untitled' (it can't save)
+  // What the window asks: 'failed' (a draft's save failed) or 'ready' (unsaved changes)
   const [asking, setAsking] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -31,8 +32,7 @@ export default function useLeave(editor) {
     setError('');
     const draft = quiz.status === 'draft';
     if (!draft && changed) return setAsking('ready');
-    if (draft && !quiz.title.trim() && quiz.questions.length) return setAsking('untitled');
-    if (draft && quiz.title.trim() && (changed || save.phase === 'failed')) {
+    if (draft && isKept(quiz) && (changed || save.phase === 'failed')) {
       const result = await saveNow();
       if (!result.ok) {
         setError(result.error?.message ?? '');
@@ -46,7 +46,6 @@ export default function useLeave(editor) {
   const asks = {
     failed: { title: LEAVE.failedTitle, text: LEAVE.failedText, confirm: LEAVE.tryAgain, extra: LEAVE.leave },
     ready: { title: LEAVE.readyTitle, text: LEAVE.readyText, confirm: LEAVE.save, extra: LEAVE.dontSave },
-    untitled: { title: LEAVE.untitledTitle, text: LEAVE.untitledText, confirm: LEAVE.leave },
   }[asking ?? 'ready'];
   const dialog = (
     <ConfirmDialog
@@ -56,7 +55,7 @@ export default function useLeave(editor) {
       cancelLabel={LEAVE.stay}
       busy={busy}
       error={error}
-      onConfirm={asking === 'untitled' ? toList : saveAndLeave}
+      onConfirm={saveAndLeave}
       onCancel={() => setAsking(null)}
       extraAction={asks.extra ? { label: asks.extra, onClick: toList } : undefined}
     >

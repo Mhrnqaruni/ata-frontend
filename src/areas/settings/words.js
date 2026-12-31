@@ -12,6 +12,7 @@ export const SET = {
   groups: { personal: 'Personal', account: 'Your account' },
   sections: {
     account: 'Account',
+    work: 'My work',
     plan: 'Plan and billing',
     usage: 'Usage',
     members: 'Members',
@@ -29,7 +30,7 @@ export const MENU = {
   trialToday: 'Free trial · ends today',
   earlyAccess: (date) => `Early access · free until ${date}`,
   planOf: (name) => `${name} plan`,
-  ended: 'Plan ended',
+  ended: 'No plan', // true for a new organisation, and also when a trial or a voucher is over (Phase 1.58)
 };
 
 export const ACCOUNT = {

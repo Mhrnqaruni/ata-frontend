@@ -15,6 +15,9 @@ import {
 } from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import ConfirmationNumberOutlined from '@mui/icons-material/ConfirmationNumberOutlined';
+import BringButton from '../../space_moves/BringButton';
+import { offerOf } from '../../space_moves/places';
+import { useMoves } from '../../space_moves/queries';
 import { LINKS } from './plansWords';
 import { useVoucherBox } from './useVoucherBox';
 import { answerView, doneView } from './voucherRules';
@@ -163,8 +166,14 @@ function AnswerStep({ box }) {
   );
 }
 
-function DoneStep({ box, inOrganisation }) {
+// `bring`: the organisation has its plan now, and the teacher's work is still in Personal, so that is the next press.
+function DoneStep({ box, inOrganisation, bring }) {
   const view = doneView(box.result, { inOrganisation });
+  const another = (props) => (
+    <Button data-mst="voucher-another" disableFocusRipple onClick={box.another} variant="text" {...props}>
+      {VOUCHER.another}
+    </Button>
+  );
   return (
     <div className="mst-voucher-row" data-step="done" role="status">
       <Tile done />
@@ -173,16 +182,14 @@ function DoneStep({ box, inOrganisation }) {
           {view.title}
         </h2>
         {view.line ? <p className="mst-voucher-line">{view.line}</p> : null}
-        <Button
-          {...FOCUS}
-          className="mst-voucher-another"
-          data-mst="voucher-another"
-          disableFocusRipple
-          onClick={box.another}
-          variant="text"
-        >
-          {VOUCHER.another}
-        </Button>
+        {bring ? (
+          <div className="mst-voucher-buttons">
+            <BringButton {...FOCUS} className="mst-voucher-button" disableFocusRipple variant="contained" />
+            {another()}
+          </div>
+        ) : (
+          another({ ...FOCUS, className: 'mst-voucher-another' })
+        )}
       </div>
     </div>
   );
@@ -195,6 +202,7 @@ function DoneStep({ box, inOrganisation }) {
  */
 export default function VoucherBox({ hint, contact, org, personalId, inOrganisation, linkCode, onStep }) {
   const box = useVoucherBox({ org, personalId, linkCode });
+  const offer = offerOf(useMoves().data);
   const card = useRef(null);
   // After each step: focus its control without scrolling, then bring the whole card into view, so an answer that grows
   // the card never ends past the screen's edge; when it's already in view, nothing moves (design §3.2, G4).
@@ -211,7 +219,10 @@ export default function VoucherBox({ hint, contact, org, personalId, inOrganisat
 
   let step = <CodeStep box={box} contact={contact} hint={hint} />;
   if (box.step === 'answer') step = <AnswerStep box={box} />;
-  if (box.step === 'done') step = <DoneStep box={box} inOrganisation={inOrganisation} />;
+  if (box.step === 'done') {
+    const bring = offer?.kind === 'bring' && box.result.kind === 'organization';
+    step = <DoneStep box={box} bring={bring} inOrganisation={inOrganisation} />;
+  }
   return (
     <section
       aria-labelledby={TITLE}

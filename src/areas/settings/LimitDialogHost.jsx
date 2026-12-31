@@ -4,6 +4,7 @@
 
 import { useSyncExternalStore } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { confirmLeave } from '../../services/leaving';
 import { useAuth } from '../../hooks/useAuth';
 import { useSpace } from '../organizations/SpaceProvider';
 import { contactHref } from './contact';
@@ -42,13 +43,14 @@ export default function LimitDialogHost() {
     if (limit.flow === 'prepare_all') runPrepareFewer(limit.fits ?? limit.left);
     else setFewer(limit.fits ?? limit.left);
   };
+  // The page behind may hold files that aren't sent or marks that aren't saved: its guard asks first.
   const upgrade = () => {
     closeLimit();
-    navigate('/settings/plan');
+    if (confirmLeave()) navigate('/settings/plan');
   };
   const plans = () => {
     closeLimit();
-    navigate('/plans');
+    if (confirmLeave()) navigate('/plans');
   };
   return (
     <LimitDialog

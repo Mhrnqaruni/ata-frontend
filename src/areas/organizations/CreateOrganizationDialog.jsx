@@ -1,4 +1,4 @@
-// The Create an organisation dialog (design §3.3): a name, and one line saying nothing moves. Create waits for a name
+// The Create an organisation dialog (design §3.3): a name, and one line saying what comes next. Create waits for a name
 // and for its own answer, then switches into the new organisation and opens its Home.
 // Area: organizations
 

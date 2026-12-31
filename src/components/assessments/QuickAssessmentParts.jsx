@@ -74,9 +74,8 @@ export function QuickFiles({ label, files, onChange, disabled, primary = false, 
 
 export function QuickUploadPanel({ files, pick, settings, setSettings, classes, busy, start, onError }) {
   const [optionsOpen, setOptionsOpen] = useState(false);
-  const totalBytes = Object.values(files)
-    .flat()
-    .reduce((sum, file) => sum + file.size, 0);
+  const chosen = Object.values(files).flat();
+  const totalBytes = chosen.reduce((sum, file) => sum + file.size, 0);
   const selectedClass = classes.find((c) => c.id === settings.classId)?.name || 'No class';
   return (
     <section className="qa-panel" aria-label="Upload an assessment">
@@ -200,8 +199,9 @@ export function QuickUploadPanel({ files, pick, settings, setSettings, classes, 
           {files.students.length ? (
             <>
               <strong>
-                {Object.values(files).flat().length} files · {formatBytes(totalBytes)}
+                {chosen.length} {chosen.length === 1 ? 'file' : 'files'} · {formatBytes(totalBytes)}
               </strong>
+              {!busy && <span>Sent when you press Start grading.</span>}
               {settings.reviewBeforeGrading && <span>You’ll check the answer key before grading.</span>}
             </>
           ) : (

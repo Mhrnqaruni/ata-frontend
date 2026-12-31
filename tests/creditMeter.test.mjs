@@ -145,7 +145,7 @@ test('an ended organisation shows its one sentence in place of the meter', () =>
   );
   assert.equal(m.mode, 'ended');
   assert.equal(m.bar, null);
-  assert.deepEqual(m.notes, [{ text: "This organisation's plan has ended, so new AI work is paused." }]);
+  assert.deepEqual(m.notes, [{ text: 'This organisation has no plan, so AI work is paused.' }]);
 });
 
 test("with credits off there is no credits meter, and the unit rows are today's", () => {

@@ -27,6 +27,10 @@
   gap: 20px;
   padding: 12px 28px 16px;
 }
+/* "Your 10 classes are in Personal." above the name, with the button that brings them (Phase 1.58) */
+.mst-roster-offer { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 12px; padding: 10px 14px; border-radius: 14px; background: var(--mst-accent-tint); font-size: 14px; line-height: 20px; color: var(--mst-ink); }
+.mst-roster-offer .MuiButton-root { margin: 0 -14px; }
+.mst-roster-offer .MuiButton-root::after { content: ''; position: absolute; inset: -4px 0; }
 .mst-roster-dialog .MuiDialogActions-root { flex: none; padding: 12px 28px 24px; }
 .mst-roster-dialog .MuiTabs-root { flex: none; width: 100%; }
 .mst-roster-dialog .MuiTab-root { flex: 1 1 0; }

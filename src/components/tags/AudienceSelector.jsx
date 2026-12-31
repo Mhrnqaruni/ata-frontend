@@ -20,6 +20,7 @@ import {
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import { useTeacherData } from '../../hooks/useTeacherData';
 import tagService from '../../services/tagService';
+import { GreyLine } from '../common/frame/Frame';
 import ClassChooser from './ClassChooser';
 
 const empty = { class_ids: [], tag_ids: [], mode: 'union' };
@@ -43,7 +44,9 @@ export default function AudienceSelector({
   const [preview, setPreview] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const classes = useTeacherData('classes').data || [];
+  const classQuery = useTeacherData('classes');
+  const classes = classQuery.data || [];
+  const coming = classQuery.isPending; // only this field waits for the classes (Phase 1.73, W5)
   const groups = useTeacherData('tags').data?.tags || [];
   const spec = value || empty;
   const latestPreview = useRef(onPreview);
@@ -91,7 +94,7 @@ export default function AudienceSelector({
         <ButtonBase
           aria-labelledby={labelId}
           aria-haspopup="dialog"
-          disabled={disabled}
+          disabled={disabled || coming}
           onClick={() => setChoosing(true)}
           data-mst="audience-field"
           sx={{
@@ -110,7 +113,9 @@ export default function AudienceSelector({
             '&.Mui-disabled': { opacity: 0.6 },
           }}
         >
-          {chosen.length ? (
+          {coming ? (
+            <GreyLine width={160} />
+          ) : chosen.length ? (
             <>
               {chosen.slice(0, SHOWN).map((item) => (
                 <Chip key={item.id} label={item.name} size="small" />

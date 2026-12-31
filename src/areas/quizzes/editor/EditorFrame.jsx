@@ -4,6 +4,7 @@
 
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import PageHeader from '../../../components/common/PageHeader';
+import { nameOf } from '../untitled';
 import { classList } from '../words';
 import BottomBar from './BottomBar';
 import { minutesOf, unfinished } from './draft';
@@ -42,7 +43,7 @@ export default function EditorFrame({ editor, step, reached, onStep, onWarning, 
   return (
     <>
       <PageHeader
-        title={quiz.title.trim() || EDITOR.newQuiz}
+        title={quiz.id ? nameOf(quiz.title) : quiz.title.trim() || EDITOR.newQuiz}
         titleAdornment={
           <SaveStatus save={save} isDraft={quiz.status === 'draft'} changed={changed} onSave={() => void saveNow()} />
         }

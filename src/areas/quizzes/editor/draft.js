@@ -2,6 +2,8 @@
 // unfinished work with empty answer boxes dropped, and Finish editing lists everything unfinished, each with Go to.
 // Area: quizzes
 
+import { isKept } from '../untitled';
+
 const CHOICES = ['multiple_choice', 'poll'];
 const filled = (text) => String(text ?? '').trim() !== '';
 
@@ -66,11 +68,12 @@ export const ISSUES = {
 };
 
 // What stops a save or Finish editing, as one list of { text, index }, where index is the question to go to. A draft
-// is held only by what the server refuses on every save: no title, or a pre/post link that doesn't fit. Anything
-// else, and Finish editing, also needs every question finished.
-export function quizProblems({ title, quizPhase, linkedQuizId, questions }, { draft = false } = {}) {
+// is held only when there's nothing in it to keep (untitled.js), or by a pre/post link that doesn't fit. Anything else,
+// and Finish editing, also needs a title and every question finished.
+export function quizProblems({ id, title, quizPhase, linkedQuizId, questions }, { draft = false } = {}) {
   const problems = [];
-  if (!filled(title)) problems.push({ text: 'Give the quiz a title', field: 'title' });
+  if (draft ? !isKept({ id, title, questions }) : !filled(title))
+    problems.push({ text: 'Give the quiz a title', field: 'title' });
   if (quizPhase === 'post' && !linkedQuizId) problems.push({ text: "Choose the 'before' quiz this one follows" });
   if (draft) return problems;
   if (!questions?.length) problems.push({ text: 'Add at least one question', field: 'questions' });

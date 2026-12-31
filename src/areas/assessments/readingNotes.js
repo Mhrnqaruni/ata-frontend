@@ -12,6 +12,7 @@ const offers = (note) => (note.alternatives ?? []).some(Boolean); // other readi
 const OLD_LINE = 'No readable answer was found for this question in the uploaded key.';
 
 export const ANY_TITLE = 'Check this question';
+export const LEFT_EMPTY = "The AI couldn't write this answer"; // its reason why
 const TITLES = {
   text: 'Check the question',
   answer: 'Check the model answer',
@@ -21,7 +22,7 @@ const TITLES = {
 
 function titleOf(note, open) {
   if (note.document !== 'draft') return TITLES[note.field] ?? ANY_TITLE;
-  return open ? "The AI couldn't write this answer" : "Check the AI's answer";
+  return open ? LEFT_EMPTY : "Check the AI's answer";
 }
 
 // Where the note is about: "Answer key, page 1", "Question paper, file 2, page 3".

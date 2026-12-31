@@ -15,7 +15,8 @@ import './assessment-analytics.css';
 const percent = (value) => (value == null ? '—' : `${value.toFixed(1)}%`);
 const marks = (value) => (value == null ? '—' : Number(value.toFixed(1)));
 
-export default function AssessmentAnalytics({ jobId, assessmentOnly = false }) {
+// assessmentOnly: no class belongs to it, which changes the words; undefined while the page doesn't know that yet.
+export default function AssessmentAnalytics({ jobId, assessmentOnly }) {
   const [data, setData] = useState(null),
     [error, setError] = useState(''),
     [loading, setLoading] = useState(true);
@@ -61,7 +62,7 @@ export default function AssessmentAnalytics({ jobId, assessmentOnly = false }) {
       setExporting('');
     }
   };
-  if (loading)
+  if (loading || assessmentOnly === undefined)
     return (
       <Box aria-label="Loading analytics">
         <Skeleton height={110} />

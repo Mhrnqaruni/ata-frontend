@@ -84,7 +84,7 @@ export default function TeacherRow({ row, locked, saving, onRole, onMenu, onOpen
       {credit ? (
         <TableCell className="mst-org-num" data-mst="teacher-credits" sx={{ textAlign: 'right' }}>
           {credit.cell.text}
-          {credit.cell.low ? <span className="mst-org-low">{CREDITS.runningLowTail}</span> : null}
+          {credit.cell.low ? <span className="mst-org-low">{CREDITS.runningLow}</span> : null}
         </TableCell>
       ) : null}
       <TableCell align="right" className="mst-row-actions" data-label="Actions">

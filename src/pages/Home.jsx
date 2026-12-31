@@ -5,6 +5,9 @@ import { assessmentDestination } from '../utils/assessmentNavigation';
 import { useTeacherData } from '../hooks/useTeacherData';
 import { useQuery } from '@tanstack/react-query';
 import { useAuth } from '../hooks/useAuth';
+import { draftPath, gridItems } from '../areas/assessments/draftList';
+import { shortly } from '../areas/assessments/readingState';
+import useDrafts from '../areas/assessments/useDrafts';
 import { libraryQuery } from '../areas/quizzes/queries';
 import { quizLink } from '../areas/quizzes/links';
 import { classList } from '../areas/quizzes/words';
@@ -64,6 +67,7 @@ export default function Home() {
   const { user } = useAuth();
   const summaryQuery = useTeacherData('summary');
   const assessmentQuery = useTeacherData('assessments');
+  const { query: draftQuery, drafts: openDrafts } = useDrafts();
   const quizQuery = useQuery({
     ...libraryQuery(user?.id, ON_THE_GO),
     enabled: Boolean(user?.id),
@@ -78,7 +82,9 @@ export default function Home() {
     assessments: !assessments && assessmentQuery.error,
     quizzes: !library && quizQuery.error,
   };
-  const recent = [...(assessments || [])].sort((a, b) => new Date(b.createdAt || 0) - new Date(a.createdAt || 0));
+  // The drafts are among them, newest first: a teacher with only a draft never reads "No assessments yet" (Phase 1.73).
+  const recent = gridItems(assessments || [], openDrafts);
+  const noRecent = !recent.length && (errors.assessments || (!draftQuery.data && draftQuery.error));
   const activeQuizzes = library?.items ?? [];
   const pending = recent.filter((job) => job.status === 'Pending Review').length;
   // The counts ignore the state filter: all but archived is what the list's total is with no filter.
@@ -98,6 +104,7 @@ export default function Home() {
       <WelcomeCard classCount={summary?.classCount} />
       <QueryNotice query={summaryQuery} label="summary" />
       <QueryNotice query={assessmentQuery} label="assessments" />
+      <QueryNotice query={draftQuery} label="assessment drafts" />
       <QueryNotice query={quizQuery} label="quizzes" />
       <section className="mst-g1 mst-rim home-summary" aria-label="Teaching summary">
         {stats.map(([label, value, Icon]) => (
@@ -117,8 +124,8 @@ export default function Home() {
             title="Recent assessments"
             note={pending ? `${pending} needs attention` : null}
             to="/assessments"
-            loading={!assessments}
-            error={errors.assessments}
+            loading={assessmentQuery.isPending || draftQuery.isPending}
+            error={noRecent}
             empty={
               assessments?.length
                 ? 'All assessments are complete. See all for results.'
@@ -127,14 +134,17 @@ export default function Home() {
           >
             {recent.slice(0, 4).map((job) => (
               <li key={job.id}>
-                <Link className="mst-list-row home-row-button" to={assessmentDestination(job)}>
+                <Link
+                  className="mst-list-row home-row-button"
+                  to={job.draft ? draftPath(job) : assessmentDestination(job)}
+                >
                   <span className="mst-tile" data-size="sm">
                     <GradingOutlined />
                   </span>
                   <span className="mst-list-text">
                     <span className="mst-list-title">{job.assessmentName}</span>
                     <span className="mst-list-meta">
-                      {[job.className, shortDate(job.createdAt)].filter(Boolean).join(' · ')}
+                      {[job.className, job.draft ? shortly(job) : shortDate(job.createdAt)].filter(Boolean).join(' · ')}
                     </span>
                   </span>
                   <ArrowForwardRounded className="home-row-arrow" aria-hidden="true" />

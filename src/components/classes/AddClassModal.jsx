@@ -1,25 +1,19 @@
-// The Create a class window (Phase 1.42, design §3.2): the class name, then any class lists, read and checked before
-// anything is saved; the class and its students are made together in one call, or not at all.
+// The Create a class window (Phase 1.42, design §3.2): the name, then any class lists, checked before the class and its
+// students are made in one call, or not at all. In an organisation it first offers the teacher's own (Phase 1.58).
 // Area: academics
 
 import { useEffect, useState } from 'react';
-import { refusalWords } from '../../areas/organizations/otherSpace';
-import { codeOf } from '../../services/organizationService';
-import {
-  Alert,
-  Button,
-  CircularProgress,
-  Dialog,
-  DialogActions,
-  DialogTitle,
-  IconButton,
-  TextField,
-} from '@mui/material';
+import BringButton from '../../areas/space_moves/BringButton';
+import { openMove } from '../../areas/space_moves/MoveHost';
+import { OFFER } from '../../areas/space_moves/offerWords';
+import { useOffer } from '../../areas/space_moves/queries';
+import { Button, CircularProgress, Dialog, DialogActions, DialogTitle, IconButton, TextField } from '@mui/material';
 import CloseOutlined from '@mui/icons-material/CloseOutlined';
 import classService from '../../services/classService';
 import ConfirmationModal from '../common/ConfirmationModal';
+import NotAddedAlert from './NotAddedAlert';
 import RosterImport, { useRosterImport } from './RosterImport';
-import { plural } from './rosterImport';
+import { notAdded, plural } from './rosterImport';
 
 // On a phone the count leaves the button, since the summary shows it (Designer P3-1).
 const withCount = (count) => (
@@ -43,11 +37,12 @@ const STUDENTS_LABEL = (
 export default function AddClassModal({ open, onClose, onCreated }) {
   const roster = useRosterImport(undefined);
   const { reset } = roster;
+  const { offer } = useOffer();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [nameError, setNameError] = useState(null);
-  const [failed, setFailed] = useState(false);
-  const [asking, setAsking] = useState(false);
+  const [why, setWhy] = useState(null); // why the students weren't added
+  const [asking, setAsking] = useState(null); // what "Discard" goes on with
 
   // A closed window starts fresh: its reads are dropped, and nothing was saved (SOT-15).
   useEffect(() => {
@@ -56,7 +51,7 @@ export default function AddClassModal({ open, onClose, onCreated }) {
       reset();
       setName('');
       setNameError(null);
-      setFailed(false);
+      setWhy(null);
     }, 300);
     return () => clearTimeout(timer);
   }, [open]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -73,17 +68,23 @@ export default function AddClassModal({ open, onClose, onCreated }) {
         ? `Fix ${plural(roster.fixCount, 'row')} first`
         : withCount(roster.count);
 
-  const close = () => {
+  const leave = (go) => {
     if (saving) return;
-    if (roster.hasList) setAsking(true);
-    else onClose();
+    if (roster.hasList) setAsking(() => go);
+    else go();
   };
+  const close = () => leave(onClose);
+  const bring = () =>
+    leave(() => {
+      onClose();
+      openMove();
+    });
 
   // With rows, one call makes the class and its students (SOT-5); without, today's empty class.
   const create = async () => {
     setSaving(true);
     setNameError(null);
-    setFailed(false);
+    setWhy(null);
     try {
       if (withRows) {
         const made = await classService.createClassWithRows(
@@ -100,7 +101,7 @@ export default function AddClassModal({ open, onClose, onCreated }) {
       }
     } catch (err) {
       if (withRows) {
-        setFailed(refusalWords(codeOf(err)) || true); // true, or the words of a refusal for the other space
+        setWhy(notAdded(err)); // a refusal for the other space has its words already (services/api.js)
         roster.retryCheck(); // a row someone took meanwhile shows as a fix
       } else {
         setNameError(err.message || 'The class could not be created. Try again.');
@@ -126,6 +127,12 @@ export default function AddClassModal({ open, onClose, onCreated }) {
           </IconButton>
         </DialogTitle>
         <div className="mst-roster-body">
+          {offer?.first ? (
+            <div className="mst-roster-offer">
+              {OFFER.inPersonal(offer)}.
+              <BringButton onClick={bring} size="small" />
+            </div>
+          ) : null}
           <TextField
             autoFocus
             disabled={saving}
@@ -146,11 +153,7 @@ export default function AddClassModal({ open, onClose, onCreated }) {
             readingHint={`Usually under a minute.${trimmed ? '' : ' You can type the class name meanwhile.'}`}
             roster={roster}
           />
-          {failed ? (
-            <Alert className="mst-roster-error" severity="error">
-              {failed === true ? "The students weren't added. Nothing was saved, so you can try again." : failed}
-            </Alert>
-          ) : null}
+          <NotAddedAlert why={why} />
         </div>
         <DialogActions>
           <Button disabled={saving} onClick={close} variant="outlined">
@@ -171,12 +174,12 @@ export default function AddClassModal({ open, onClose, onCreated }) {
         cancelLabel="Keep checking"
         confirmLabel="Discard"
         description="Nothing has been added yet."
-        onClose={() => setAsking(false)}
+        onClose={() => setAsking(null)}
         onConfirm={() => {
-          setAsking(false);
-          onClose();
+          setAsking(null);
+          asking();
         }}
-        open={asking}
+        open={Boolean(asking)}
         title="Discard this list?"
       />
     </>

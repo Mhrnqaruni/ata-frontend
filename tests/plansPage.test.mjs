@@ -32,7 +32,7 @@ const organization = r.readCatalogue({
 });
 const COSTS = { script: 10, assessment: 0, feedback_document: 5, quiz_ai: 5, other: 1 };
 const me = (plan, rest = {}) => r.readPlanMe({ plan, costs: COSTS, credits_on: true, ...rest });
-const view = (data, space = {}) => r.plansView({ me: data, personal, organization, space });
+const view = (data, space = {}, classes = '') => r.plansView({ me: data, personal, organization, space, classes });
 const ids = (v) => v.cards.map((card) => card.id);
 const card = (v, id) => v.cards.find((tile) => tile.id === id);
 const PRO = { code: 'teacher_pro', name: 'Teacher Pro' };
@@ -201,7 +201,7 @@ test('a paused organisation (D18): the Paused chip, no accent edge, and for admi
   const admin = view(me(plan), { id: 'org1', name: 'Oak', admin: true });
   assert.equal(
     admin.subtitle,
-    'AI work is paused for every teacher in Oak until it has a plan. Pupils carry on as normal.'
+    'AI work is paused for every teacher in Oak until it has a plan. Students carry on as normal.'
   );
   const org = card(admin, 'organization');
   assert.deepEqual(org.chip, { label: 'Paused', tone: 'bad' });
@@ -216,13 +216,27 @@ test('a paused organisation (D18): the Paused chip, no accent edge, and for admi
   const member = view(me(plan), { id: 'org1', name: 'Oak', admin: false });
   assert.equal(
     member.subtitle,
-    'AI work is paused for every teacher in Oak until an admin chooses a plan. Pupils carry on as normal.'
+    'AI work is paused for every teacher in Oak until an admin chooses a plan. Students carry on as normal.'
   );
   assert.equal(card(member, 'organization').action, 'admins');
   assert.equal(card(member, 'organization').note, null);
   // Personal's Contact us isn't a way to unpause the school (K3).
   assert.deepEqual(card(member, 'personal').note, { text: 'For your own Personal space.' });
   assert.deepEqual(card(member, 'free').note, { text: 'For your own Personal space.' });
+});
+
+test('all their classes are in the organisation (Phase 1.58): each page says once that a plan for Personal doesn’t count there', () => {
+  const there = 'It doesn’t count in Oak.';
+  const said = (v) =>
+    [v.subtitle, ...v.cards.map((tile) => tile.note?.text ?? '')].join(' ').split('count in Oak').length - 1;
+  const own = view(me({ code: 'teacher_free', name: 'Teacher Free', status: 'free' }), {}, 'Oak');
+  assert.equal(own.subtitle, 'You have Teacher Free. A plan for Personal doesn’t count in Oak.');
+  const space = { id: 'org1', name: 'Oak', admin: false };
+  const here = view(me({ code: 'school', name: 'School', status: 'owner_given' }), space, 'Oak');
+  assert.equal(here.subtitle, 'Oak is on the School plan.');
+  assert.deepEqual(card(here, 'personal').note, { text: `For your own Personal space. ${there}` });
+  assert.deepEqual(card(here, 'free').note, { text: 'For your own Personal space.' });
+  for (const v of [own, here]) assert.equal(said(v), 1);
 });
 
 test('before plans launch: "Plans start soon.", no card is yours, and no voucher box', () => {

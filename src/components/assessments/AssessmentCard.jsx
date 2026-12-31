@@ -1,11 +1,14 @@
-// One assessment as a card on the Assessments list: status, class and date, with rename, delete and retry.
+// One assessment as a card on the Assessments list: status, class and date, how far the marking is (Phase 1.73), with rename,
+// delete and retry.
 // Area: assessments
 
+import { markingLine } from '../../areas/assessments/progress/markingLine';
+import WaitLine from '../../areas/assessments/progress/WaitLine';
 import ElapsedTime from '../common/ElapsedTime';
 import DeleteOutline from '@mui/icons-material/DeleteOutline';
 import MoreVert from '@mui/icons-material/MoreVert';
 import EditOutlined from '@mui/icons-material/EditOutlined';
-// One assessment as a glass card: title + status, "class · date", the AI bar while it's being graded, two
+// One assessment as a glass card: title + status, "class · date", the line with its bar while it's being marked, two
 // figures when it's done, and a footer with results or same-assessment retry.
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -23,6 +26,7 @@ export default function AssessmentCard({ job, onDelete, onRename }) {
   const [anchor, setAnchor] = useState(null);
   const clickable = ['Pending Review', 'Completed'].includes(job.status);
   const working = ['Processing', 'Summarizing', 'Queued'].includes(job.status);
+  const line = markingLine(job);
   const failed = job.status === 'Failed';
   const reason = job.failureReason || 'No reason was recorded. You can try again.';
   const held = job.heldFiles || 0;
@@ -38,11 +42,10 @@ export default function AssessmentCard({ job, onDelete, onRename }) {
       className={`mst-rim mst-asm-card${clickable ? ' mst-lift' : ''}`}
       data-enter=""
     >
-      {working ? <div aria-hidden="true" className="mst-ai-bar mst-asm-bar" /> : null}
       <div className="mst-asm-body" onClick={clickable ? open : undefined} role="presentation">
         <div className="mst-asm-top">
           <h2 className="mst-asm-title">{job.assessmentName}</h2>
-          <StatusChip progress={job.progress} status={job.status} />
+          <StatusChip status={job.status} />
         </div>
         <div className="mst-asm-meta">{[job.className, date].filter(Boolean).join(' · ') || 'Date unavailable'}</div>
         {failed && (
@@ -57,14 +60,8 @@ export default function AssessmentCard({ job, onDelete, onRename }) {
           </div>
         )}
         {job.status === 'Completed' ? <CompletedStats results={job.results} /> : null}
-        <div style={{ display: 'grid', gap: 4, marginTop: 8 }}>
-          <ElapsedTime clock={job.clock} />
-          {working && job.update && (
-            <span className="mst-hint" role="status">
-              {job.update}
-              {job.ai_completed ? ` ${job.ai_completed} AI responses received.` : ''}
-            </span>
-          )}
+        <div style={{ display: 'grid', gap: 4, marginTop: line ? 12 : 8 }}>
+          {line ? <WaitLine narrow wait={line.wait} what={line.what} /> : <ElapsedTime clock={job.clock} />}
         </div>
       </div>
       <div className="mst-asm-foot">

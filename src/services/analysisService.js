@@ -1,12 +1,17 @@
-// Wraps /api/assessment-analyses: starts the AI reading of the question paper and answer key, fetches the result,
-// the saved files and a draft marking scheme, and deletes a draft (Phase 1.64); useTeacherData lists the drafts.
+// Wraps /api/assessment-analyses: names a draft (Phase 1.73), starts the AI reading of the question paper and answer
+// key, fetches the result, the saved files and a draft marking scheme, and deletes a draft; useTeacherData lists them.
 // Area: assessments
 
 import api, { apiError } from './api';
 import { invalidateAfter } from './queryCache';
 
+// A draft's save that is still running, also after its page was left: who opens the draft next waits for it.
+const saves = new Map();
+
 const analysisService = {
-  start: async (id, draft, questions, keys) => {
+  // A draft from its name on. `requestId` becomes its id: sent twice, it's one draft. An older server says 405.
+  name: async (draft) => (await api.post('/api/assessment-analyses/draft', draft, { timeout: 8000 })).data,
+  start: async (id, draft, questions, keys, signal) => {
     const body = new FormData();
     body.append('request_id', id);
     body.append('draft', JSON.stringify(draft));
@@ -14,6 +19,7 @@ const analysisService = {
     keys.forEach((file) => body.append('answer_key_file', file));
     return (
       await api.post('/api/assessment-analyses', body, {
+        signal,
         timeout: 120000,
         headers: { 'Content-Type': 'multipart/form-data' },
       })
@@ -32,13 +38,25 @@ const analysisService = {
     const response = await api.get(`/api/assessment-analyses/${id}/sources/${item.index}`, { responseType: 'blob' });
     return new File([response.data], item.name);
   },
-  get: async (id) => (await api.get(`/api/assessment-analyses/${id}`, { timeout: 10000 })).data,
-  // The teacher's edits after a reading (SOT-8). A 409's `reason` stays on the error, for the closed draft's words.
-  saveDraft: async (id, body) => {
+  get: async (id) => {
+    while (saves.has(id)) await saves.get(id);
+    return (await api.get(`/api/assessment-analyses/${id}`, { timeout: 10000 })).data;
+  },
+  // The teacher's edits (SOT-8). A 409's `reason` stays on the error, for the closed draft's words, and so does the
+  // `successor` of a replaced one. `outlives`: the tab is closing, so the browser finishes the request without the page.
+  saveDraft: async (id, body, outlives = false) => {
+    const save = api.put(
+      `/api/assessment-analyses/${encodeURIComponent(id)}/draft`,
+      body,
+      outlives ? { adapter: 'fetch', fetchOptions: { keepalive: true } } : undefined
+    );
+    const ended = save.catch(() => {}).then(() => saves.get(id) === ended && saves.delete(id));
+    saves.set(id, ended);
     try {
-      return (await api.put(`/api/assessment-analyses/${encodeURIComponent(id)}/draft`, body)).data;
+      return (await save).data;
     } catch (error) {
-      throw Object.assign(apiError(error, 'Failed to save draft.'), { reason: error.response?.data?.reason });
+      const { reason, successor } = error.response?.data || {};
+      throw Object.assign(apiError(error, 'Failed to save draft.'), { reason, successor });
     }
   },
   // Delete on a draft's card: the server closes it as removed and keeps its files (SOT-8).
@@ -51,4 +69,5 @@ const analysisService = {
   },
 };
 
-export default invalidateAfter(analysisService, ['saveDraft', 'removeDraft'], ['drafts']);
+// `start` brings the list up to date itself, before its card stops saying that the paper is on its way (usePaper.js).
+export default invalidateAfter(analysisService, ['name', 'reference', 'saveDraft', 'removeDraft'], ['drafts']);

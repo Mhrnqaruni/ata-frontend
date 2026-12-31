@@ -1,5 +1,5 @@
 // The Assessments list page: search and filter, open, rename or delete an assessment, start a new or quick one, and
-// continue or delete a draft (Phase 1.64).
+// open or delete a draft (Phase 1.64), which is here from its name on (Phase 1.73).
 // Area: assessments
 
 import { useTeacherData } from '../hooks/useTeacherData';
@@ -17,7 +17,9 @@ import AssignmentTurnedInOutlined from '@mui/icons-material/AssignmentTurnedInOu
 import RenameActivityDialog from '../components/common/RenameActivityDialog';
 import AssessmentCard from '../components/assessments/AssessmentCard';
 import DraftCard from '../areas/assessments/DraftCard';
-import { DRAFT, gridItems, hasWork } from '../areas/assessments/draftList';
+import QuickNotice from '../areas/assessments/QuickNotice';
+import { DRAFT, gridItems, hasWork, withoutCards } from '../areas/assessments/draftList';
+import useDrafts from '../areas/assessments/useDrafts';
 import ConfirmationModal from '../components/common/ConfirmationModal';
 import assessmentService from '../services/assessmentService';
 import quickService from '../services/quickAssessmentService';
@@ -67,9 +69,8 @@ const Assessments = () => {
   const { showSnackbar } = useSnackbar();
   const assessmentQuery = useTeacherData('assessments');
   const quickQuery = useTeacherData('quick');
-  const draftQuery = useTeacherData('drafts');
+  const { query: draftQuery, drafts } = useDrafts();
   const assessments = assessmentQuery.data || [];
-  const drafts = draftQuery.data || [];
   const quickPreparations = quickQuery.data || [];
   const visibleAssessments = gridItems(assessments, drafts, { search, status, focus }); // drafts among them, by date
   const anything = hasWork(assessments, drafts);
@@ -83,8 +84,7 @@ const Assessments = () => {
     }
   }, [focus, assessmentQuery.data]);
 
-  const isLoading = assessmentQuery.isPending;
-  const error = assessmentQuery.data === undefined && assessmentQuery.error;
+  const more = assessmentQuery.isPending || draftQuery.isPending; // some cards are still on their way
   const [renameItem, setRenameItem] = useState(null);
   const [jobToDelete, setJobToDelete] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -119,9 +119,11 @@ const Assessments = () => {
   };
 
   const renderContent = () => {
-    if (isLoading) return <LoadingSkeletons />;
-    if (error) return null;
-    if (!anything) return <EmptyState onGradeNew={handleNavigateToNew} />;
+    if (!anything) {
+      const instead = withoutCards([assessmentQuery, draftQuery, quickQuery]);
+      if (instead === 'loading') return <LoadingSkeletons />;
+      return instead === 'first' ? <EmptyState onGradeNew={handleNavigateToNew} /> : null;
+    }
 
     return (
       <Box
@@ -134,7 +136,7 @@ const Assessments = () => {
       >
         {visibleAssessments.map((job) =>
           job.draft ? (
-            <DraftCard key={`draft-${job.id}`} draft={job} />
+            <DraftCard at={draftQuery.dataUpdatedAt} draft={job} key={`draft-${job.id}`} />
           ) : (
             <AssessmentCard
               key={job.id}
@@ -144,6 +146,7 @@ const Assessments = () => {
             />
           )
         )}
+        {more && !focus && <Skeleton variant="rectangular" height={188} />}
         <AddCard
           hint="A paper, its mark scheme and the answer sheets"
           label="Create new assessment"
@@ -172,11 +175,7 @@ const Assessments = () => {
       />
       <QueryNotice query={assessmentQuery} label="assessments" />
       <QueryNotice query={quickQuery} label="Quick preparations" />
-      {draftQuery.data === undefined && draftQuery.error && (
-        <Alert severity="warning" sx={{ mb: 2 }}>
-          Drafts couldn&apos;t load. Refresh to try again.
-        </Alert>
-      )}
+      <QueryNotice query={draftQuery} label="drafts" />
       <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', mb: 2 }}>
         <TextField
           size="small"
@@ -210,24 +209,14 @@ const Assessments = () => {
               : 'Loading the selected assessment…'}
         </Alert>
       )}
-      {!focus && anything && !visibleAssessments.length && (
+      {!focus && anything && !more && !visibleAssessments.length && (
         <Alert severity="info">No assessments match these filters.</Alert>
       )}
       {quickPreparations.length > 0 && <h2>Quick preparations</h2>}
       {quickPreparations.map((p) => (
-        <Alert
-          key={p.id}
-          severity={['failed', 'interrupted', 'needs_input'].includes(p.status) ? 'warning' : 'info'}
-          sx={{ mb: 2 }}
-          action={<Button onClick={() => navigate(`/assessments/quick?id=${p.id}`)}>Open</Button>}
-        >
-          {p.settings.assessmentName} · {/* Waiting for the teacher, not still working (design §3.2). */}
-          {p.status === 'needs_input' && p.result?.kind === 'question_paper_needed'
-            ? 'Needs the question paper'
-            : p.stage.replaceAll('_', ' ')}
-        </Alert>
+        <QuickNotice at={quickQuery.dataUpdatedAt} key={p.id} preparation={p} />
       ))}
-      {quickPreparations.length && !anything ? null : renderContent()}
+      {renderContent()}
 
       <RenameActivityDialog item={renameItem} onClose={() => setRenameItem(null)} />
       <ConfirmationModal

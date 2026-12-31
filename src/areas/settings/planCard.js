@@ -6,6 +6,7 @@ import { CREDITS, creditDate, creditEnd } from './creditWords';
 import { earlyEnd, trialDays, ukDate, ukEndDate } from './dates';
 import { creditsRow } from './meters';
 import { ORG_PLAN, PLAN } from './planWords';
+import { MENU } from './words';
 
 /** £79.00, or £1,745 with `trim` for a whole number of pounds. */
 export function money(pence, { trim = false } = {}) {
@@ -195,8 +196,8 @@ function organisation(me, now) {
   }
   if (plan.status === 'ended') {
     return {
-      title,
-      chip: { label: PLAN.chips.paused, tone: 'bad' },
+      title: MENU.ended,
+      chip: null,
       lines: [ORG_PLAN.paused],
       actions: [act('choose', PLAN.actions.choose)],
     };

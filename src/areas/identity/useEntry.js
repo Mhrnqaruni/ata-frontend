@@ -14,7 +14,7 @@ import { keepDraftFor } from './signUpDraft';
 // The wizard's kept set-up, in the space that this tab opens in for the account (Phase 1.59, SOT-5).
 function keptPathFor(user, next, from) {
   if (next !== WIZARD_PATH && from?.pathname !== WIZARD_PATH) return '';
-  enterUser(user.id);
+  enterUser(user);
   return returnPath(user.id, currentSpace()?.id ?? null);
 }
 

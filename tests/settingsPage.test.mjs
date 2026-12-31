@@ -72,7 +72,7 @@ test('the menu line says the plan in the words of design §3.1', () => {
   assert.equal(r.planLine(me({ name: 'Teacher Free', status: 'free' })), 'Teacher Free');
   assert.equal(r.planLine(me({ name: 'Teacher Pro', status: 'active' })), 'Teacher Pro');
   assert.equal(r.planLine(me({ name: 'School', status: 'active' }), { organisation: true }), 'School plan');
-  assert.equal(r.planLine(me({ name: 'School', status: 'ended' }), { organisation: true }), 'Plan ended');
+  assert.equal(r.planLine(me({ name: 'School', status: 'ended' }), { organisation: true }), 'No plan');
 });
 
 test('the menu line is nothing before launch', () => {
@@ -84,7 +84,7 @@ test('the menu line is nothing before launch', () => {
 test("an organisation's line on Settings says the member has a seat", () => {
   assert.equal(r.orgSeatLine(me({ name: 'School', status: 'active' })), 'School plan · you have a seat');
   assert.equal(r.orgSeatLine(me({ name: 'Department', status: 'trial' })), 'Free trial · you have a seat');
-  assert.equal(r.orgSeatLine(me({ name: 'School', status: 'ended' })), 'Plan ended');
+  assert.equal(r.orgSeatLine(me({ name: 'School', status: 'ended' })), 'No plan');
   assert.equal(r.orgSeatLine(r.readPlanMe({ launched: false })), null);
 });
 

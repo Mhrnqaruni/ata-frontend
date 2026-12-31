@@ -17,7 +17,9 @@ import {
 import ClassChooser from '../../../components/tags/ClassChooser';
 import { useSnackbar } from '../../../hooks/useSnackbar';
 import { useTeacherData } from '../../../hooks/useTeacherData';
+import { DETAILS } from '../editor/words';
 import ClassNames from '../shared/ClassNames';
+import { isUntitled } from '../untitled';
 import { copyQuiz, setClasses } from './api';
 import { useRecentClasses } from './queries';
 import { copyStartClasses, isGone } from './sharing';
@@ -39,7 +41,9 @@ export default function CopyDialog({ quiz, shared = false, onClose, onCopied, on
   const { showSnackbar } = useSnackbar();
   const allClasses = useTeacherData('classes').data;
   const allGroups = useTeacherData('tags').data?.tags;
-  const [name, setName] = useState(() => LIBRARY.copyDefault(quiz.title).slice(0, NAME_MAX));
+  // A copy of a quiz that has no title yet needs its own: "Untitled quiz (copy)" would pass for a real one.
+  const untitled = isUntitled(quiz);
+  const [name, setName] = useState(() => (untitled ? '' : LIBRARY.copyDefault(quiz.title).slice(0, NAME_MAX)));
   const [audience, setAudience] = useState(null); // the chooser's choice; null keeps the original's classes, if it has any
   const [choosing, setChoosing] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -99,6 +103,7 @@ export default function CopyDialog({ quiz, shared = false, onClose, onCopied, on
             onChange={(event) => setName(event.target.value)}
             onFocus={(event) => event.target.select()}
             inputProps={{ maxLength: NAME_MAX }}
+            helperText={untitled && !name.trim() ? DETAILS.titleMissing : undefined}
           />
           <Box>
             <Typography component="h3" sx={{ fontSize: 14, lineHeight: '20px', fontWeight: 500, mb: 0.75 }}>

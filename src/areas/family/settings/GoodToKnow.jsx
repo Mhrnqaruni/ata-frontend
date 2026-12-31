@@ -28,7 +28,7 @@ const ANSWERS = [
   {
     ask: 'Who can see what I write?',
     answer:
-      'Anyone who uses this phone or computer while you’re signed in, your child too. The school can’t see it. The people who run MySmartTeach can open it, for example to fix a problem.',
+      'Anyone who uses this phone or computer while you’re signed in, your child too. The school can’t see it. The people who run MySmartTeach can open it, for example to fix a problem. A computer (AI) from Google or Anthropic reads it, too.',
   },
   { ask: 'How do I delete something?', answer: <WriteToUs>, and we delete it for you:</WriteToUs> },
   { ask: 'How do I close my account?', answer: <WriteToUs>:</WriteToUs> },

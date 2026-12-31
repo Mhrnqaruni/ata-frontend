@@ -1,4 +1,4 @@
-// "Match to a pupil…" (design.md §3.11, AN4; today's assign): moves a walk-in's answers and score to a pupil on the
+// "Match to a student…" (design.md §3.11, AN4; today's assign): moves a walk-in's answers and score to a pupil on the
 // class list who hasn't taken part, chosen by name, so the results count them. The services refresh the results.
 // Area: quizzes
 
@@ -12,7 +12,7 @@ import { RESULTS } from './words';
 
 const label = (pupil) => `${pupil.name} · ${pupil.display_id}`;
 
-// walkIn: from the summary's not_on_class_list; candidates: class pupils with no attempt and a school ID.
+// walkIn: from the summary's not_on_class_list; candidates: class pupils with no attempt.
 export default function MatchDialog({ quizId, run, walkIn, candidates, onClose }) {
   const lookups = useRunLookups(quizId, run);
   const { showSnackbar } = useSnackbar();
@@ -28,7 +28,7 @@ export default function MatchDialog({ quizId, run, walkIn, candidates, onClose }
     try {
       const record = await lookups.walkInRecord(walkIn);
       if (!record) throw new Error(RESULTS.matchFailed);
-      await matchWalkIn(run.kind, run.id, record, pupil.display_id);
+      await matchWalkIn(run.kind, run.id, record, pupil.id);
       showSnackbar(RESULTS.matched(walkIn.name, pupil.name), 'success');
       onClose();
     } catch (failure) {

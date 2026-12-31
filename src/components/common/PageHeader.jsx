@@ -7,7 +7,7 @@
 // (a 1px sentinel above it is watched, so nothing is measured while scrolling). stick=false lets it scroll away with
 // the page, uncondensed: the review page does that below 1200 px, where the bar would cover the card a jump lands on.
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link as RouterLink, useNavigate } from 'react-router-dom';
 import { Breadcrumbs, IconButton, Link, Tooltip, Typography } from '@mui/material';
 import ArrowBackRounded from '@mui/icons-material/ArrowBackRounded';
@@ -24,6 +24,8 @@ export default function PageHeader({
   stick = true,
 }) {
   const sentinel = useRef(null);
+  const head = useRef(null);
+  const whole = useRef(0); // the height of the whole head with the space below it
   const [condensed, setCondensed] = useState(false);
   const navigate = useNavigate();
 
@@ -42,6 +44,32 @@ export default function PageHeader({
     return () => io.disconnect();
   }, [stick]);
 
+  // Condensed, the head is lower. Its margin gives that back, so the page keeps its height (Phase 1.58): else everything below
+  // it jumps up, and a page that ends just there jumps back, grows its head again, and flickers without an end.
+  const keepHeight = () => {
+    const node = head.current;
+    const height = () => node.getBoundingClientRect().height;
+    if (node.dataset.condensed === 'true') {
+      // More than enough while it's measured: a page that is too short even for a moment has jumped back already.
+      node.style.marginBottom = `${whole.current}px`;
+      node.style.marginBottom = `${whole.current - height()}px`;
+    } else {
+      node.style.marginBottom = '';
+      whole.current = height() + parseFloat(getComputedStyle(node).marginBottom);
+    }
+  };
+  useLayoutEffect(() => {
+    if (whole.current) keepHeight();
+  }, [condensed]);
+  // A layout effect, so it ends together with the head: a page that goes, or that is hidden while the next one's code loads, has
+  // lost its head when the browser measures again, before the paint. An ordinary effect ends after it.
+  useLayoutEffect(() => {
+    if (typeof ResizeObserver === 'undefined') return undefined;
+    const keeper = new ResizeObserver(keepHeight); // its first call measures the whole head, then each step of its change
+    keeper.observe(head.current, { box: 'border-box' });
+    return () => keeper.disconnect();
+  }, []);
+
   return (
     <>
       <div aria-hidden="true" className="mst-page-sentinel" ref={sentinel} />
@@ -50,6 +78,7 @@ export default function PageHeader({
         data-condensed={condensed ? 'true' : 'false'}
         data-enter=""
         data-stick={stick ? 'true' : 'false'}
+        ref={head}
       >
         {backTo ? (
           <Tooltip title={backLabel}>

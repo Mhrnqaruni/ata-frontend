@@ -1,5 +1,5 @@
 // The walk-ins (design.md §3.8): who joined with the code but isn't on the class list, folded at the bottom of the
-// pupils' half and left out of the figures, each with the ID they typed, Review › and "Match to a pupil…".
+// pupils' half and left out of the figures, each with the ID they typed, Review › and "Match to a student…".
 // Area: quizzes
 
 import { useId, useState } from 'react';
@@ -18,7 +18,7 @@ export default function NotOnList({ quizId, run, summary }) {
   const [matching, setMatching] = useState(null);
   const id = useId();
   const walkIns = byName(summary.not_on_class_list);
-  // Who a walk-in can be: a class pupil who hasn't taken part, with the school ID the match asks for.
+  // Who a walk-in can be: a class pupil who hasn't taken part, listed with their school ID.
   const candidates = byName(
     summary.pupils.filter((pupil) => ['absent', 'not_started'].includes(pupil.status) && pupil.display_id)
   );

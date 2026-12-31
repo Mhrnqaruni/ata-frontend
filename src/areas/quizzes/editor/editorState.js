@@ -2,6 +2,7 @@
 // time, with a count of changes so the autosave knows what's saved. Pure, so it's tested without a page.
 // Area: quizzes
 
+import { nameOf, titleIn } from '../untitled';
 import { blankQuestion, editableQuestions, MAX_QUESTIONS, moveItem, savedQuestions } from './questionModel';
 
 // A new quiz's settings: the keys today's pages read, with the leaderboard off (Q5) and both homework tiles on.
@@ -56,7 +57,7 @@ export function quizFrom(data) {
   return {
     id: data.id,
     status: data.status || 'draft',
-    title: data.title || '',
+    title: titleIn(data),
     description: data.description || '',
     audience,
     serverAudience: audience,
@@ -72,7 +73,7 @@ export function quizFrom(data) {
 // it. PUT leaves out a null field, so an emptied description goes as ''.
 export function payloadOf(quiz) {
   return {
-    title: quiz.title.trim(),
+    title: nameOf(quiz.title),
     description: (quiz.description || '').trim(),
     quiz_phase: quiz.quizPhase,
     linked_quiz_id: quiz.quizPhase === 'post' ? quiz.linkedQuizId : null,

@@ -3,6 +3,7 @@
 // Area: quizzes
 
 import { useCallback, useEffect, useLayoutEffect, useReducer, useRef, useState } from 'react';
+import { isKept } from '../untitled';
 import { getQuiz, saveQuiz, uploadPicture } from './api';
 import { quizProblems } from './draft';
 import { audienceFrom, idsByKey, initialState, newQuiz, payloadOf, quizFrom, reduce } from './editorState';
@@ -26,6 +27,7 @@ export default function useEditor(quizId) {
   const [queue] = useState(() => createSaveQueue(() => latest.current));
   const savedIds = useRef({});
   const savedTitle = useRef(''); // the title the server has: the library finds the quiz by it, for Share
+  const open = useRef(false); // whether the page is still there when a save's reply comes
 
   useLayoutEffect(() => {
     latest.current = state;
@@ -38,7 +40,7 @@ export default function useEditor(quizId) {
     getQuiz(quizId, { signal: controller.signal })
       .then((data) => {
         const loaded = quizFrom(data);
-        savedTitle.current = loaded.title;
+        savedTitle.current = data.title;
         savedIds.current = Object.fromEntries(loaded.questions.map((question) => [question.key, question.id]));
         dispatch({ type: 'load', quiz: loaded });
       })
@@ -53,8 +55,9 @@ export default function useEditor(quizId) {
     setAttempt((count) => count + 1);
   }, []);
 
-  // Saves the quiz now, after the checks its status needs: a draft is held only by its title (and a post quiz's link);
-  // any other quiz needs every question finished (SOT-1.3). Resolves to { ok, id, ids } or { ok: false, problems | error }.
+  // Saves the quiz now, after the checks its status needs: a draft is held only while it's empty (and by a post quiz's
+  // link); any other quiz needs a title and every question finished (SOT-1.3). Resolves to { ok, id, ids } or
+  // { ok: false, problems | error }.
   // A quiz with no id is created by the first save only: the queue gives every later save that id (S1.2).
   const saveNow = useCallback(
     () =>
@@ -71,7 +74,7 @@ export default function useEditor(quizId) {
           const ids = idsByKey(keys, data.questions);
           savedIds.current = ids;
           dispatch({ type: 'saved', id: data.id, ids, version, audience: audienceFrom(data) });
-          if (!id) showAddress(data.id);
+          if (!id && open.current) showAddress(data.id); // left meanwhile: the address is another page's
           setSave({ phase: 'saved', at: Date.now(), error: null });
           return { ok: true, id: data.id, ids, data };
         } catch (error) {
@@ -84,7 +87,7 @@ export default function useEditor(quizId) {
 
   const { quiz, version } = state;
   const changed = version > state.savedVersion;
-  const autosave = Boolean(quiz && quiz.status === 'draft' && quiz.title.trim() && changed);
+  const autosave = Boolean(quiz && quiz.status === 'draft' && isKept(quiz) && changed);
   useEffect(() => {
     if (!autosave) return undefined;
     const timer = setTimeout(() => void saveNow(), AUTOSAVE_MS);
@@ -94,9 +97,15 @@ export default function useEditor(quizId) {
   // Leaving the page another way, such as the sidebar, still saves a draft's last changes.
   const saveOnLeaving = useCallback(() => {
     const { quiz: last, version: now } = latest.current;
-    if (last?.status === 'draft' && last.title.trim() && now > queue.savedVersion()) void saveNow();
+    if (last?.status === 'draft' && isKept(last) && now > queue.savedVersion()) void saveNow();
   }, [queue, saveNow]);
-  useEffect(() => saveOnLeaving, [saveOnLeaving]);
+  useEffect(() => {
+    open.current = true;
+    return () => {
+      open.current = false;
+      saveOnLeaving();
+    };
+  }, [saveOnLeaving]);
 
   // Leaving with unsaved work asks first.
   const unsaved = Boolean(quiz && (changed || save.phase === 'saving'));

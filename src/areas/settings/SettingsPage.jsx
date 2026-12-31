@@ -10,6 +10,7 @@ import AccountSection from './AccountSection';
 import AppearanceSection from './AppearanceSection';
 import MembersSection from '../organizations/MembersSection';
 import OrgSettingsSection from '../organizations/OrgSettingsSection';
+import WorkSection from '../space_moves/WorkSection';
 import PlanSection from './PlanSection';
 import { SectionLoading } from './SectionLoading';
 import { sectionLine } from './sectionLine';
@@ -24,6 +25,7 @@ import './settings.css';
 
 const VIEWS = {
   account: AccountSection,
+  work: WorkSection,
   plan: PlanSection,
   usage: UsageSection,
   members: MembersSection,
@@ -39,7 +41,7 @@ export default function SettingsPage() {
   const navigate = useNavigate();
   const wide = useMediaQuery(WIDE, { noSsr: true });
   const back = useBackToApp();
-  const { groups, visible, roleKnown, shell, plan } = useSettingsGroups();
+  const { groups, visible, roleKnown, shell, plan, moves } = useSettingsGroups();
   const current = sectionFor(segment, visible);
   // A section that depends on something still being read isn't missing yet: its skeleton shows instead of a redirect.
   const waiting =
@@ -47,6 +49,7 @@ export default function SettingsPage() {
     Boolean(segment) &&
     (((segment === 'plan' || segment === 'usage') && plan.query.isPending) ||
       (segment === 'organisation' && !shell?.known) ||
+      (segment === 'work' && (!shell?.known || moves.isLoading)) ||
       (segment === 'members' && Boolean(shell?.organization) && !roleKnown));
 
   if (!segment && wide) return <Navigate replace to={fallbackPath(visible, true)} />;

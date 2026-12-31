@@ -34,7 +34,7 @@ export { MemoryRouter } from 'react-router-dom';`,
     {
       name: 'space-stand-in',
       setup(build) {
-        build.onResolve({ filter: /organizations\/SpaceProvider$/ }, () => ({ path: 'space', namespace: 'stand-in' }));
+        build.onResolve({ filter: /\/SpaceProvider$/ }, () => ({ path: 'space', namespace: 'stand-in' }));
         build.onLoad({ filter: /.*/, namespace: 'stand-in' }, () => ({
           contents: 'export const useSpace = () => globalThis.__space ?? null;',
           loader: 'js',
@@ -68,7 +68,10 @@ test('the subtitle: Draft saved with the name, Changes not saved in the error co
   assert.equal(text(failed), 'Year 6 science test · Changes not saved');
   assert.match(elements(failed), /color:var\(--mst-error\)/);
   assert.equal(text(html(draftSubtitle({ open: true, failed: false }, '  '))), 'Draft saved');
-  assert.equal(draftSubtitle({ open: false, failed: false }, 'Year 6 science test'), false, 'no draft: no subtitle');
+  const waiting = html(draftSubtitle({ open: true, failed: false, waiting: true }, 'Year 6 science test'));
+  assert.equal(text(waiting), 'Year 6 science test · Saving…', 'never Draft saved while a change waits (Phase 1.73)');
+  assert.equal(draftSubtitle({ open: false }, 'Year 6 science test'), 'Year 6 science test', 'opening: only its name');
+  assert.equal(draftSubtitle({ open: false }, ''), '', 'no draft: no subtitle');
 });
 
 test('an open draft shows the wizard itself', () => {
@@ -82,7 +85,7 @@ test("a closed draft's line, with Go to Assessments, in place of the steps", () 
   assert.match(elements(markup), /class="[^"]*mst-wizard/);
 });
 
-test("the other space's words, with the switch under them, in place of the steps (D35)", () => {
+test("the other space's words, with the switch, in place of the steps (D35)", () => {
   globalThis.__space = { space: { id: 'org-1' }, organization: { id: 'org-1', name: 'Oakfield Primary' } };
   const fromOrganization = html(React.createElement(DraftNotice, { otherSpace: true }, wizard));
   assert.equal(text(fromOrganization), 'This draft is in Personal. Switch to Personal');

@@ -25,7 +25,7 @@ export const LIMIT = {
     date ? `You have ${left} left; they reset on ${date.replace(' ', '\u00a0')}.` : `You have ${left} left.`,
   day: (left) => `You have ${left} left today; more at midnight UK time.`,
   total: (left) => `You have ${left} left in your free allowance.`,
-  planEnded: (org) => `${org ? `${org}'s` : "Your organisation's"} plan has ended, so AI work is paused here.`,
+  planEnded: (org) => `${org || 'Your organisation'} has no plan, so AI work is paused here.`,
   featureOff: "Your plan doesn't include this.",
   seats: 'All seats are in use.',
   kept: 'Nothing was uploaded; your choices are kept until you leave this page.',
