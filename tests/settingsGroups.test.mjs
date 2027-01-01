@@ -22,6 +22,14 @@ test('Personal has one group, "Personal", with five rows after launch and three 
   ]);
 });
 
+test('"My work" comes right after Account in both spaces, for a teacher who has a second place for it', () => {
+  const personal = r.settingsGroups({ launched: true, inOrganisation: false, work: true });
+  assert.deepEqual(shape(personal), [['Personal', ['account', 'work', 'plan', 'usage', 'appearance', 'switch']]]);
+  const [own] = r.settingsGroups({ launched: true, inOrganisation: true, work: true, schoolName: SCHOOL });
+  assert.deepEqual(own.ids, ['account', 'work', 'usage', 'appearance', 'switch']);
+  assert.equal(r.sectionFor('work', r.visibleSections({ launched: true, inOrganisation: false })), null, 'nobody else');
+});
+
 test('an organisation has "Your account" with no Plan and billing, then the school\'s group named by the school', () => {
   assert.deepEqual(shape(r.settingsGroups({ launched: true, inOrganisation: true, schoolName: SCHOOL })), [
     ['Your account', ['account', 'usage', 'appearance', 'switch']],

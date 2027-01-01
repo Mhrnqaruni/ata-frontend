@@ -99,6 +99,14 @@ test('each request sends its own reference, and its error keeps the one the logs
   assert.equal(calls.length, 0); // nothing is sent before the app turns reporting on
 });
 
+test("a form that doesn't fit the server's is our fault, and the words don't say to press again", () => {
+  const refused = (type) => ({ response: { status: 422, data: { detail: [{ type, loc: ['body', 'x'] }] } } });
+  for (const type of ['extra_forbidden', 'missing'])
+    assert.match(apiError(refused(type), "Couldn't save. Try again.").message, /pressing again won't help/);
+  // a value she can change keeps the page's own words
+  assert.equal(apiError(refused('string_too_long'), 'Check the name.').message, 'Check the name.');
+});
+
 test('a report carries the page path without its query or a report token, and a short message', () => {
   installClientErrorReporting('http://test.invalid');
   window.location = { pathname: '/report/SECRET-share-token', href: '' };

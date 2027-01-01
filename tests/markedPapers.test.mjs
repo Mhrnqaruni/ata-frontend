@@ -20,7 +20,9 @@ const STAND_INS = {
     const detail = error?.response?.data?.detail;
     return Object.assign(new Error(typeof detail === 'string' && detail ? detail : fallback), { status: error?.response?.status });
   };`,
-  queryCache: 'export const sessionGeneration = () => 1; export const invalidateTeacher = async () => {};',
+  queryCache: `export const sessionGeneration = () => 1; export const invalidateTeacher = async () => {};
+  const note = (what) => async ({ queryKey }) => globalThis.cacheCalls?.push([what, queryKey.at(-1)]);
+  export const queryClient = { cancelQueries: note('drop'), invalidateQueries: note('ask') };`,
   reviewService: 'export default {};',
 };
 const bundle = await build({
@@ -209,12 +211,6 @@ test('Prepare feedback counts not prepared and failed students, with "Uses N cre
   assert.equal(r.usesLine(r.feedbackCost(me, 100)), 'Uses 1,500 credits');
   assert.equal(r.usesLine(1), 'Uses 1 credit');
   assert.equal(r.usesLine(r.feedbackCost(null, 2)), null); // no credits: no cost line
-  assert.equal(
-    r.queuedLine(2),
-    "Feedback queued for 2 students. They're prepared 3 at a time, 2–4 minutes each, longer for papers of 2 or more pages. You can close this; they keep going."
-  );
-  assert.ok(r.queuedLine(28).endsWith('they keep going. 28 can take 20–40 minutes.'));
-  assert.ok(r.queuedLine(1).startsWith('Feedback queued for 1 student.'));
 });
 
 test('the Students line: folded with pages and time, open with the ticks; the limits and the row words', () => {
@@ -329,6 +325,30 @@ test("paperStates reads the GET; downloadPapers posts the body as a blob with 30
     { responseType: 'blob', timeout: 300000, signal: true }
   );
   assert.equal(saved, 'Year 6 - Marked papers.pdf');
+});
+
+test('how far it is: one call for all students, asked again after each press; an older server says nothing', async () => {
+  globalThis.apiCalls = [];
+  globalThis.cacheCalls = [];
+  globalThis.apiReply = (method) => ({ data: method === 'get' ? { students: { s1: { state: 'ready' } } } : {} });
+  const now = await r.realisticService.progress('job_1');
+  assert.equal(now.students.s1.state, 'ready');
+  assert.equal(globalThis.apiCalls[0].url, '/api/assessments/job_1/realistic/progress');
+  for (const press of ['prepareRealistic', 'makeAgain', 'prepareAll']) {
+    globalThis.cacheCalls = [];
+    await r.realisticService[press]('job_1', press === 'prepareAll' ? ['s1'] : 's1');
+    // What was already on its way would bring the answer from before the press.
+    assert.deepEqual(globalThis.cacheCalls.flat(), ['drop', 'job_1', 'ask', 'job_1'], press);
+  }
+  globalThis.apiReply = () => {
+    throw { response: { status: 404, data: { detail: 'Not Found' } } };
+  };
+  assert.deepEqual(await r.realisticService.progress('job_1'), { wait: null, students: {} });
+  globalThis.apiReply = () => {
+    throw { response: { status: 502, data: '' } };
+  };
+  const failed = await r.realisticService.progress('job_1').catch((e) => e);
+  assert.equal(failed.message, 'Could not check the feedback.');
 });
 
 test("a refused download's code and words are read from inside the blob", async () => {

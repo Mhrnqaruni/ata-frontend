@@ -7,10 +7,11 @@ import { initialStateV2 } from '../src/pages/assessments/NewAssessmentV2.state.j
 import {
   answersFromPaper,
   defineReady,
-  needsScheme,
   sameDocument,
+  schemeMissing,
   stepBlocker,
   stepReady,
+  withoutScheme,
 } from '../src/areas/assessments/wizardRules.js';
 import { shortList } from '../src/utils/shortList.js';
 
@@ -32,7 +33,7 @@ const config = (questions) => ({
 const wizard = (extra = {}) => ({ ...initialStateV2, ...extra });
 const busy = (state) => state.status === 'parsing' || state.status === 'submitting';
 
-test('the grid: a line shows exactly when Next is grey, apart from the two reasons the page already shows', () => {
+test('the grid: a line shows exactly when Next is grey, apart from the reasons the page already shows', () => {
   const configs = [
     null,
     config([question(), question(), question()]),
@@ -63,7 +64,7 @@ test('the grid: a line shows exactly when Next is grey, apart from the two reaso
             for (const conf of configs)
               for (const upload of uploads)
                 for (const retry of retries)
-                  for (const [drafting, filesDiffer] of [
+                  for (const [unread, filesDiffer] of [
                     [false, false],
                     [true, false],
                     [false, true],
@@ -76,14 +77,15 @@ test('the grid: a line shows exactly when Next is grey, apart from the two reaso
                       config: conf,
                       ...upload,
                     });
-                    const context = { state, retry, drafting, filesDiffer };
+                    const context = { state, retry, unread, filesDiffer };
                     const disabled = !stepReady(step, context) || busy(state);
-                    // Shown by the page itself: "No students match" in the audience field, and a retry's warning
-                    // on a saved script it can't use.
+                    // Shown by the page itself: the wait line, "Try again" after a failed reading, "No students match" in
+                    // the audience field, and a retry's warning on a saved script it can't use.
                     const shownElsewhere =
-                      !busy(state) &&
-                      ((step === 0 && !retry && assessmentName.trim() && Array.isArray(audienceStudents)) ||
-                        (step === 2 && retry && !retry.ready && retry.scripts > 0));
+                      busy(state) ||
+                      (step === 1 && unread) ||
+                      (step === 0 && !retry && assessmentName.trim() && Array.isArray(audienceStudents)) ||
+                      (step === 2 && retry && !retry.ready && retry.scripts > 0);
                     assert.equal(Boolean(stepBlocker(step, context)), disabled && !shownElsewhere);
                     checked += 1;
                   }
@@ -114,36 +116,25 @@ test('Set up names what is missing, and leaves an empty match to the audience fi
   assert.equal(blocker({ assessmentName: 'Fractions', classId: 'c1' }, { ready: true, audience: false }), '');
 });
 
-test('Define before a reading: no paper, a paper not read, a reading or a restore running, a failed reading', () => {
-  const blocker = (extra, drafting = false) => stepBlocker(1, { state: wizard(extra), drafting });
+test('Define before a reading: no paper, a paper not read, a failed reading', () => {
+  const blocker = (extra, unread = false) => stepBlocker(1, { state: wizard(extra), unread });
   assert.equal(blocker({}), 'Add question-paper files to continue.');
   assert.equal(
     blocker({ questionFiles: [file] }),
     'Press Structure assessment first. AI reads the paper and lists its questions for you to check.'
   );
-  assert.equal(
-    blocker({ questionFiles: [file], status: 'parsing' }),
-    'Reading your paper… This usually takes a minute or two.'
-  );
-  // A restore running: the files come back with the saved reading, still parsing.
-  assert.equal(
-    blocker({ questionFiles: [], status: 'parsing' }),
-    'Reading your paper… This usually takes a minute or two.'
-  );
-  // After PARSE_FAILURE the files stay and there are no questions: press it again.
-  assert.equal(
-    blocker({ questionFiles: [file], status: 'setup', error: 'Reading failed.' }),
-    'Press Structure assessment first. AI reads the paper and lists its questions for you to check.'
-  );
+  // A paper that wasn't accepted: the files stay and there are no questions, so press it again.
+  const kept = { questionFiles: [file], status: 'setup', error: 'Too big.' };
+  assert.match(blocker(kept), /^Press Structure assessment first\./);
+  assert.equal(blocker(kept, true), '', "a paper that couldn't be read has its own box with Try again");
 });
 
-// Phase 1.64, D34: while a reading runs, one working line: the upload first, then the reading, never both.
-test('Define while the files upload says so, then that the paper is being read', () => {
-  const state = wizard({ questionFiles: [file], status: 'parsing' });
-  assert.equal(stepBlocker(1, { state, uploading: true }), 'Uploading documents…');
-  assert.equal(stepBlocker(1, { state, uploading: false }), 'Reading your paper… This usually takes a minute or two.');
-  const read = wizard({ questionFiles: [file], config: config([question()]), status: 'reviewing' });
-  assert.equal(stepBlocker(1, { state: read, uploading: true }), '', 'only while it runs');
+// Phase 1.73, W2: the wait line in place of the upload boxes says what runs, and nothing repeats it.
+test('Define while something runs has no line of its own', () => {
+  const read = wizard({ questionFiles: [file], config: config([question({ text: '' })]), status: 'parsing' });
+  assert.equal(stepBlocker(1, { state: read }), '');
+  assert.equal(stepBlocker(1, { state: read, filesDiffer: true }), '');
+  assert.equal(stepBlocker(1, { state: wizard({ status: 'parsing' }) }), '', 'a draft that is just opening');
 });
 
 // Phase 1.64, design §3.4: after a file change the questions are read-only, so only Read again helps.
@@ -153,19 +144,8 @@ test('Define while the files differ from the files that were read: Next waits, w
   assert.equal(stepBlocker(1, { state, filesDiffer: true }), 'Press Read again to continue.');
   const gaps = wizard({ ...state, config: config([question({ text: '' })]) });
   assert.equal(stepBlocker(1, { state: gaps, filesDiffer: true }), 'Press Read again to continue.', 'before the gaps');
-  const running = { ...state, status: 'parsing' };
-  assert.equal(stepBlocker(1, { state: running, filesDiffer: true, uploading: true }), 'Uploading documents…');
   assert.equal(stepReady(1, { state, filesDiffer: false }), true, 'the same files again: Next goes on');
   assert.equal(stepBlocker(1, { state, filesDiffer: false }), '');
-});
-
-test('Define while "Draft with AI" runs keeps the old questions and says it is drafting', () => {
-  const state = wizard({ questionFiles: [file], config: config([question()]), status: 'parsing' });
-  assert.equal(
-    stepBlocker(1, { state, drafting: true }),
-    'Drafting the model answers… This usually takes a minute or two.'
-  );
-  assert.equal(stepBlocker(1, { state, drafting: false }), 'Reading your paper… This usually takes a minute or two.');
 });
 
 test('Define after a reading names the questions that lack their text or marks, by the label their rows show', () => {
@@ -257,12 +237,28 @@ test('shortList joins up to three names, then counts the rest', () => {
   assert.equal(shortList(['a', 'b', 'c', 'd', 'e']), 'a, b, c and 2 more');
 });
 
-test('Start needs a marking scheme: an answer or a rubric for every question, and none from the library', () => {
-  const config = (questions, extra = {}) => ({ sections: [{ id: 's1', questions }], ...extra });
-  assert.equal(needsScheme(config([{ answer: '42' }, { rubric: 'Any gas' }])), false);
-  assert.equal(needsScheme(config([{ answer: '42' }, { answer: '  ', rubric: '' }])), true);
-  assert.equal(needsScheme(config([{ answer: '42' }], { gradingMode: 'library' })), true);
-  assert.equal(needsScheme(null), false, 'nothing read yet: Start is grey anyway');
+test('Start grading rests until every question has an answer or a rubric, and Review & start says how many lack one', () => {
+  const config = (questions) => ({ sections: [{ id: 's1', questions }] });
+  const ready = config([
+    { id: 'a', answer: '42' },
+    { id: 'b', rubric: 'Any gas' },
+  ]);
+  assert.deepEqual(withoutScheme(ready), []);
+  assert.equal(schemeMissing(ready), null);
+  assert.equal(schemeMissing(null), null, 'nothing read yet: this step is never reached');
+  assert.equal(stepReady(3, { state: wizard({ config: ready }) }), true);
+
+  const one = config([
+    { id: 'a', answer: '42' },
+    { id: 'b', number: '12', answer: '  ', rubric: '' },
+  ]);
+  assert.equal(schemeMissing(one).first, 'b');
+  assert.match(schemeMissing(one).title, /^Question \S+ still needs a model answer\.$/);
+  assert.equal(stepReady(3, { state: wizard({ config: one }) }), false);
+  assert.equal(stepReady(3, { state: wizard({ config: one }), retry: { ready: true } }), false, 'a retry, too');
+
+  const many = config(Array.from({ length: 18 }, (_, n) => ({ id: `q${n}` })));
+  assert.deepEqual(schemeMissing(many), { title: '18 questions still need a model answer.', first: 'q0' });
 });
 
 test('the same file in both groups is found by its content, whatever its name', async () => {

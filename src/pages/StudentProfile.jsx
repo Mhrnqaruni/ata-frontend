@@ -10,7 +10,6 @@ import {
   Button,
   Chip,
   Card,
-  Skeleton,
   Table,
   TableBody,
   TableCell,
@@ -38,7 +37,9 @@ import DownloadRounded from '@mui/icons-material/DownloadRounded';
 import PageHeader from '../components/common/PageHeader';
 import { initialsOf } from '../components/classes/StudentTable';
 import GradeRing from '../components/profile/GradeRing';
-import IncludesOthers from '../areas/organizations/IncludesOthers';
+import StudentFrame from '../components/profile/StudentFrame';
+import { useKnownStudent } from '../hooks/useTeacherData';
+import StudentNumber from '../areas/organizations/StudentNumber';
 
 /**
  * AssessmentsTable component with sorting capability
@@ -165,6 +166,7 @@ const StudentProfile = () => {
   const { student_id } = useParams();
   const { user } = useAuth();
   const theme = useTheme();
+  const known = useKnownStudent(student_id); // from a list that was open before, for the first moment
   const [studentData, setStudentData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -316,15 +318,7 @@ const StudentProfile = () => {
     return <Chip label="Exam" color="primary" size="small" />;
   };
 
-  if (loading) {
-    return (
-      <Box>
-        <Skeleton height={64} sx={{ mb: 3.5, maxWidth: 420 }} variant="rounded" />
-        <Skeleton height={168} sx={{ mb: 3 }} variant="rectangular" />
-        <Skeleton height={260} variant="rectangular" />
-      </Box>
-    );
-  }
+  if (loading) return <StudentFrame known={known} />;
 
   if (error) {
     return <Alert severity="error">{error}</Alert>;
@@ -367,7 +361,7 @@ const StudentProfile = () => {
             {initialsOf(studentData.name)}
           </span>
         }
-        subtitle={`Student ID ${studentData.studentId}`}
+        subtitle={<StudentNumber student={studentData} />}
         title={studentData.name}
       />
 
@@ -376,7 +370,6 @@ const StudentProfile = () => {
         <div className="mst-profile-hero-text">
           <div className="mst-profile-hero-label">Overall grade</div>
           <div className="mst-profile-hero-note">Weighted by points across every graded quiz and exam.</div>
-          <IncludesOthers show={Boolean(studentData.gradeIncludesOthers ?? studentData.grade_includes_others)} />
           <div className="mst-profile-hero-avg">
             Overall average{' '}
             <strong>{overallAveragePercent !== null ? `${overallAveragePercent.toFixed(1)}%` : '—'}</strong>

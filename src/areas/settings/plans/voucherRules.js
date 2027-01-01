@@ -72,10 +72,13 @@ export function refusalMessage(refusal, { org = '', personalId = null, sentSpace
 /** An empty press (design §3.2): nothing but spaces and dashes, so nothing is sent. */
 export const blankCode = (code) => String(code ?? '').replace(/[^A-Za-z0-9]/g, '') === '';
 
-/** The hint under "Have a voucher?", in an organisation's space only (design §5.1); null in Personal. */
-export function hintFor(space) {
-  if (!space?.id) return null;
-  return space.admin ? VOUCHER.hintAdmin(space.name) : VOUCHER.hintMember;
+/**
+ * The hint under "Have a voucher?", or null: in an organisation's space where a voucher goes (design §5.1), in Personal that
+ * a plan there doesn't count where the classes are. `classes`: the organisation that has them all (classesIn), or ''.
+ */
+export function hintFor(space, classes = '') {
+  if (!space?.id) return VOUCHER.hintPersonal(classes) || null;
+  return space.admin ? VOUCHER.hintAdmin(space.name, classes) : VOUCHER.hintMember(classes);
 }
 
 /**

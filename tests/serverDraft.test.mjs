@@ -75,9 +75,10 @@ function harness(answer = () => Promise.resolve({ savedAt: 'S1' })) {
     cancel: (id) => jobs.delete(id),
   };
   const saves = [];
+  const outlived = []; // for each save: sent so that it outlives a closing tab
   const reports = [];
   const saver = createSaver(
-    (id, body) => (saves.push({ id, ...body }), answer(saves.length)),
+    (id, body, outlives) => (saves.push({ id, ...body }), outlived.push(outlives), answer(saves.length)),
     (news) => reports.push(news),
     clock
   );
@@ -87,7 +88,7 @@ function harness(answer = () => Promise.resolve({ savedAt: 'S1' })) {
     jobs.clear();
     for (const job of due) await job.run();
   };
-  return { saver, saves, reports, waiting, runAll };
+  return { saver, saves, outlived, reports, waiting, runAll };
 }
 const body = (name) => JSON.stringify({ assessmentName: name, audience: null, config: result });
 
@@ -103,7 +104,7 @@ test('opening saves nothing; changes are saved once, about a second after the la
   assert.deepEqual(saves, [
     { id: 'a1', assessmentName: 'Year 6 science', audience: null, config: result, baseSavedAt: 'S0' },
   ]);
-  assert.deepEqual(reports, [{ failed: false }]);
+  assert.deepEqual(reports, [{ waiting: true }, { failed: false, waiting: false }], 'Saving…, then Draft saved');
   saver.see('a1', body('Year 6 science test'), 'S0');
   await runAll();
   assert.equal(saves[1].baseSavedAt, 'S1', 'the savedAt the last save got back');
@@ -149,7 +150,7 @@ test('Start cancels a waiting save, and a save refused after it is ignored (Q1-1
   inFlight.saver.stop();
   refuse();
   await running;
-  assert.deepEqual(inFlight.reports, [], 'no line: the wizard started it itself');
+  assert.deepEqual(inFlight.reports, [{ waiting: true }], 'no line: the wizard started it itself');
 });
 
 test('a 409 stops the saving with its words (Q1-12); a failed save says so and tries again', async () => {
@@ -157,7 +158,8 @@ test('a 409 stops the saving with its words (Q1-12); a failed save says so and t
   changed.saver.see('a1', body('A'), 'S0');
   changed.saver.see('a1', body('B'), 'S0');
   await changed.runAll();
-  assert.deepEqual(changed.reports, [{ refused: 'This draft was changed on another device.' }]);
+  const words = 'This draft was changed on another device.';
+  assert.deepEqual(changed.reports, [{ waiting: true }, { refused: words, successor: undefined }]);
   changed.saver.see('a1', body('C'), 'S0');
   assert.deepEqual(changed.waiting(), [], 'nothing saves after it');
   const flaky = harness((n) =>
@@ -166,10 +168,65 @@ test('a 409 stops the saving with its words (Q1-12); a failed save says so and t
   flaky.saver.see('a1', body('A'), null);
   flaky.saver.see('a1', body('B'), null);
   await flaky.runAll();
-  assert.deepEqual(flaky.reports, [{ failed: true }]);
+  assert.deepEqual(flaky.reports, [{ waiting: true }, { failed: true }]);
   assert.deepEqual(flaky.waiting(), [RETRY_MS]);
   await flaky.runAll();
-  assert.deepEqual(flaky.reports, [{ failed: true }, { failed: false }], 'Draft saved again');
+  assert.deepEqual(flaky.reports.at(-1), { failed: false, waiting: false }, 'Draft saved again');
+});
+
+// Phase 1.73, QA's find 2: the last words typed were lost when the page was left within a second.
+test('left or closed within a second: the waiting change goes at once, and one made during a save goes after it', async () => {
+  const closing = harness();
+  closing.saver.see('a1', body('A'), 'S0');
+  closing.saver.see('a1', body('B'), 'S0');
+  assert.equal(closing.saver.close(), false, 'the browser need not ask');
+  assert.deepEqual([closing.saves.length, closing.outlived, closing.waiting()], [1, [true], []]);
+  const long = harness();
+  long.saver.see('a1', body('A'), 'S0');
+  long.saver.see('a1', body('ö'.repeat(31000)), 'S0');
+  assert.equal(long.saver.close(), true, 'too long to outlive the page: sent at once, and the browser asks');
+  assert.deepEqual(long.outlived, [false]);
+  let finish;
+  const left = harness((n) =>
+    n === 1 ? new Promise((resolve) => (finish = () => resolve({ savedAt: 'S1' }))) : Promise.resolve({ savedAt: 'S2' })
+  );
+  left.saver.see('a1', body('A'), 'S0');
+  left.saver.see('a1', body('B'), 'S0');
+  const first = left.runAll();
+  left.saver.see('a1', body('C'), 'S0');
+  left.saver.end();
+  assert.equal(left.saves.length, 1, 'one save at a time');
+  finish();
+  await first;
+  assert.deepEqual(left.waiting(), [0]);
+  await left.runAll();
+  assert.deepEqual(
+    left.saves.map((s) => s.assessmentName),
+    ['B', 'C']
+  );
+  const nothing = harness();
+  nothing.saver.see('a1', body('A'), 'S0');
+  nothing.saver.end();
+  assert.equal(nothing.saves.length, 0, 'nothing to send');
+});
+
+test('left without a connection: it tries five times and then gives up; a change taken back is no change', async () => {
+  const { saver, saves, reports, waiting, runAll } = harness(() => Promise.reject(new Error('Network Error')));
+  saver.see('a1', body('A'), 'S0');
+  saver.see('a1', body('B'), 'S0');
+  saver.end();
+  for (let i = 0; i < 9; i += 1) {
+    await Promise.resolve();
+    await runAll();
+  }
+  assert.equal(saves.length, 5);
+  assert.deepEqual(waiting(), []);
+  const back = harness();
+  back.saver.see('a1', body('A'), 'S0');
+  back.saver.see('a1', body('B'), 'S0');
+  back.saver.see('a1', body('A'), 'S0');
+  assert.deepEqual(back.reports, [{ waiting: true }, { waiting: false }]);
+  assert.equal(reports[0].waiting, true);
 });
 
 test('a new reading opens its own draft: nothing is sent for it until it changes', async () => {
@@ -183,6 +240,23 @@ test('a new reading opens its own draft: nothing is sent for it until it changes
     saves.map((s) => [s.id, s.baseSavedAt]),
     [['a2', null]]
   );
+});
+
+test('a draft that was read somewhere else names its successor, and that one saves again (Phase 1.73)', async () => {
+  const replaced = Object.assign(conflict('replaced'), { successor: 'a2' });
+  const { saver, saves, reports, waiting, runAll } = harness((n) =>
+    n === 1 ? Promise.reject(replaced) : Promise.resolve({ savedAt: 'S9' })
+  );
+  saver.see('a1', body('A'), 'S0');
+  saver.see('a1', body('B'), 'S0');
+  await runAll();
+  assert.deepEqual(reports.at(-1), { refused: 'This draft was read again elsewhere.', successor: 'a2' });
+  assert.equal(saver.see('a2', body('A'), 'S5'), 'opened');
+  assert.deepEqual(reports.at(-1), { refused: '' });
+  saver.see('a2', body('C'), 'S5');
+  assert.deepEqual(waiting(), [WAIT_MS]);
+  await runAll();
+  assert.deepEqual([saves[1].id, saves[1].baseSavedAt], ['a2', 'S5']);
 });
 
 test('a failed Start lets saving go on; a save refused before it keeps everything stopped', async () => {
@@ -265,4 +339,17 @@ test('a refused Draft with AI leaves the draft saving, and paused saving never r
     ready: false,
     paused: false,
   });
+});
+
+test('a draft with no questions yet saves its name and students: named, or a first reading that failed (Phase 1.73)', () => {
+  const draft = { retry: false, closed: '', otherSpace: false, analysisId: 'a1', config: null, status: 'reviewing' };
+  const named = { ...draft, analysis: { status: 'completed', state: 'named' } };
+  assert.deepEqual(savingState(named), { ready: true, paused: false });
+  const failed = { ...draft, analysis: { status: 'failed', state: 'failed', replaces_analysis_id: null } };
+  assert.deepEqual(savingState(failed), { ready: true, paused: false });
+  const again = { ...failed, analysis: { ...failed.analysis, replaces_analysis_id: 'a0' } };
+  assert.equal(savingState(again).ready, false, 'it goes back to its own draft');
+  assert.equal(savingState({ ...named, status: 'parsing' }).ready, false, 'not while its paper is on its way');
+  assert.equal(savingState({ ...named, analysisId: null }).ready, false, 'not before the address has it');
+  assert.equal(savingState({ ...draft, analysis: { status: 'completed' } }).ready, false, 'an older server has none');
 });

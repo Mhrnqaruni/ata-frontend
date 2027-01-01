@@ -61,9 +61,14 @@ test('the card, the dialog and the message say what design.md says', () => {
   assert.equal(d.button, 'Delete organisation');
   assert.equal(d.title(OAK), 'Delete Oak Primary School?');
   assert.equal(d.lose(14, OAK), 'All 14 teachers lose access to Oak Primary School.');
+  assert.equal(d.lose(2, OAK), 'Both teachers lose access to Oak Primary School.');
   assert.equal(d.lose(1, OAK), 'You lose access to Oak Primary School.', 'a lone teacher is not "All 1 teachers"');
-  assert.equal(d.ends, 'Live quizzes and open homework end for pupils now.', 'the second of the four lines');
-  assert.equal(d.nobody, 'Nobody can open its classes, quizzes, files or results any more.');
+  assert.equal(d.ends, 'Live quizzes and open homework end for students now.', 'the second of the four lines');
+  assert.equal(
+    d.nobody,
+    'Every teacher can take their own work back for 30 days. Nobody can open anything else.',
+    'Phase 1.58'
+  );
   assert.equal(d.undo, "You can't undo this.");
   assert.equal(d.personal, "Personal spaces aren't touched.");
   assert.equal(`${d.confirmBefore}${OAK}${d.confirmAfter}`, 'Type Oak Primary School to confirm');
@@ -75,10 +80,9 @@ test('the card, the dialog and the message say what design.md says', () => {
 test('everyone else is told it was deleted, and not that their work stays there', () => {
   assert.equal(m.SPACES.deletedTitle(OAK), 'Oak Primary School was deleted');
   assert.equal(m.SPACES.deletedTitle(null), 'Your organisation was deleted');
-  assert.equal(m.SPACES.deletedLine, "An admin deleted it. You're back in your Personal space.");
+  assert.equal(m.SPACES.deletedLine, 'An admin deleted it.');
   assert.equal(m.SPACES.ok, 'OK');
-  assert.equal(m.SPACES.removedLine(OAK).includes('stays there'), true, 'the removed dialog still says so');
-  assert.equal(m.SPACES.deletedLine.includes('stays'), false, 'the deleted one does not');
+  assert.equal(m.SPACES.removedLine, 'Your work is still there.', 'only the removed dialog says so');
 });
 
 test('a refused delete says why, and any other failure says it could not be done', () => {

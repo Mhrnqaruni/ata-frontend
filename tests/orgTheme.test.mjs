@@ -93,5 +93,5 @@ test("each space's attribute clears only its own value, so leaving parent mode k
 test("OrgTheme wraps all of the space provider's children, the dialogs and the terms gate included", async () => {
   const app = await read('components/common/TeacherShell.jsx');
   assert.match(app, /<SpaceProvider>\s*<OrgTheme>\s*<Layout>/);
-  assert.match(app, /<LimitDialogHost \/>\s*<TermsGate \/>\s*<\/OrgTheme>\s*<\/SpaceProvider>/);
+  assert.match(app, /<LimitDialogHost \/>\s*<MoveHost \/>\s*<TermsGate \/>\s*<\/OrgTheme>\s*<\/SpaceProvider>/);
 });

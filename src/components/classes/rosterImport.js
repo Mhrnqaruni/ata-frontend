@@ -333,3 +333,22 @@ export function addedNotice({ created = 0, linked = 0, skipped = 0 }) {
   if (skipped) parts.push(`${skipped} already in this class`);
   return parts.length ? `${parts.join(' · ')}.` : 'No students were added.';
 }
+
+/**
+ * Why a checked list wasn't added, in words, for NotAddedAlert (Phase 1.73, design part 6): the server's reason when it
+ * gives one in a sentence; the line; or our own mistake, with the reference that finds it in our logs.
+ * @returns {{ words: string, reference?: string }}
+ */
+export function notAdded(error) {
+  if (!error?.response) {
+    return { words: "We couldn't reach the server. Your list is still here. Check your connection, then try again." };
+  }
+  const { status, data } = error.response;
+  if (status < 500 && typeof data?.detail === 'string' && data.detail) return { words: data.detail };
+  return {
+    words:
+      "This is our mistake, not your file's. Your list is still here. " +
+      'Try once more, and if it happens again, send us this code:',
+    reference: error.reference,
+  };
+}

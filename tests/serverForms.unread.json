@@ -1,0 +1,19 @@
+{
+  "src/areas/family/familyApi.js startActivity PUT /api/family/children/{child_id}/activities/{identifier}": "Always made by wish() (practise/wishes.js), whose fields the form has; some pages hand making.js a function that builds it first.",
+  "src/areas/family/parentApi.js saveWords PUT /api/family/children/{child_id}/work/{identifier}/words": "toSave() (work/ownWords.js) makes { name, labels }; NameAndLabels hands the save down as a spread of props.",
+  "src/areas/quizzes/editor/api.js createHomework POST /api/quiz-sp-sessions (audience)": "StartWindow: the quiz's own audience, or ClassChooser's { class_ids, tag_ids, mode }.",
+  "src/areas/quizzes/editor/api.js createLiveRun POST /api/quiz-sessions (audience)": "StartWindow: the quiz's own audience, or ClassChooser's { class_ids, tag_ids, mode }.",
+  "src/areas/quizzes/editor/api.js saveQuiz POST /api/quizzes (audience)": "The editor's quiz.audience: { class_ids, tag_ids, mode } from audienceFrom() (editorState.js) or ClassField.",
+  "src/areas/quizzes/editor/api.js saveQuiz PUT /api/quizzes/{quiz_id} (audience)": "The editor's quiz.audience: { class_ids, tag_ids, mode } from audienceFrom() (editorState.js) or ClassField.",
+  "src/areas/quizzes/library/api.js setClasses PUT /api/quizzes/{quiz_id} (audience)": "CopyDialog: ClassChooser's { class_ids, tag_ids, mode }.",
+  "src/services/analysisService.js name POST /api/assessment-analyses/draft (audience)": "The wizard's state.audience: AudienceSelector's { class_ids, tag_ids, mode }.",
+  "src/services/analysisService.js reference POST /api/assessment-analyses/reference (config)": "The wizard's state.config: the server's own reading; the pages change paperInstructions and a question's text, answer, rubric and maxScore, and add questions of those fields and id.",
+  "src/services/analysisService.js reference POST /api/assessment-analyses/reference (config.audience)": "The wizard's state.audience: AudienceSelector's { class_ids, tag_ids, mode }.",
+  "src/services/analysisService.js saveDraft PUT /api/assessment-analyses/{analysis_id}/draft": "useServerDraft.js writes { assessmentName, audience, config } as text; serverDraftRules.js adds baseSavedAt.",
+  "src/services/assessmentService.js createAssessmentJobWithManualUploads POST /api/assessments/v2/manual (config)": "As for analysisService.js reference: the wizard's state.config.",
+  "src/services/assessmentService.js createAssessmentJobWithManualUploads POST /api/assessments/v2/manual (config.audience)": "The wizard's state.audience: AudienceSelector's { class_ids, tag_ids, mode }.",
+  "src/services/assessmentService.js startRetry POST /api/assessments/{job_id}/retry (config)": "As for analysisService.js reference: the wizard's state.config.",
+  "src/services/classService.js updateClass PUT /api/classes/{class_id}": "ClassEditModal's form, whose inputs are named name and description.",
+  "src/services/classService.js updateStudent PUT /api/classes/{class_id}/students/{student_id}": "StudentModal's form (name, studentId), and shared from ClassDetails.jsx.",
+  "src/services/tagService.js preview POST /api/tags/audience-preview": "An audience, { class_ids, tag_ids, mode }, as AudienceSelector and ClassField keep it."
+}

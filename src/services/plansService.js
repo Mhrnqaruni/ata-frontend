@@ -172,8 +172,11 @@ export async function getPlanMe({ signal, spaceId } = {}) {
   return readPlanMe(data);
 }
 
-/** Reads the plan, usage and notices again, after something that changes them (a dismissal, coming back from Stripe). */
-export const refreshPlan = () => invalidateTeacher(['plans'], false);
+/**
+ * Reads the plan, usage and notices again, after something that changes them (a voucher, a dismissal, coming back from
+ * Stripe), and with them the offer to bring one's work, which says whether there's a plan.
+ */
+export const refreshPlan = () => invalidateTeacher(['plans', 'spaceMoves'], false);
 
 // ── The plans page's catalogue (GET /api/plans/catalogue?kind=…, Phase 1.67, SOT-7.3) ─────────────
 

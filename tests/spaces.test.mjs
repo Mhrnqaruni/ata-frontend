@@ -34,7 +34,8 @@ const bundle = await build({
   write: false,
   logLevel: 'error',
 });
-const s = await import(`data:text/javascript,${encodeURIComponent(bundle.outputFiles[0].text)}`);
+const code = `data:text/javascript,${encodeURIComponent(bundle.outputFiles[0].text)}`;
+const s = await import(code);
 const store = (session = {}, local = {}) => ({
   session: { getItem: (key) => session[key] ?? null },
   local: { getItem: (key) => local[key] ?? null },
@@ -182,14 +183,14 @@ test('choosing a space is kept for this tab and as the last one used, and Person
 test('a new user starts from their own keys, and keeps the space in this tab', () => {
   globalThis.localStorage.setItem(`mst-space-last:${BEN}`, JSON.stringify({ id: OTHER_ORG, name: 'Maple Academy' }));
   const anasLast = globalThis.localStorage.getItem(`mst-space-last:${ANA}`);
-  s.enterUser(BEN);
+  s.enterUser({ id: BEN });
   assert.deepEqual(s.currentSpace(), { id: OTHER_ORG, name: 'Maple Academy' });
   assert.deepEqual(JSON.parse(globalThis.sessionStorage.getItem(`mst-space-tab:${BEN}`)), {
     id: OTHER_ORG,
     name: 'Maple Academy',
   });
-  s.enterUser(BEN); // the same user again does nothing
-  s.enterUser('');
+  s.enterUser({ id: BEN }); // the same user again does nothing
+  s.enterUser(null);
   assert.equal(s.currentSpace().id, OTHER_ORG);
   s.chooseSpace({ id: ORG, name: 'Oak Primary School' });
   assert.equal(globalThis.localStorage.getItem(`mst-space-last:${ANA}`), anasLast, "Ana's keys stay as they were");
@@ -204,7 +205,7 @@ test("sign-out removes the tab key and the name, and keeps only the last space's
   assert.equal(s.currentSpace(), s.PERSONAL);
   assert.equal(s.spaceHeader(), null);
   // The next sign-in reads the id, and the name comes from the server.
-  s.enterUser(BEN);
+  s.enterUser({ id: BEN });
   assert.deepEqual(s.currentSpace(), { id: ORG, name: null });
   // Signing out with Personal as the last space leaves nothing for the key.
   s.chooseSpace(null);
@@ -213,28 +214,28 @@ test("sign-out removes the tab key and the name, and keeps only the last space's
 });
 
 test('a refusal ends the space once: back in Personal, the listener told, and nothing for a bad id', () => {
-  s.enterUser(ANA);
+  s.enterUser({ id: ANA });
   s.chooseSpace({ id: ORG, name: 'Oak Primary School' });
   const heard = [];
   const stop = s.onSpaceEnded((info) => heard.push(info));
   assert.equal(s.endSpace({ code: 'SPACE_ACCESS_ENDED', saved: true }), true);
-  assert.deepEqual(heard, [{ name: 'Oak Primary School', saved: true, silent: false, deleted: false }]);
+  assert.deepEqual(heard, [{ id: ORG, name: 'Oak Primary School', saved: true, silent: false, deleted: false }]);
   assert.equal(s.currentSpace(), s.PERSONAL);
   assert.equal(s.endSpace({ code: 'SPACE_ACCESS_ENDED' }), false, 'a second refusal in the same generation is ignored');
   assert.equal(heard.length, 1, 'one dialog');
   s.chooseSpace({ id: ORG, name: null });
   s.endSpace({ code: 'SPACE_INVALID' });
-  assert.deepEqual(heard[1], { name: null, saved: false, silent: true, deleted: false });
+  assert.deepEqual(heard[1], { id: ORG, name: null, saved: false, silent: true, deleted: false });
   stop();
 });
 
 test('a deleted organisation ends the space once and says it was deleted, not that the teacher was removed', () => {
-  s.enterUser(ANA);
+  s.enterUser({ id: ANA });
   s.chooseSpace({ id: ORG, name: 'Oak Primary School' });
   const heard = [];
   const stop = s.onSpaceEnded((info) => heard.push(info));
   assert.equal(s.endSpace({ code: 'ORGANIZATION_DELETED' }), true);
-  assert.deepEqual(heard, [{ name: 'Oak Primary School', saved: false, silent: false, deleted: true }]);
+  assert.deepEqual(heard, [{ id: ORG, name: 'Oak Primary School', saved: false, silent: false, deleted: true }]);
   assert.equal(s.currentSpace(), s.PERSONAL);
   assert.equal(
     s.endSpace(),
@@ -243,4 +244,63 @@ test('a deleted organisation ends the space once and says it was deleted, not th
   );
   assert.equal(heard.length, 1);
   stop();
+});
+
+// The page starts in a tab, whose sessionStorage a reload finds again: a saved sign-in, then the shell's first render.
+let starts = 0;
+async function open(tab, user) {
+  globalThis.sessionStorage = tab;
+  globalThis.localStorage.setItem('authToken', token(user.id));
+  starts += 1;
+  const page = await import(`${code}//${starts}`);
+  page.enterUser(user);
+  return page;
+}
+
+test('a tab keeps its own place: a reload never takes it along when another tab has switched (Phase 1.58)', async () => {
+  const dan = { id: 'd4444444-4444-4444-8444-444444444444' };
+  const oak = { id: ORG, name: 'Oak Primary School' };
+  for (const [here, elsewhere] of [
+    [oak, null],
+    [s.PERSONAL, oak],
+  ]) {
+    globalThis.localStorage.setItem(`mst-space-last:${dan.id}`, JSON.stringify(here));
+    const one = fake();
+    assert.equal((await open(one, dan)).currentSpace().id, here.id);
+    (await open(fake(), dan)).chooseSpace(elsewhere);
+    assert.equal((await open(one, dan)).currentSpace().id, here.id, 'the first tab after its reload');
+    assert.equal(
+      (await open(fake(), dan)).currentSpace().id,
+      elsewhere?.id ?? null,
+      'a new tab starts in the last one used'
+    );
+  }
+});
+
+test('where nobody ever chose a space, a tab starts where all the work is; a choice and an open tab stay (Phase 1.58)', async () => {
+  const oak = { id: ORG, name: 'Oak Primary School' };
+  const cara = { id: 'c3333333-3333-4333-8333-333333333333', startSpace: oak };
+  const setUp = (tab) => JSON.parse(tab.getItem('mst.wizard.draft')).spaceId;
+  const withSetUp = () => {
+    const tab = fake();
+    tab.setItem('mst.wizard.draft', JSON.stringify({ userId: cara.id, spaceId: null, savedAt: Date.now() }));
+    return tab;
+  };
+
+  const before = withSetUp(); // open in Personal when the work moves
+  assert.equal((await open(before, { ...cara, startSpace: null })).currentSpace().id, null);
+  assert.equal((await open(before, cara)).currentSpace().id, null, 'an open page never changes its space by itself');
+  assert.equal(setUp(before), null);
+
+  const first = withSetUp();
+  const page = await open(first, cara);
+  assert.deepEqual(page.currentSpace(), oak);
+  assert.equal(setUp(first), ORG, 'a set-up kept in Personal goes along');
+  assert.equal(globalThis.localStorage.getItem(`mst-space-last:${cara.id}`), null, 'that was nobody’s choice');
+
+  page.chooseSpace(null);
+  assert.equal((await open(fake(), cara)).currentSpace().id, null, 'Personal by hand is a choice');
+  const chosen = await open(fake(), cara);
+  chosen.leaveSpaces();
+  assert.deepEqual((await open(fake(), cara)).currentSpace(), oak, 'signing out from Personal counts as never chose');
 });

@@ -33,6 +33,7 @@ import EditOutlined from '@mui/icons-material/EditOutlined';
 import PeopleAltOutlined from '@mui/icons-material/PeopleAltOutlined';
 import SearchRounded from '@mui/icons-material/SearchRounded';
 import VisibilityOutlined from '@mui/icons-material/VisibilityOutlined';
+import useSharedEdit from '../../areas/organizations/useSharedEdit';
 import { useAuth } from '../../hooks/useAuth';
 import { useSelection } from '../../hooks/useSelection';
 import { useSnackbar } from '../../hooks/useSnackbar';
@@ -155,6 +156,7 @@ export default function StudentsPanel({ onCreateClass }) {
   const [editing, setEditing] = useState(null);
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState(null);
+  const sharedEdit = useSharedEdit(); // a colleague's student, too: it asks before the change
 
   // Each student once, with the folded words the search compares, so typing stays quick with hundreds.
   const students = useMemo(
@@ -191,12 +193,15 @@ export default function StudentsPanel({ onCreateClass }) {
     setEditError(null);
     setEditing(student);
   }, []);
-  // The save refreshes this list and every class page (studentService); the dialog keeps what was typed on an error.
+  // The save refreshes this list and every class page (studentService); after an error or a no, the dialog keeps what
+  // was typed.
   const save = async ({ name, studentId }) => {
     setSaving(true);
     setEditError(null);
     try {
-      await studentService.update(editing.id, { name: name.trim(), studentId: studentId.trim() });
+      await sharedEdit.save(editing.name, (shared) =>
+        studentService.update(editing.id, { name: name.trim(), studentId: studentId.trim(), shared })
+      );
       setEditing(null);
       showSnackbar('Student updated.', 'success');
     } catch (error) {
@@ -365,6 +370,7 @@ export default function StudentsPanel({ onCreateClass }) {
         onSubmit={save}
         open={Boolean(editing)}
       />
+      {sharedEdit.question}
       {/* The Students page has no remove action to point to, so the ticks clear after a delete (design §3.5b). */}
       <RemoveStudentsDialog
         key={deleting.key}

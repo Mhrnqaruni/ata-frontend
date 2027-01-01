@@ -80,8 +80,6 @@ export const LEAVE = {
   save: 'Save changes',
   dontSave: 'Leave without saving',
   stay: 'Keep editing',
-  untitledTitle: 'Leave without saving?',
-  untitledText: 'The quiz needs a title before it can be saved, so its questions would be lost.',
 };
 
 // The header's saving words (design.md §5).

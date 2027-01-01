@@ -240,8 +240,8 @@ test("an organisation's own card covers each state of design §3.11", () => {
 
   assert.equal(r.organisationCard(org({ name: '', status: 'active' }), NOW).title, 'Plan'); // no name, no "plan plan"
   const paused = r.organisationCard(org({ name: 'School', status: 'ended' }), NOW);
-  assert.equal(paused.title, 'School plan');
-  assert.deepEqual(paused.chip, { label: 'Paused', tone: 'bad' });
+  assert.equal(paused.title, 'No plan');
+  assert.equal(paused.chip, null);
   assert.deepEqual(paused.lines, ['AI work is paused for every teacher here.']);
   // Paused (D18): Use a voucher is the way to get going, so it leads, contained (design §3.4)
   assert.deepEqual(paused.actions, [

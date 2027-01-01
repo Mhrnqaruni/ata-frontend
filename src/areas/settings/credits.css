@@ -10,7 +10,7 @@
   .mst-credits-page { grid-template-columns: minmax(0, 1fr) 380px; grid-template-areas: "credits costs" "went costs" "link costs"; align-items: start; }
 }
 
-.mst-credits { padding-bottom: 18px; }
+.mst-usage-card.mst-credits, .mst-usage-card.mst-credits-costs { padding-bottom: 18px; }
 .mst-credits-head { display: flex; align-items: center; gap: 10px; min-height: 24px; }
 .mst-credits-chip { display: inline-flex; align-items: center; gap: 4px; padding: 2px 10px 2px 6px; border-radius: 999px; font-size: 12px; line-height: 16px; font-weight: 600; color: var(--mst-warn-ink); background: color-mix(in srgb, var(--mst-warn) var(--mst-tint), transparent); }
 .mst-credits-chip svg { width: 16px; height: 16px; }
@@ -36,12 +36,8 @@
 .mst-cost-note { margin: 12px 0 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
 .mst-credits-went .mst-history { gap: 0; }
 
-@media (max-width: 599px) {
-  .mst-credits { padding-bottom: 14px; }
-}
-
 /* The Members table's "· running low", in warn ink (Phase 1.61, design §3.3), and the plan card's link to Usage. */
-.mst-org-low { color: var(--mst-warn-ink); }
+.mst-org-low { display: block; font-size: 12px; line-height: 16px; color: var(--mst-warn-ink); }
 .mst-plan-usage { display: inline-block; margin-top: 10px; font-size: 14px; line-height: 20px; font-weight: 500; }
 
 /* "Last 12 months": the month, an 8 px bar on the meter's scale, and the number (design §3.4). */

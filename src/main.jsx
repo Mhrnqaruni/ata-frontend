@@ -17,6 +17,7 @@ import { queryClient } from './services/queryCache';
 import { SpeedInsights } from '@vercel/speed-insights/react';
 import { installClientErrorReporting } from './services/clientErrors';
 import { installUiLog } from './services/uiLog';
+import { watchBack } from './services/leaving';
 import { keepVoucherLink } from './areas/settings/plans/voucherLink';
 
 // Uncaught errors, crashes and failed API calls reach our logs from the first render on.
@@ -26,6 +27,9 @@ installUiLog(import.meta.env.VITE_API_BASE_URL, import.meta.env.VITE_UI_LOG_RATE
 
 // A voucher email's code (/plans#voucher=CODE) is kept for this tab before any page or sign-in runs (Phase 1.67, SOT-7.2).
 keepVoucherLink();
+
+// The browser's Back asks before a page's unsaved work is lost. It has to listen before the router does.
+watchBack();
 
 // --- Application Rendering ---
 // Find the root DOM element from index.html.

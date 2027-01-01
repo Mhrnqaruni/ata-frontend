@@ -12,14 +12,12 @@ export const SPACES = {
   nowWorkingIn: (name) => `Now working in ${name}`,
   nowPersonal: 'Now working in Personal',
   switchFailed: "Couldn't switch. Try again.",
-  removedTitle: (name) => (name ? `You're no longer in ${name}` : "You're no longer in your organisation"),
-  removedLine: (name) =>
-    name
-      ? `Your work in ${name} stays there. You're back in your Personal space.`
-      : "You're back in your Personal space.",
+  removedTitle: (name) => `You’re no longer in ${name || 'your organisation'}`,
+  removedLine: 'Your work is still there.', // then until when it can go back, or backInPersonal
   deletedTitle: (name) => (name ? `${name} was deleted` : 'Your organisation was deleted'),
-  deletedLine: "An admin deleted it. You're back in your Personal space.",
-  notSaved: "Your last change there wasn't saved.",
+  deletedLine: 'An admin deleted it.',
+  backInPersonal: 'You’re back in Personal.',
+  notSaved: 'Your last change there wasn’t saved.',
   ok: 'OK',
 };
 
@@ -29,8 +27,8 @@ export const orgPageName = (isAdmin) => (isAdmin ? SPACES.manage : SPACES.orgPag
 export const CREATE = {
   title: 'Create an organisation',
   label: 'Organisation name',
-  placeholder: 'For example, Oak Primary School',
-  note: "Your current classes and quizzes don't move.",
+  placeholder: 'For example, Oak School', // a longer one is cut on a phone
+  note: 'Next, you can bring your classes and quizzes with you.',
   cancel: 'Cancel',
   create: 'Create',
   creating: 'Creating…',
@@ -45,17 +43,31 @@ export const WELCOME = {
   invite: 'Invite a teacher',
   createClass: 'Create a class',
   sharedQuizzes: 'See shared quizzes',
-  memberLine: 'Your classes here start empty. Your earlier ones are in Personal.',
 };
 
-// Notes and refusals where the two spaces meet (design §3.9 to §3.13): a pupil's blended grade, the Assistant, and what
-// the server says when something belongs to the other space.
+// Notes and refusals where the two spaces meet (design §3.9 to §3.13): the Assistant, and what the server says when
+// something belongs to the other space.
 export const NOTES = {
-  includesOthers: "Includes other teachers' results.",
   assistant: (space) => `Answers now use your work in ${space}.`,
   otherSpace: (space) => `This is in ${space}. Switch to ${space} first.`,
   linkOtherSpace: 'You can only link things in the same space.',
-  pupilShared: "Another teacher also teaches this pupil, so their details can't be changed here.",
   itemIn: (kind, space) => `This ${kind} is in ${space}.`,
   switchTo: (space) => `Switch to ${space}`,
+};
+
+// "Priya Sample, Tom Example and Ada Third"
+const list = (names) => new Intl.ListFormat('en-GB').format(names);
+
+/** A student whom colleagues teach, too (Phase 1.58; design.md 3.5): the question before a correction, and the old numbers. */
+export const SHARED_STUDENT = {
+  title: (teachers) => `Change it for ${list(teachers)}, too?`,
+  text: (teachers, student) =>
+    teachers.length === 1
+      ? `${teachers[0]} also teaches ${student}. You both see the same name and number.`
+      : `${list(teachers)} also teach ${student}. You all see the same name and number.`,
+  change: (teachers) => (teachers.length === 1 ? 'Change for both' : 'Change for all'),
+  oldNumbers: (numbers) =>
+    numbers.length === 1
+      ? `The old number ${numbers[0]} still works, too.`
+      : `The old numbers ${list(numbers)} still work, too.`,
 };

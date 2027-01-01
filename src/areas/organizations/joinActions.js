@@ -28,7 +28,7 @@ export default function useJoinActions() {
   const open = useCallback(
     (user, organization, message = '') => {
       clearJoinToken();
-      enterUser(user.id);
+      enterUser(user);
       resetTeacherSession();
       chooseSpace({ id: organization.id, name: organization.name });
       navigate('/', { replace: true });

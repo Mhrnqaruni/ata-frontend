@@ -1,4 +1,4 @@
-// Round every page of the school side: its space, its look, the menu, and the two dialogs that any page may need. A file of
+// Round every page of the school side: its space, its look, the menu, and the three dialogs that any page may need. A file of
 // its own (Phase 1.71), so a parent's or a pupil's first page doesn't wait for it; App.jsx asks for it early.
 // Area: platform
 
@@ -9,6 +9,8 @@ import OrgTheme from '../../areas/organizations/OrgTheme';
 import { SpacePage, SpaceProvider } from '../../areas/organizations/SpaceProvider';
 import LimitDialogHost from '../../areas/settings/LimitDialogHost';
 import TermsGate from '../../areas/settings/TermsGate';
+import MoveHost from '../../areas/space_moves/MoveHost';
+import WorkLine from '../../areas/space_moves/WorkLine';
 import { useAuth } from '../../hooks/useAuth';
 import { preloadNext, preloadWhenIdle } from '../../services/preloadPages';
 import { rememberSide } from '../../services/sides';
@@ -41,12 +43,13 @@ export default function TeacherShell({ menu, ahead }) {
               </Box>
             }
           >
-            <SpacePage>
+            <SpacePage line={<WorkLine />}>
               <Outlet />
             </SpacePage>
           </Suspense>
         </Layout>
         <LimitDialogHost />
+        <MoveHost />
         <TermsGate />
       </OrgTheme>
     </SpaceProvider>

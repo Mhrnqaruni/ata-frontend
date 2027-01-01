@@ -27,7 +27,7 @@ export async function saveDraftChild(user, { childId, childName, year }) {
 /** Makes the first class, only for an account that has none yet. */
 export async function saveFirstClass(user, className) {
   const name = className.trim();
-  enterUser(user.id);
+  enterUser(user);
   if (name && !(await classService.getAllClasses()).length) await classService.createClass({ name });
   clearDraft();
 }

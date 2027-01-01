@@ -23,3 +23,5 @@
   font-style: normal;
   font-display: swap;
 }
+/* Every word in the page's typeface: a bare control has the browser's own, and the message at the top lies outside the theme. */
+button, input, select, textarea, .mst-toast.MuiAlert-root, .mst-toast .MuiButton-root { font-family: inherit; }

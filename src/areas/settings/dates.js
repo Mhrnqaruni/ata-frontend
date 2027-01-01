@@ -70,11 +70,13 @@ export function monthName(key) {
   return match ? `${LONG[Number(match[2]) - 1]} ${match[1]}` : '';
 }
 
-/** "3 Nov" for a day key such as "2026-11-03". */
-export function dayName(key) {
+function dayOf(key, months) {
   const match = /^\d{4}-(0[1-9]|1[0-2])-(\d{2})$/.exec(String(key ?? ''));
-  return match ? `${Number(match[2])} ${SHORT[Number(match[1]) - 1]}` : '';
+  return match ? `${Number(match[2])} ${months[Number(match[1]) - 1]}` : '';
 }
+/** "3 Nov" for a day key such as "2026-11-03"; and "3 November", which never breaks at the end of a line. */
+export const dayName = (key) => dayOf(key, SHORT);
+export const longDayName = (key) => dayOf(key, LONG).replace(' ', '\u00a0');
 
 /** The UK calendar day of an instant as a key such as "2026-11-24". */
 export function ukDayKey(now = Date.now()) {

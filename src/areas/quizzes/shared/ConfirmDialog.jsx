@@ -9,6 +9,7 @@ import { WORDS } from '../words';
 // title: the question ("Finish the quiz?"); children: the consequence; confirmLabel repeats the verb. tone 'bad' is
 // for deleting only: Finish and Close stay accent (design.md §7). busy disables both buttons while the action runs,
 // and error shows the action's own failure inside the window. extraAction is one more choice, { label, onClick }.
+// Without a confirmLabel there's nothing to do, and only the cancel button stands there.
 export default function ConfirmDialog({
   open,
   title,
@@ -54,15 +55,17 @@ export default function ConfirmDialog({
             {extraAction.label}
           </Button>
         ) : null}
-        <Button
-          disabled={busy}
-          onClick={onConfirm}
-          variant="contained"
-          color={tone === 'bad' ? 'error' : 'primary'}
-          data-mst="confirm"
-        >
-          {busy && busyLabel ? busyLabel : confirmLabel}
-        </Button>
+        {confirmLabel ? (
+          <Button
+            disabled={busy}
+            onClick={onConfirm}
+            variant="contained"
+            color={tone === 'bad' ? 'error' : 'primary'}
+            data-mst="confirm"
+          >
+            {busy && busyLabel ? busyLabel : confirmLabel}
+          </Button>
+        ) : null}
       </DialogActions>
     </Dialog>
   );

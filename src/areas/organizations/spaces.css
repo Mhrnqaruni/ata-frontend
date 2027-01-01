@@ -19,9 +19,18 @@
 .mst-welcome-line { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); }
 .mst-welcome-actions { display: flex; flex-wrap: wrap; gap: 10px; }
 
-/* The note under a pupil's overall grade, and the notice on an item from the other space (design §3.1, §3.10). */
-.mst-includes-others { margin-top: 2px; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); }
-.mst-other-space.MuiAlert-root { align-items: center; margin-bottom: 16px; }
+/* A student's other numbers, under today's (Phase 1.58), and the notice on an item from the other space (design §3.1). */
+.mst-old-numbers { display: block; font-size: 13px; line-height: 20px; color: var(--mst-ink-3); }
+.mst-other-space.MuiAlert-root { align-items: center; margin-bottom: 16px; overflow-wrap: anywhere; }
+.mst-wizard > .mst-other-space.MuiAlert-root { margin-bottom: 0; }
+/* The wizard says "This draft is in Oak School." itself, so the line about the teacher's work isn't said beside it (Phase 1.58). */
+:has([data-mst="draft-other-space"]) > .mst-other-space[data-mst="work-line"] { display: none; }
+@media (max-width: 599px) {
+  .mst-other-space.MuiAlert-root { flex-wrap: wrap; }
+  .mst-other-space .MuiAlert-message { flex: 1 1 60%; }
+  .mst-other-space .MuiAlert-action { flex: 1 0 100%; margin: 0; padding: 2px 0 6px 34px; }
+  .mst-other-space .MuiButton-root::after { content: ''; position: absolute; inset: -8px 0; }
+}
 .mst-assistant-note { margin: 0 0 12px; text-align: center; font-size: 12px; line-height: 16px; color: var(--mst-ink-3); }
 
 /* The school's badge on the account avatar's lower-right corner (design §3.5): an 18 px tile in the card colour, accent-ink

@@ -1,5 +1,5 @@
-// Settings → Organisation (Phase 1.61, design §3.3, SOT-4): the school's name with Rename, its plan, and Leave or delete.
-// A member sees the plan read-only, what is shared with them, their privacy, the admins and Leave.
+// Settings → Organisation (Phase 1.61, design §3.3): the school's name with Rename, its plan, what's new, Leave or delete.
+// A member sees the plan read-only, what's new, what is shared with them, their privacy, the admins and Leave.
 // Area: organizations
 
 import { useState } from 'react';
@@ -11,6 +11,7 @@ import { contactHref } from '../settings/contact';
 import { usePlanMe } from '../settings/queries';
 import SettingRow from '../settings/SettingRow';
 import { ORGANISATION } from '../settings/words';
+import WhatsNew from '../space_moves/WhatsNew';
 import LeaveOrDelete from './LeaveOrDelete';
 import LeaveSection from './LeaveSection';
 import OrgBilling from './OrgBilling';
@@ -62,6 +63,7 @@ export default function OrgSettingsSection() {
       ) : null}
       {me && !admin ? <PlanCard card={readOnly(me)} onAction={() => {}} /> : null}
       {me && admin ? <OrgBilling me={me} organization={organization} /> : null}
+      <WhatsNew />
       {members.data && !admin ? (
         <>
           {shell.space?.id === organization.id ? <SharedWithYou organization={organization} /> : null}

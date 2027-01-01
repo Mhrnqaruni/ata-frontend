@@ -1,0 +1,15 @@
+/* The one line for every wait (WaitLine.jsx), and the bar of app.css filled as far as the time that has passed. */
+/* Area: assessments */
+
+/* one line for every wait: what happens, about how long, and a bar (Phase 1.73) */
+.mst-wait { display: grid; gap: 8px; min-width: 0; }
+.mst-wait[data-box="true"] { margin-bottom: 16px; padding: 14px 18px; border: 1px solid var(--mst-edge); border-radius: 16px; background: var(--mst-well); }
+.mst-wait-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 16px; margin: 0; font-size: 14px; line-height: 20px; }
+@media (max-width: 640px) { .mst-wait-head .MuiButton-root { min-height: 44px; margin-top: 8px; } }
+.mst-wait[data-narrow="true"] .mst-wait-head { display: grid; }
+.mst-wait-what { min-width: 0; font-weight: 500; color: var(--mst-ink); overflow-wrap: anywhere; }
+.mst-wait-left { color: var(--mst-ink-2); font-variant-numeric: tabular-nums; }
+.mst-wait-note { margin: 0; font-size: 14px; line-height: 20px; color: var(--mst-ink-2); text-wrap: pretty; }
+.mst-wait .mst-ai-bar { height: 4px; }
+.mst-ai-bar[data-part]::after { width: calc(var(--part) * 100%); min-width: 8px; animation: none; transition: width 1000ms linear; }
+@media (prefers-reduced-motion: reduce) { .mst-ai-bar[data-part]::after { transition: none; } }

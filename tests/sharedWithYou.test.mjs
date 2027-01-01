@@ -233,15 +233,18 @@ test("the page's words are design.md's: shared with you, your privacy, the join 
   const line = ({ subject, rest }) => `${subject}${rest}`;
   assert.equal(
     line(m.PRIVACY.admins),
-    'Admins see your name, email, classes, pupils, results, what you share, and how much you use AI. They never see your Personal space.'
+    'Admins see your name, email, classes, students, results, what you share, and how much you use AI. They never see your Personal space.'
   );
-  assert.equal(line(m.PRIVACY.teachers), 'Other teachers see your name and what you share with them.');
+  assert.equal(
+    line(m.PRIVACY.teachers),
+    'Other teachers see your name, what you share with them, and the name and number of a student who may be theirs, too.'
+  );
   assert.equal(m.PRIVACY.nobody, undefined, 'the admins line says Personal is never seen, so no third row');
   assert.deepEqual(
     m.JOIN.disclosure.map(({ subject, rest }) => `${subject}${rest}`),
     [
-      'Admins see your name, email, classes, pupils, results, what you share, and how much you use AI. They never see your Personal space.',
-      'Teachers see your name and what you share with them.',
+      'Admins see your name, email, classes, students, results, what you share, and how much you use AI. They never see your Personal space.',
+      'Teachers see your name, what you share with them, and the name and number of a student who may be theirs, too.',
       'Admins can remove you.',
     ],
     'the join page says the same three things in three lines'

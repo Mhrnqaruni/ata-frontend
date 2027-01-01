@@ -1,13 +1,15 @@
-// The student results table of an assessment: status and grade per student, a Review button and each student's
-// Download menu (the report, and the marked paper with comments or the grade only; Phase 1.49).
+// The student results table of an assessment: status and grade per student, a Review button, each student's Download
+// menu (Phase 1.49), and "Match to a student…" on a paper that matched nobody (Phase 1.73).
 // Area: assessments
 
 import useTableSort from '../../hooks/useTableSort';
 import { Link } from 'react-router-dom';
 import React, { useState } from 'react';
 import {
+  Box,
   Button,
   Card,
+  IconButton,
   Table,
   TableBody,
   TableCell,
@@ -20,19 +22,62 @@ import {
   Link as MuiLink,
 } from '@mui/material';
 import ReportDownloadMenu from '../../areas/assessments/ReportDownloadMenu';
+import MatchButton from '../../areas/assessments/matching/MatchButton';
+import { WORDS as MATCHING } from '../../areas/assessments/matching/words';
 import EmptyState from '../common/EmptyState';
+import { GreyLine, TextLine } from '../common/frame/Frame';
 import { initialsOf } from '../classes/StudentTable';
 import AssignmentOutlined from '@mui/icons-material/AssignmentOutlined';
+import DownloadRounded from '@mui/icons-material/DownloadRounded';
 import WarningAmberRounded from '@mui/icons-material/WarningAmberRounded';
 import { useNavigate, useParams } from 'react-router-dom';
+import { RowFeedback } from '../../areas/assessments/progress/FeedbackLines';
+import { rowLines } from '../../areas/assessments/progress/feedbackRules';
+import { useFeedback } from '../../areas/assessments/progress/useFeedback';
 import StatusChip from './StatusChip';
 import '../common/responsive-table.css';
 
+// A row while the results are on their way (Phase 1.73): grey lines where its words come. It's exactly as high as it will be:
+// the circle holds a blank in place of the initials, and the buttons are there, unseen. On a phone the grade is at the right.
+const UNSEEN = { visibility: 'hidden' };
+const waitingRow = (_, place) => (
+  <TableRow className="mst-result-record" hover={false} key={place}>
+    <TableCell component="th" data-label="Student" scope="row">
+      <span className="mst-person">
+        <span aria-hidden="true" className="mst-avatar">
+          {'\u00a0'}
+        </span>
+        <TextLine width={140} />
+      </span>
+    </TableCell>
+    <TableCell data-label="Status">
+      <GreyLine height={24} width={96} />
+    </TableCell>
+    <TableCell data-label="Grade">
+      <Box sx={{ width: 88, '@media (max-width: 640px)': { ml: 'auto' } }}>
+        <TextLine width={88} />
+      </Box>
+    </TableCell>
+    <TableCell align="right" className="mst-row-actions" data-label="Actions">
+      <Button size="small" sx={UNSEEN} variant="outlined">
+        Review
+      </Button>
+      <span>
+        <IconButton sx={UNSEEN}>
+          <DownloadRounded fontSize="small" />
+        </IconButton>
+      </span>
+    </TableCell>
+  </TableRow>
+);
+
+/** `rows`: the results, or undefined while they're on their way. Then the table stands there already, with grey lines. */
 const ResultsTable = ({ rows, assessmentOnly = false, toUnmatched }) => {
   const navigate = useNavigate();
   const { job_id } = useParams();
   const theme = useTheme();
   const [showIds, setShowIds] = useState(false);
+  const { data: feedback } = useFeedback(job_id, (all) => rowLines(all, rows || [])); // drawn again when a word changes
   const prepared = (rows || []).map((row) => ({
     ...row,
     gradeSort:
@@ -62,7 +107,7 @@ const ResultsTable = ({ rows, assessmentOnly = false, toUnmatched }) => {
     navigate(`/assessments/${job_id}/review/${entityId}`);
   };
 
-  if (!rows || rows.length === 0) {
+  if (rows?.length === 0) {
     return (
       <EmptyState icon={<AssignmentOutlined />} title="No results yet">
         Student results appear here as soon as grading finishes.
@@ -119,11 +164,15 @@ const ResultsTable = ({ rows, assessmentOnly = false, toUnmatched }) => {
                     {s.matchNote}
                   </span>
                 )}
+                <MatchButton jobId={job_id} paper={s} />
               </span>
             ) : (
-              <Link className="mst-person-name" to={`/students/${encodeURIComponent(s.entityId)}`}>
-                {s.studentName}
-              </Link>
+              <span style={{ display: 'grid', minWidth: 0 }}>
+                <Link className="mst-person-name" to={`/students/${encodeURIComponent(s.entityId)}`}>
+                  {s.studentName}
+                </Link>
+                {s.matchedFrom && <span className="mst-match-note">{MATCHING.onThePaper(s.matchedFrom)}</span>}
+              </span>
             )}
           </span>
         </TableCell>
@@ -134,6 +183,7 @@ const ResultsTable = ({ rows, assessmentOnly = false, toUnmatched }) => {
         )}
         <TableCell data-label="Status">
           <StatusChip status={unmatched ? 'UNMATCHED' : s.status} />
+          <RowFeedback line={feedback?.[s.entityId]} />
         </TableCell>
         <TableCell data-label="Grade">{grade}</TableCell>
         <TableCell align="right" className="mst-row-actions mst-row-actions-on" data-label="Actions">
@@ -174,7 +224,7 @@ const ResultsTable = ({ rows, assessmentOnly = false, toUnmatched }) => {
 
   return (
     <Card className="mst-rim mst-assessment-students">
-      <Button size="small" aria-pressed={showIds} onClick={() => setShowIds((v) => !v)}>
+      <Button aria-pressed={showIds} disabled={!rows} onClick={() => setShowIds((v) => !v)} size="small">
         {showIds ? 'Hide' : 'Show'} student IDs
       </Button>
       {sortColumn === 'gradeSort' && (
@@ -185,6 +235,7 @@ const ResultsTable = ({ rows, assessmentOnly = false, toUnmatched }) => {
       <TableContainer>
         <Table
           className="mst-responsive-table mst-sortable-table mst-result-records mst-table"
+          aria-busy={!rows}
           aria-label="Student results"
         >
           <TableHead>
@@ -199,6 +250,7 @@ const ResultsTable = ({ rows, assessmentOnly = false, toUnmatched }) => {
             </TableRow>
           </TableHead>
           <TableBody>
+            {!rows && Array.from({ length: 6 }, waitingRow)}
             {rosteredStudents.map(renderStudentRow)}
 
             {outsiderStudents.length > 0 && (

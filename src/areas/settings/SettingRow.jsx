@@ -4,10 +4,13 @@
 
 import './settings.css';
 
-/** `help` is a muted line under the value; `error` replaces it in the error colour. `action` is a button or link. */
-export default function SettingRow({ label, children, action, help, error, mst }) {
+/**
+ * `help` is a muted line under the value; `error` replaces it in the error colour. `action` is a button or link. `part`: the row
+ * belongs to the one above it and has no label.
+ */
+export default function SettingRow({ label, children, action, help, error, mst, part }) {
   return (
-    <div className="mst-set-row" data-mst={mst}>
+    <div className="mst-set-row" data-mst={mst} data-part={part}>
       <span className="mst-set-key">{label}</span>
       <span className="mst-set-val">
         {children}

@@ -1,11 +1,13 @@
-// Realistic feedback, the marked paper and the report's personal comments: their status, preparing them for one student
-// or all, making the paper again, the Download menu's downloads (Phase 1.49) and the class's papers (Phase 1.63).
+// Realistic feedback, the marked paper and the report's personal comments: status, preparing for one student or all, making
+// the paper again, the downloads (Phase 1.49), the class's papers (Phase 1.63) and how far all of it is (Phase 1.73).
 // Area: assessments
 
 import apiClient, { apiError } from '../../services/api';
+import { queryClient, sessionGeneration } from '../../services/queryCache';
 import reviewService from '../../services/reviewService';
 import saveBlob from '../../utils/saveBlob';
 import { readPapers } from './markedPapers';
+import { readProgress } from './progress/feedbackRules';
 import { readCounts, readStatus, REPORTS } from './realisticRules';
 
 // A refusal's JSON body, read from inside the blob for a download; {} when there is none or it can't be read.
@@ -37,10 +39,32 @@ async function failure(error, fallback) {
   return Object.assign(apiError(error, fallback), { status: error?.response?.status, realistic, said });
 }
 
-// The React Query key of one student's status. It starts with 'assessments', so a saved mark or comment refreshes it.
+// The React Query key of one student's status, which the Download menu reads each time it opens.
 export const realisticKey = (jobId, entityId) => ['assessments', String(jobId), 'realistic', String(entityId)];
 
+// The key of the one call for all students (progress/useFeedback.js), among the teacher's assessments, so a saved mark
+// refreshes it (reviewService.js). It lives in this tab's memory, and another sign-in starts another session.
+export const feedbackKey = (jobId) => ['teacher', sessionGeneration(), null, 'assessments', 'feedback', String(jobId)];
+
+// After a press: a question already on its way would bring the old answer, so it's dropped and asked anew.
+async function pressed(jobId) {
+  const filter = { queryKey: feedbackKey(jobId) };
+  await queryClient.cancelQueries(filter);
+  await queryClient.invalidateQueries(filter);
+}
+
 const realisticService = {
+  // How every student's feedback of the assessment stands, and about how long it still takes. An older server doesn't
+  // know the question (404): then there's nothing to say.
+  async progress(jobId, { signal } = {}) {
+    try {
+      return readProgress((await apiClient.get(`/api/assessments/${jobId}/realistic/progress`, { signal })).data);
+    } catch (error) {
+      if (error?.response?.status === 404) return readProgress(null);
+      throw apiError(error, 'Could not check the feedback.');
+    }
+  },
+
   async realisticStatus(jobId, entityId) {
     try {
       return readStatus((await apiClient.get(`/api/assessments/${jobId}/students/${entityId}/realistic/status`)).data);
@@ -52,9 +76,9 @@ const realisticService = {
   // Starts the student's preparation (202), or finds the one already running; 409 when the review isn't final.
   async prepareRealistic(jobId, entityId) {
     try {
-      return readStatus(
-        (await apiClient.post(`/api/assessments/${jobId}/students/${entityId}/realistic/prepare`)).data
-      );
+      const { data } = await apiClient.post(`/api/assessments/${jobId}/students/${entityId}/realistic/prepare`);
+      await pressed(jobId);
+      return readStatus(data);
     } catch (error) {
       throw await failure(error, 'Could not prepare the feedback.');
     }
@@ -64,9 +88,9 @@ const realisticService = {
   // change; 409 with the status when it can't (not final, no kept pages, or not ready yet).
   async makeAgain(jobId, entityId) {
     try {
-      return readStatus(
-        (await apiClient.post(`/api/assessments/${jobId}/students/${entityId}/realistic/make-again`)).data
-      );
+      const { data } = await apiClient.post(`/api/assessments/${jobId}/students/${entityId}/realistic/make-again`);
+      await pressed(jobId);
+      return readStatus(data);
     } catch (error) {
       throw await failure(error, 'Could not make the marked paper again.');
     }
@@ -78,7 +102,9 @@ const realisticService = {
     try {
       const body = ids ? { students: ids } : undefined;
       const config = { mstPlanFlow: 'prepare_all' };
-      return readCounts((await apiClient.post(`/api/assessments/${jobId}/realistic/prepare-all`, body, config)).data);
+      const { data } = await apiClient.post(`/api/assessments/${jobId}/realistic/prepare-all`, body, config);
+      await pressed(jobId);
+      return readCounts(data);
     } catch (error) {
       throw apiError(error, 'Could not prepare feedback for all students.');
     }

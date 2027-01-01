@@ -6,7 +6,7 @@ import { Alert, AlertTitle, Button, Typography } from '@mui/material';
 import AutoAwesomeRounded from '@mui/icons-material/AutoAwesomeRounded';
 import { NoteText } from '../../components/assessments/uploader/ExtractionReviewNotes';
 import { questionName, questionNames } from '../../utils/questionLabels';
-import { ANY_TITLE, readingNotes } from './readingNotes';
+import { ANY_TITLE, LEFT_EMPTY, readingNotes } from './readingNotes';
 import { answersFromPaper } from './wizardRules';
 
 // The AI style for a secondary AI action, as on the quiz editor's "Import with AI": the AI stroke as the outline.
@@ -18,14 +18,39 @@ const aiOutline = {
   '& .MuiButton-startIcon svg': { fill: 'url(#mst-ai-grad)' },
 };
 
-// "Questions 3 and 5 need …", and what the teacher can do about it.
-function missingWords({ labels, missing, tried }) {
+// Why the AI left a question empty, in its own words: the first of the empty ones where it says so, or null.
+function firstReason({ labels, missing, at }, config) {
+  const questions = config.sections.flatMap((section) => section.questions);
+  for (const place of missing) {
+    const said = at.get(questions[place].id)?.find((note) => note.title === LEFT_EMPTY);
+    if (said) return { name: questionName(labels[place]), note: said.note };
+  }
+  return null;
+}
+
+// "Questions 3 and 5 need …", and what the teacher can do about it. Trying again helps only when the AI gave no reason:
+// a table that isn't in the file is still missing the second time (Phase 1.73).
+function missingWords(found, config) {
+  const { labels, missing, tried } = found;
   const names = questionNames(labels, missing);
-  const [needs, them] = missing.length === 1 ? ['needs', 'it'] : ['need', 'them'];
+  const one = missing.length === 1;
+  const [needs, them] = one ? ['needs', 'it'] : ['need', 'them'];
+  const title = `${names[0].toUpperCase()}${names.slice(1)} ${needs} a model answer or marking scheme`;
+  const reason = firstReason(found, config);
+  if (reason) {
+    const where = `${reason.name[0].toLowerCase()}${reason.name.slice(1)}`;
+    return {
+      title,
+      line: one
+        ? `The AI left it empty: “${reason.note}”`
+        : `The AI left them empty and says why at each question. For ${where}: “${reason.note}”`,
+      help: `If a table or picture is missing in your file, add it with “Add or change files”. Or type the ${one ? 'answer' : 'answers'} in; a short one is enough.`,
+    };
+  }
   return {
-    title: `${names[0].toUpperCase()}${names.slice(1)} ${needs} a model answer or marking scheme`,
+    title,
     line: tried
-      ? `The AI couldn't write ${them}. Type ${them} in below, or let the AI try again.`
+      ? `The AI couldn't write ${them}. Type ${them} in below (a short answer is enough), or let the AI try again.`
       : `Type ${them} in below, or let the AI write ${them}.`,
   };
 }
@@ -59,7 +84,7 @@ function notedWords({ labels, at, noted }, config) {
   return `${questionName(labels[noted[0]])}: ${title[0].toLowerCase()}${title.slice(1)}.`;
 }
 
-function Notice({ severity = 'warning', title, line, noted = [], children, ...alert }) {
+function Notice({ severity = 'warning', title, line, help, noted = [], children, ...alert }) {
   return (
     <Alert severity={severity} {...alert} sx={{ mb: 2, ...alert.sx }}>
       {title && <AlertTitle sx={{ fontWeight: 600 }}>{title}</AlertTitle>}
@@ -70,6 +95,11 @@ function Notice({ severity = 'warning', title, line, noted = [], children, ...al
           {note}
         </Typography>
       ))}
+      {help && (
+        <Typography variant="body2" sx={{ mt: 1 }}>
+          {help}
+        </Typography>
+      )}
       {children}
     </Alert>
   );
@@ -94,7 +124,7 @@ export default function CheckNotices({ config, reading, drafting, disabled, onDr
     <>
       {missing.length > 0 && (
         <Notice
-          {...missingWords(found)}
+          {...missingWords(found, config)}
           noted={written.length ? [] : whole.draft}
           // On a phone the words keep the line beside the icon, and "Draft with AI" goes under them.
           sx={{

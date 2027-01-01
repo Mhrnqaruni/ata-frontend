@@ -88,6 +88,17 @@ function PupilReview({ quizId, runId, pupilId }) {
   });
   useLeaveGuard(saves.unsaved, PUPIL_REVIEW.backToResults);
 
+  // "Reload this question", after someone else changed it first. It stays the same function, for the cards' memo.
+  const { refetch } = answers;
+  const { card } = saves;
+  const reload = useCallback(
+    async (id) => {
+      const fresh = (await refetch()).data?.questions?.find((question) => rules.questionId(question) === id);
+      if (fresh) card(fresh).reset(fresh);
+    },
+    [refetch, card]
+  );
+
   const back = resultsLink(quizId, runId);
   if (answers.isPending) return <ReviewSkeleton />;
   if (!data) return <LoadFailed back={back} error={answers.error} onRetry={() => answers.refetch()} />;
@@ -106,11 +117,6 @@ function PupilReview({ quizId, runId, pupilId }) {
   const score = landed && landed.at > data.requested_at ? landed.score : pupil.score;
   const locked = !data.can_mark;
 
-  // "Reload this question", after someone else changed it first.
-  const reload = async (id) => {
-    const fresh = (await answers.refetch()).data?.questions?.find((question) => rules.questionId(question) === id);
-    if (fresh) saves.card(fresh).reset(fresh);
-  };
   const download = async (format) => {
     try {
       await downloadReport(run.kind, runId, pupil, format);
@@ -152,10 +158,10 @@ function PupilReview({ quizId, runId, pupilId }) {
           const question = byId.get(item.id);
           return (
             <QuizCard
-              card={rules.markable(question) ? saves.card(question) : null}
+              {...(rules.markable(question) ? saves.card(question) : null)}
               key={item.id}
               locked={locked}
-              onReload={() => reload(item.id)}
+              onReload={reload}
               question={question}
             />
           );

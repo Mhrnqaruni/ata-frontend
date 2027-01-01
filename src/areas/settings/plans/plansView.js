@@ -139,8 +139,9 @@ function voucherAction(plan, admin) {
  * `voucherAction` is the header's "Use a voucher" button's variant, 'contained' or 'outlined', or null when it's hidden:
  * before launch and on a paid plan.
  * `action` is 'freeForGood', 'contact', 'quote' or 'admins'; a note is { text } or a link's { before, link, after, to }.
+ * `classes`, the organisation that has all their classes, or '': the page says once that a plan for Personal doesn't count there.
  */
-export function plansView({ me, personal = [], organization = [], space = {} }) {
+export function plansView({ me, personal = [], organization = [], space = {}, classes = '' }) {
   const byCode = (code, index) => personal.find((plan) => plan.code === code) ?? personal[index];
   const costs = me?.launched ? me.costs : null;
   let free = personalTile('free', byCode('teacher_free', 0), costs);
@@ -152,8 +153,9 @@ export function plansView({ me, personal = [], organization = [], space = {} }) 
     const admin = Boolean(space.admin);
     org = organizationYours(org, me, admin);
     // Free and Personal say whose they are, so a teacher here doesn't read them as the school's plans (design §3.1, K3).
-    const own = { text: CARDS.ownSpace };
-    const cards = [org, { ...free, note: own }, { ...pro, note: own }];
+    const own = CARDS.ownSpace;
+    const proNote = classes ? `${own} ${CARDS.notHere(classes)}` : own;
+    const cards = [org, { ...free, note: { text: own } }, { ...pro, note: { text: proNote } }];
     const subtitle = organizationSentence(me, space.name, admin);
     // The header's action is for admins only: a member's voucher goes to their Personal space, so it wouldn't unpause
     // the school (S4, design §3.1). The box stays at the page's end, and the email's link still fills it.
@@ -167,8 +169,9 @@ export function plansView({ me, personal = [], organization = [], space = {} }) 
     const note = keepNote(state, me);
     pro = yours(pro, note ? { text: note } : null);
   }
+  const sentence = personalSentence(me, state);
   return {
-    subtitle: personalSentence(me, state),
+    subtitle: classes ? `${sentence} ${PLANS.notThere(classes)}` : sentence,
     cards: [free, pro, org],
     box: true,
     voucherAction: voucherAction(me.plan),

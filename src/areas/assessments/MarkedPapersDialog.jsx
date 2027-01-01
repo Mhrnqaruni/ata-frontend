@@ -1,5 +1,5 @@
-// The Download marked papers dialog (Phase 1.63; design §3.2, §4): who is ready, the choices, the students (folded),
-// preparing the rest and the file. It reads the list on opening and on Check again only, never on a timer (Q1-12).
+// The Download marked papers dialog (Phase 1.63; design §3.2, §4): who is ready, the choices, the students (folded), the file
+// and preparing the rest: it says how far that is, and reads the list again when someone's is ready (Phase 1.73).
 // Area: assessments
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,15 +21,19 @@ import { useSnackbar } from '../../hooks/useSnackbar';
 import { isPlanLimit } from '../settings/planLimit';
 import { usePlanMe } from '../settings/queries';
 import * as mp from './markedPapers';
+import { ClassFeedbackLine } from './progress/FeedbackLines';
+import { useFeedback } from './progress/useFeedback';
+import { isRunning } from './progress/waitRules';
 import { preparedWords } from './realisticRules';
 import realisticService from './realisticService';
 import './markedPapers.css';
 
 const { WORDS } = mp;
 
-// The well at the top (design §3.2, item 1): who is ready, who isn't and why, Check again, and Prepare feedback with its
-// cost. `view` is the list's read ('loading', 'error' or 'ready'); `line` replaces the "Not ready yet" line after Prepare.
-function Well({ view, list, sum, line, reading, onRead, prepare }) {
+// The well at the top (design §3.2, item 1): who is ready, who isn't and why, and Prepare feedback with its cost. `view` is
+// the list's read ('loading', 'error' or 'ready'); `line`: why Prepare had nothing to do; `progress`: the bar while feedback
+// is written, which reads out its own steps. Check again is only for an older server, which can't say how far it is.
+function Well({ view, list, sum, line, reading, onRead, prepare, progress }) {
   if (view === 'loading') {
     return (
       <div className="mst-mp-well" role="status">
@@ -53,10 +57,11 @@ function Well({ view, list, sum, line, reading, onRead, prepare }) {
     );
   }
   const shown = line ?? mp.notReadyLine(list);
-  const preparingAny = list.some((paper) => paper.state === 'preparing');
+  const preparingAny = !progress && list.some((paper) => paper.state === 'preparing');
   return (
     <div aria-live="polite" className="mst-mp-well">
       <div className="mst-mp-title">{mp.readyLine(sum.ready, sum.total)}</div>
+      {progress ? <div aria-live="off">{progress}</div> : null}
       {shown || preparingAny ? (
         <div className="mst-mp-line">
           {shown ? <span>{shown}</span> : null}
@@ -151,7 +156,7 @@ export default function MarkedPapersDialog({ jobId, rows, assessmentOnly = false
   const [refused, setRefused] = useState(null); // the server's limit refusal ('pages' or 'bytes') until the ticks change
   const [making, setMaking] = useState(false);
   const [error, setError] = useState(null); // the line above the buttons
-  const [queued, setQueued] = useState(null); // the well's second line after Prepare, until the next read
+  const [queued, setQueued] = useState(null); // why Prepare had nothing to do, until the next read
   const [preparing, setPreparing] = useState(false);
   const [dropped, setDropped] = useState(null); // after a file: who may not be in it
   const stop = useRef(null); // the file's AbortController while it's being made
@@ -166,26 +171,40 @@ export default function MarkedPapersDialog({ jobId, rows, assessmentOnly = false
   const over = sum.over ?? refused;
   const waiting = mp.toPrepare(list);
 
-  // Reads the list: when the dialog opens, on Check again or Try again, and after a file. Returns the papers, or null.
-  const load = useCallback(async () => {
-    setReading(true);
-    try {
-      const { students } = await realisticService.paperStates(jobId);
-      setRead({ view: 'ready', papers: students });
-      setQueued(null);
-      return students;
-    } catch {
-      setRead((last) => ({ ...last, view: 'error' }));
-      return null;
-    } finally {
-      setReading(false);
-    }
-  }, [jobId]);
+  // Reads the list: when the dialog opens, on Check again or Try again, after a file, and each time someone's feedback
+  // changes, then quietly: when it can't, the list stays as it is. Returns the papers, or null.
+  const load = useCallback(
+    async ({ quiet = false } = {}) => {
+      setReading(true);
+      try {
+        const { students } = await realisticService.paperStates(jobId);
+        setRead({ view: 'ready', papers: students });
+        setQueued(null);
+        return students;
+      } catch {
+        if (!quiet) setRead((last) => ({ ...last, view: 'error' }));
+        return null;
+      } finally {
+        setReading(false);
+      }
+    },
+    [jobId]
+  );
 
+  // How everyone's feedback stands, from the one call the page asks every 5 s while something is written.
+  const { data: progress } = useFeedback(jobId, (all) => ({
+    runs: Boolean(all.wait),
+    states: Object.entries(all.students)
+      .map(([id, now]) => `${id} ${isRunning(now) ? 'is written' : now.state}`)
+      .sort(),
+  }));
+  const states = progress?.states.join() ?? '';
+  const opened = useRef(false);
   useEffect(() => {
-    load();
-    return () => stop.current?.abort(); // closing the dialog stops a file being made
-  }, [load]);
+    load({ quiet: opened.current });
+    opened.current = true;
+  }, [load, states]);
+  useEffect(() => () => stop.current?.abort(), []); // closing the dialog stops a file being made
 
   const tick = (next) => {
     setPicked(next);
@@ -202,7 +221,7 @@ export default function MarkedPapersDialog({ jobId, rows, assessmentOnly = false
     try {
       const counts = await realisticService.prepareAll(jobId, ids);
       const coming = counts.queued + counts.preparing;
-      setQueued(coming ? mp.queuedLine(coming) : preparedWords(counts));
+      setQueued(coming ? null : preparedWords(counts));
       if (coming) {
         const sent = new Set(ids);
         const started = (paper) => (sent.has(paper.entityId) ? { ...paper, status: 'preparing', reason: '' } : paper);
@@ -282,8 +301,9 @@ export default function MarkedPapersDialog({ jobId, rows, assessmentOnly = false
             <Well
               line={queued}
               list={list}
-              onRead={load}
+              onRead={() => load()}
               prepare={prepareView}
+              progress={progress?.runs ? <ClassFeedbackLine inWindow jobId={jobId} rows={rows} /> : null}
               reading={reading}
               sum={sum}
               view={read.view}

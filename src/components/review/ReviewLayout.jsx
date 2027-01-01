@@ -11,7 +11,7 @@ import './review.css';
 export const cardDomId = (id) => `review-q-${id}`;
 
 const BAND = '-96px 0px -55% 0px'; // where a card counts as "in view": from 96 px below the top to 45% down
-const HOLD_MS = 800; // after a jump, the jumped-to square stays lit while the page moves
+const HOLD_MS = 2000; // after a jump, the longest its square stays lit while the page moves to its card
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
 /**
@@ -23,7 +23,7 @@ export default function ReviewLayout({ items, renderCard, initialId, legend, emp
   // "Needs a look" keeps the questions it showed when chosen, so a card doesn't vanish as soon as it's marked.
   const [filter, setFilter] = useState({ mode: 'all', ids: [] });
   const [active, setActive] = useState(initialId ?? items[0]?.id ?? null);
-  const jumpedAt = useRef(0);
+  const jumped = useRef({ id: null, until: 0 }); // the last jump's card, and how long the way to it may take
   const opened = useRef(false);
   const needs = items.filter((item) => item.needsLook);
   const shown = filter.mode === 'needs' ? items.filter((item) => filter.ids.includes(item.id)) : items;
@@ -33,13 +33,15 @@ export default function ReviewLayout({ items, renderCard, initialId, legend, emp
   const jump = useCallback((id, smooth = true) => {
     const node = document.getElementById(cardDomId(id));
     if (!node) return;
-    jumpedAt.current = Date.now();
+    jumped.current = { id, until: Date.now() + HOLD_MS };
     setActive(id);
     node.scrollIntoView({ block: 'start', behavior: smooth && !reducedMotion() ? 'smooth' : 'auto' });
     node.focus({ preventScroll: true });
   }, []);
 
-  // As the page scrolls, the first card in the band lights its square.
+  // As the page scrolls, the first card in the band lights its square. But a jump's card keeps the light until it has
+  // left the band: the end of the card before it stands in the band, too, and that one was lit, so that "View submitted
+  // script" in the page's head opened the wrong question (Phase 1.73).
   useEffect(() => {
     if (!shownKey || typeof IntersectionObserver === 'undefined') return undefined;
     const ids = shownKey.split('\n');
@@ -50,7 +52,10 @@ export default function ReviewLayout({ items, renderCard, initialId, legend, emp
           if (entry.isIntersecting) inBand.add(entry.target.dataset.reviewId);
           else inBand.delete(entry.target.dataset.reviewId);
         }
-        if (Date.now() - jumpedAt.current < HOLD_MS) return;
+        const last = jumped.current;
+        if (inBand.has(last.id)) last.until = 0; // it's there
+        if (inBand.has(last.id) || Date.now() < last.until) return;
+        last.id = null;
         const first = ids.find((id) => inBand.has(id));
         if (first) setActive(first);
       },

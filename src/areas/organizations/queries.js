@@ -15,6 +15,7 @@ import {
 } from '../../services/organizationService';
 import { getOrgUsage } from '../../services/plansService';
 import { sessionGeneration } from '../../services/queryCache';
+import { getLastDays } from '../../services/spaceMovesService';
 import { anySending } from './inviteRules';
 
 const key = (userId, orgId, kind) => ['teacher', sessionGeneration(), userId, 'organization', orgId, kind];
@@ -72,6 +73,16 @@ export function useTeachers(orgId, enabled) {
   return useQuery({
     queryKey: key(user?.id, orgId, 'teachers'),
     queryFn: ({ signal }) => read(() => getTeachers(orgId, { signal })),
+    enabled: Boolean(user?.id && orgId && enabled),
+  });
+}
+
+/** Until when each teacher can take back the work they brought: the window that removes one says it. Admins only. */
+export function useLastDays(orgId, enabled) {
+  const { user } = useAuth();
+  return useQuery({
+    queryKey: key(user?.id, orgId, 'lastDays'),
+    queryFn: ({ signal }) => read(() => getLastDays(orgId, { signal })),
     enabled: Boolean(user?.id && orgId && enabled),
   });
 }

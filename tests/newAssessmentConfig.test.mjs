@@ -39,6 +39,7 @@ test('questionCount adds up the questions of every section', () => {
 // handleSubmit lives inside the page, so these read its source, as pageNames.test.mjs reads App.jsx.
 const read = (file) => readFile(new URL(`../src/${file}`, import.meta.url), 'utf8');
 const page = await read('pages/assessments/NewAssessmentV2.jsx');
+const reading = await read('areas/assessments/useReading.js');
 const submit = page.slice(page.indexOf('const handleSubmit'), page.indexOf('const isStepValid'));
 
 test('both new-assessment branches of handleSubmit send submitConfig(state)', () => {
@@ -54,8 +55,8 @@ test('a retry and an answer-key reference still send their own names', () => {
     /JSON\.stringify\(\{\s*\.\.\.state\.config,\s*assessmentName: state\.assessmentName,\s*classId: state\.classId,?\s*\}\)/
   );
   assert.match(
-    page,
-    /analysisService\.reference\(\s*id,\s*\{\s*\.\.\.state\.config,\s*assessmentName: state\.assessmentName,/
+    reading,
+    /analysisService\s*\.reference\(\s*id,\s*\{\s*\.\.\.state\.config,\s*assessmentName: state\.assessmentName,/
   );
 });
 

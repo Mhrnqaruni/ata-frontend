@@ -29,6 +29,15 @@ function load() {
   }
 }
 
+// A write that fails removes the old record, so a stale set-up is never offered.
+function put(record) {
+  try {
+    storage()?.setItem(KEY, JSON.stringify(record));
+  } catch {
+    clear();
+  }
+}
+
 /** Forgets the kept set-up. */
 export function clear() {
   try {
@@ -39,9 +48,8 @@ export function clear() {
 }
 
 /**
- * Keeps the set-up, stamped now. A write that fails removes the old record, so a stale set-up is never offered. A
- * reading's set-up stays in the space it was kept in: a space switch mounts the open wizard again in the new space,
- * and its first save mustn't write over it (QA P2-1).
+ * Keeps the set-up, stamped now. A reading's set-up stays in the space it was kept in: a space switch mounts the open
+ * wizard again in the new space, and its first save mustn't write over it (QA P2-1).
  */
 export function save(draft) {
   const kept = load();
@@ -51,11 +59,13 @@ export function save(draft) {
   const setUp = { ...draft }; // never a reading's questions
   delete setUp.config;
   delete setUp.resultOf;
-  try {
-    storage()?.setItem(KEY, JSON.stringify({ ...setUp, savedAt: Date.now() }));
-  } catch {
-    clear();
-  }
+  put({ ...setUp, savedAt: Date.now() });
+}
+
+/** The teacher's work has moved from one space to another (Phase 1.58; null is Personal): a set-up kept there goes along. */
+export function follow(spaceId, from = null) {
+  const record = load();
+  if (record && record.spaceId === from) put({ ...record, spaceId });
 }
 
 /**
@@ -89,7 +99,7 @@ export function returnPath(userId, spaceId) {
 
 /**
  * Keeps the set-up from before any reading (design §3.5, D44): the name and the students, so Create new assessment
- * brings them back with Start again. An empty set-up keeps nothing: it removes only this space's earlier one, never
+ * brings them back. An empty set-up keeps nothing: it removes only this space's earlier one, never
  * a reading's record or another space's.
  */
 export function keepSetUp(userId, spaceId, { assessmentName, audience }) {

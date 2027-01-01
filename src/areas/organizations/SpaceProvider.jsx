@@ -17,9 +17,10 @@ import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useSnackbar } from '../../hooks/useSnackbar';
-import { confirmLeave } from '../../components/review/useLeaveGuard';
+import { confirmLeave } from '../../services/leaving';
 import { getMembers, getSpaces, refreshSpaces, spacesKey } from '../../services/organizationService';
 import { resetTeacherSession, sessionGeneration } from '../../services/queryCache';
+import { findPlace } from '../../services/spaceMovesService';
 import {
   PERSONAL,
   chooseSpace,
@@ -42,9 +43,10 @@ const SpaceContext = createContext(null);
 export const useSpace = () => useContext(SpaceContext);
 
 /**
- * Holds { space, organization, known, isAdmin, switchSpace, pageKey }:
+ * Holds { space, organization, wasInOrganization, known, isAdmin, switchSpace, pageKey }:
  * - space: { id, name } of this tab; id is null in Personal;
  * - organization: { id, name, role } of the teacher's organisation, or null (not in one, or not known yet);
+ * - wasInOrganization: they left one or were removed, or it was deleted, so work of theirs may still be there;
  * - switchSpace(spaceId, { reopen, to, name, message }): the leave guard, then a fresh start in the new space, then
  *   the same section's main page (reopen keeps this page; `to` names another). Resolves true once it has switched,
  *   and throws when the organisation can't be read or isn't theirs any more.
@@ -54,7 +56,7 @@ export function SpaceProvider({ children }) {
   const userId = user?.id;
   const navigate = useNavigate();
   const { showSnackbar } = useSnackbar();
-  enterUser(userId); // before the first read, so the first render already has this user's space; a repeat does nothing
+  enterUser(user); // before the first read, so the first render already has this user's space; a repeat does nothing
   const stored = useSyncExternalStore(subscribeSpace, currentSpace);
   const [removed, setRemoved] = useState(null);
   useLayoutEffect(() => {
@@ -110,11 +112,12 @@ export function SpaceProvider({ children }) {
       .finally(() => endSpace()); // does nothing when that refusal has ended it already
   }, [data, stored.id, stored.name]);
 
-  // Out of the organisation (a refused call, or the list above): the page was dropped and Personal is open already.
+  // Out of the organisation (a refused call, or the list above): the page was dropped and Personal is open already. The message
+  // knows until when their work can go back (Phase 1.58), so it waits a moment for that and then opens complete.
   useEffect(() => {
-    return onSpaceEnded(({ name, saved, silent, deleted }) => {
+    return onSpaceEnded(async ({ id, name, saved, silent, deleted }) => {
       navigate('/', { replace: true });
-      if (!silent) setRemoved({ name, saved, deleted, open: true });
+      if (!silent) setRemoved({ name, saved, deleted, place: await findPlace(id), open: true });
     });
   }, [navigate]);
 
@@ -122,7 +125,7 @@ export function SpaceProvider({ children }) {
     async (spaceId, { reopen = false, to = '', name = '', message = '' } = {}) => {
       const id = spaceId || null;
       if (id === currentSpace().id) return false;
-      if (!confirmLeave()) return false; // the review pages' guard for changes that aren't saved
+      if (!confirmLeave()) return false; // the page's guard for work that isn't saved or sent
       let orgName = name;
       if (id && !orgName) {
         // Read it again first: the teacher may have left since the list was read, and the name may be old.
@@ -151,6 +154,7 @@ export function SpaceProvider({ children }) {
     () => ({
       space,
       organization,
+      wasInOrganization: Boolean(data?.wasInOrganization),
       known: Boolean(data) || Boolean(stored.id),
       isAdmin: organization?.role === 'admin',
       personalId: data?.personalId ?? null,
@@ -168,12 +172,15 @@ export function SpaceProvider({ children }) {
   );
 }
 
-/** Wraps the page, so a switch (or being removed) mounts it afresh and every read starts under the new space. */
-export function SpacePage({ children }) {
+/**
+ * Wraps the page, so a switch (or being removed) mounts it afresh and every read starts under the new space. `line`: what
+ * stands at its top when the page's own item needs no notice.
+ */
+export function SpacePage({ line, children }) {
   const { pageKey } = useSpace();
   return (
     <Fragment key={pageKey}>
-      <OtherSpaceNotice />
+      <OtherSpaceNotice otherwise={line} />
       {children}
     </Fragment>
   );

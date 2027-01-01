@@ -539,8 +539,8 @@ body { background: transparent; }
 @keyframes mst-fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes mst-step-in-fwd { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
 @keyframes mst-step-in-back { from { opacity: 0; transform: translateX(-16px); } to { opacity: 1; transform: none; } }
-.mst-step[data-dir="fwd"] { animation: mst-step-in-fwd 260ms var(--mst-ease-move) both; }
-.mst-step[data-dir="back"] { animation: mst-step-in-back 260ms var(--mst-ease-move) both; }
+.mst-step[data-dir="fwd"] { animation: mst-step-in-fwd 260ms var(--mst-ease-move) backwards; } /* never "both": a kept end gives everything on the step a layer of its own, and each key waits for them all */
+.mst-step[data-dir="back"] { animation: mst-step-in-back 260ms var(--mst-ease-move) backwards; }
 @keyframes mst-dialog-in { from { opacity: 0; transform: translateY(8px) scale(0.98); } to { opacity: 1; transform: none; } }
 
 @media (prefers-reduced-motion: reduce) {
@@ -567,6 +567,7 @@ body { background: transparent; }
   backdrop-filter: var(--mst-g2-blur);
   box-shadow: var(--mst-g1-hi), var(--mst-shadow-float);
 }
+.MuiDialog-root ~ .MuiPopover-root > .MuiPaper-root.MuiPopover-paper { background: var(--mst-solid); } /* a list opened from a window lies over its words, so it isn't glass (Phase 1.73) */
 .MuiPaper-root.MuiAlert-root { background-image: none; box-shadow: none; }
 .MuiPaper-root.MuiAppBar-root, .MuiPaper-root.MuiDrawer-paper { background: transparent; box-shadow: none; border: 0; }
 
@@ -765,7 +766,7 @@ body { background: transparent; }
 .mst-empty-icon svg { font-size: 28px; }
 .mst-empty-icon[data-ai="true"] { background: var(--mst-ai-fill); color: #fff; }
 .mst-empty-title { margin: 0; font-size: 17px; line-height: 24px; font-weight: 600; color: var(--mst-ink); }
-.mst-empty-text { margin: 6px 0 0; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
+.mst-empty-text { margin: 6px 0 0; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); text-wrap: pretty; }
 .mst-empty-action { margin-top: 20px; }
 
 /* ── tables ─────────────────────────────────────────────────────────────────────────────────────── */
@@ -864,7 +865,6 @@ body { background: transparent; }
 .mst-status .mst-chip-dot { width: 6px; height: 6px; margin-left: 9px; margin-right: -2px; }
 .MuiChip-root .mst-ai-glyph.MuiSvgIcon-root { fill: url(#mst-ai-grad); }
 .mst-asm-card { display: flex; flex-direction: column; min-height: 188px; }
-.mst-asm-bar { position: absolute; top: 0; left: 0; right: 0; border-radius: 0; }
 .mst-asm-body { flex: 1; padding: 24px 24px 12px; cursor: default; }
 .mst-lift .mst-asm-body { cursor: pointer; }
 .mst-asm-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
@@ -1250,21 +1250,20 @@ main.MuiBox-root > .mst-footer { margin-top: auto; padding-top: 48px; }
   .mst-sortable-table thead { padding: 0 0 12px; }
 }
 .MuiPaper-root.MuiAlert-root.mst-toast {
-  align-items: center;
-  border-radius: 999px;
-  padding: 2px 10px 2px 16px;
+  align-items: center; border-radius: 999px; padding: 2px 10px 2px 16px;
   background: var(--mst-g2-sheen), var(--mst-g2-fill);
   -webkit-backdrop-filter: var(--mst-g2-blur);
   backdrop-filter: var(--mst-g2-blur);
   border: 1px solid var(--mst-g1-edge);
   box-shadow: var(--mst-g1-hi), var(--mst-shadow-float);
-  color: var(--mst-ink);
-  font-weight: 500;
+  color: var(--mst-ink); font-weight: 500;
 }
 .mst-toast.MuiAlert-standardSuccess .MuiAlert-icon { color: var(--mst-ok) !important; }
 .mst-toast.MuiAlert-standardError .MuiAlert-icon { color: var(--mst-bad) !important; }
 .mst-toast.MuiAlert-standardWarning .MuiAlert-icon { color: var(--mst-warn) !important; }
 .mst-toast.MuiAlert-standardInfo .MuiAlert-icon { color: var(--mst-accent) !important; }
+.mst-toast .MuiButton-root { padding: 4px 10px; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--mst-accent-ink); } /* its one button, such as Undo, Download or See all (Phase 1.73) */
+@media (max-width: 640px) { .mst-toast .MuiButton-root { min-height: 44px; } }
 
 /* ── Home panels ────────────────────────────────────────────────────────────────────────────────── */
 .mst-home-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px; margin-top: 24px; }
@@ -1350,12 +1349,12 @@ main.MuiBox-root > .mst-footer { margin-top: auto; padding-top: 48px; }
 
 .mst-profile-minis { margin-top: 0; }
 .mst-profile-minis .mst-mini { min-width: 104px; }
-
 /* phones: sort chips sit inside the card padding, sentence case, one line */
 @media (max-width: 640px) {
   .mst-table.mst-sortable-table thead { padding: 4px 16px 12px; }
   .mst-table.mst-sortable-table thead tr { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
   .mst-table.mst-sortable-table thead th { flex: none; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 600; white-space: nowrap; }
+  .mst-table.mst-sortable-table thead th:not(:last-child, .mst-select-cell) { display: flex; align-items: center; }
   .mst-table.mst-sortable-table thead::before { content: "Sort by"; text-transform: none; letter-spacing: 0; font-size: 12px; font-weight: 500; }
   .mst-class-section .mst-table.mst-sortable-table thead, .MuiCard-root > .MuiTableContainer-root .mst-table.mst-sortable-table thead { padding-top: 12px; }
 }
@@ -1393,7 +1392,7 @@ main.MuiBox-root > .mst-footer { margin-top: auto; padding-top: 48px; }
 .mst-question-nav-heading { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; }
 .mst-question-nav-grid { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 6px; max-height: 52vh; overflow-y: auto; padding: 2px; }
 .mst-question-nav-grid[data-wide="true"] { grid-template-columns: repeat(2,minmax(0,1fr)); }
-.mst-question-nav-grid button { position: relative; min-height: 44px; border: 1px solid var(--mst-edge); border-radius: 10px; color: var(--mst-ink-2); background: transparent; font: inherit; cursor: pointer; }
+.mst-question-nav-grid button { position: relative; min-height: 44px; padding: 0; border: 1px solid var(--mst-edge); border-radius: 10px; color: var(--mst-ink-2); background: transparent; font: inherit; white-space: nowrap; cursor: pointer; }
 .mst-question-nav-grid button[aria-current] { border-color: var(--mst-accent-ink); color: var(--mst-ink); background: var(--mst-accent-tint); font-weight: 700; }
 .mst-question-nav-grid button[data-state="Needs review"] span { position: absolute; right: 5px; top: 5px; width: 5px; height: 5px; border-radius: 50%; background: var(--mst-warn, #efb768); }
 .mst-question-nav-grid button[data-state="Unsaved"] { box-shadow: inset 0 0 0 2px var(--mst-accent-ink); }

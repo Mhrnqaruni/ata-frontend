@@ -1,5 +1,5 @@
 // What the server's other-space refusals say, in the teacher's words (Phase 1.51, S4.5; design §3.11): something in the
-// other space, a link across spaces, and a pupil another teacher also teaches.
+// other space, and a link across spaces.
 // Area: organizations
 
 import { currentSpace } from '../../services/spaces.js';
@@ -19,6 +19,5 @@ export const otherSpaceName = () => (currentSpace().id ? SPACES.personal : organ
 export function refusalWords(code, otherName = otherSpaceName()) {
   if (code === 'OTHER_SPACE') return otherName ? NOTES.otherSpace(otherName) : '';
   if (code === 'LINK_OTHER_SPACE') return NOTES.linkOtherSpace;
-  if (code === 'PUPIL_SHARED') return NOTES.pupilShared;
   return '';
 }

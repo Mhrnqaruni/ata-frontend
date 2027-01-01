@@ -2,6 +2,7 @@
 // the question, the AI's reading with the submitted script and any held reason before the mark, then mark and feedback.
 // Area: assessments
 
+import { memo } from 'react';
 import { Box, Button } from '@mui/material';
 import MathInputWithPreview from '../../components/common/MathInputWithPreview';
 import MathTextDisplay from '../../components/common/MathTextDisplay';
@@ -11,7 +12,7 @@ import MarkField from '../../components/review/MarkField';
 import ReviewCard from '../../components/review/ReviewCard';
 import AgreementHint from './AgreementHint';
 import HeldReason from './HeldReason';
-import { isHeld } from './reviewRules';
+import { idOf, isHeld } from './reviewRules';
 
 // The line above the AI's reading, by how the reading went.
 const UNREAD = 'Some evidence could not be read. Compare the submitted script.';
@@ -23,9 +24,9 @@ const READING = {
 };
 const CHECK = 'Compare with the script when checking accuracy. Saving a mark does not verify this transcription.';
 
-// question: the freshest record; name: "Question 4"; card: useReviewSaves' card(); onScript(question) opens the script;
-// onReload reads the question again after it changed somewhere else.
-export default function AssessmentReviewCard({ question, name, card, onScript, onReload }) {
+// question: the freshest record; name: "Question 4"; onScript(question) opens the script; onReload(id) reads the question
+// again after it changed somewhere else; card: useReviewSaves' card(), given thing by thing.
+function AssessmentReviewCard({ question, name, onScript, onReload, ...card }) {
   const reason = isHeld(question) && (question.reviewReason || question.oldReason); // results before 1.33 lack reviewReason
   // The 2-of-3 note, only while the mark shown is still the AI's.
   const agreement = question.status === 'AI_GRADED' && !card.unsaved && question.agreement;
@@ -54,7 +55,7 @@ export default function AssessmentReviewCard({ question, name, card, onScript, o
         </>
       }
       question={<MathTextDisplay text={question.questionText} />}
-      status={<CardStatus card={card} max={max} onReload={onReload} />}
+      status={<CardStatus card={card} max={max} onReload={() => onReload(idOf(question))} />}
       title={name}
     >
       <div className="mst-review-answer">
@@ -73,3 +74,8 @@ export default function AssessmentReviewCard({ question, name, card, onScript, o
     </ReviewCard>
   );
 }
+
+// The page is drawn again at every key and every press on the map, and a paper has up to a hundred cards: only a card
+// with something new is drawn with it (Phase 1.73: all of them were, and the page froze). So give it no new function
+// at each drawing of the page.
+export default memo(AssessmentReviewCard);

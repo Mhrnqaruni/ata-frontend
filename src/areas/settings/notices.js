@@ -7,6 +7,10 @@ export function pickNotice(notices, hidden = new Set()) {
   return (notices ?? []).find((notice) => !hidden.has(notice.id)) ?? null;
 }
 
+/** The kind of the notice that the organisation has no plan, and the pages that say so themselves (Phase 1.58). */
+export const NO_PLAN = 'org_plan_ended';
+export const SAY_NO_PLAN = ['/plans', '/settings/usage', '/settings/organisation', '/settings/plan'];
+
 /**
  * Where a notice's button goes: a page in the app ({ to }), the Personal space ({ space: 'personal' }, from "space:personal"), or a
  * secure or mail link ({ link }); anything else goes nowhere (null).

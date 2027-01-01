@@ -297,6 +297,16 @@ test("the box: an empty press sends nothing, and the hint shows only in an organ
     r.hintFor({ id: 'o1', name: 'Oak', admin: false }),
     'A voucher you use here goes to your Personal space.'
   );
+  // all their classes are in the organisation (Phase 1.58): it says once that a plan for Personal doesn't count there
+  assert.equal(
+    r.hintFor({ id: 'o1', name: 'Oak', admin: true }, 'Oak'),
+    'Vouchers for Oak change its plan. Personal ones go to your Personal space and don’t count here.'
+  );
+  assert.equal(
+    r.hintFor({ id: 'o1', name: 'Oak', admin: false }, 'Oak'),
+    'A voucher you use here goes to your Personal space and doesn’t count in Oak.'
+  );
+  assert.equal(r.hintFor({ id: null }, 'Oak'), 'Your classes are in Oak. A plan for Personal doesn’t count there.');
 });
 
 test('the header\'s "Use a voucher" is outlined with the box, contained when paused, for admins only', () => {

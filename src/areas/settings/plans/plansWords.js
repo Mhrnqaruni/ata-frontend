@@ -34,9 +34,12 @@ export const PLANS = {
     date
       ? `${org} is on a free trial of the ${plan} plan until ${day(date)}.`
       : `${org} is on a free trial of the ${plan} plan.`,
-  pausedAdmin: (org) => `AI work is paused for every teacher in ${org} until it has a plan. Pupils carry on as normal.`,
+  pausedAdmin: (org) =>
+    `AI work is paused for every teacher in ${org} until it has a plan. Students carry on as normal.`,
   pausedMember: (org) =>
-    `AI work is paused for every teacher in ${org} until an admin chooses a plan. Pupils carry on as normal.`,
+    `AI work is paused for every teacher in ${org} until an admin chooses a plan. Students carry on as normal.`,
+  // In Personal, after the sentence, when all their classes are in the organisation (Phase 1.58)
+  notThere: (org) => `A plan for Personal doesn’t count in ${org}.`,
   loadFailed: "We couldn't load plans.",
 };
 
@@ -63,6 +66,7 @@ export const CARDS = {
   personalNote: "Pricing is being finalised. Contact us and we'll set you up.",
   // Free's and Personal's note in an organisation's space, so neither reads as a way to change the school's plan (K3)
   ownSpace: 'For your own Personal space.',
+  notHere: (org) => `It doesn’t count in ${org}.`, // Personal's, when all their classes are here (Phase 1.58)
   // The whole phrase is the link, with its icon at the end, so the icon doesn't split it (design §3.1)
   pilot: { before: 'Or start with ', link: 'a free pilot of 2\u00a0to\u00a04\u00a0weeks', after: '.' },
   // The current card's note says what its button is for, with the plan's end (design §3.1): the same words for a trial,

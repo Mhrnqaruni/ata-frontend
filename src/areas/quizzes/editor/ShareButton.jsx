@@ -1,5 +1,5 @@
-// The editor header's Share button (Phase 1.52 S4.1; design §3.1): in an organisation, once the quiz is saved with at least
-// one question, it opens the Share dialog on who has the quiz now. Below 600 px it's an icon button labelled "Share".
+// The editor header's Share button (Phase 1.52 S4.1; design §3.1): in an organisation, once the quiz is saved with a title
+// and at least one question, it opens the Share dialog on who has the quiz now. Below 600 px it's an icon button labelled "Share".
 // Area: quizzes
 
 import { useEffect, useMemo, useRef, useState } from 'react';
@@ -56,7 +56,7 @@ export default function ShareButton({ editor }) {
   const phone = useMediaQuery('(max-width:599px)');
   const { showSnackbar } = useSnackbar();
   const [open, setOpen] = useState(false);
-  if (!sharing.inOrganization || !quiz.id || !quiz.questions.length) return null;
+  if (!sharing.inOrganization || !quiz.id || !quiz.title.trim() || !quiz.questions.length) return null;
   const opener = () => setOpen(true);
   return (
     <>

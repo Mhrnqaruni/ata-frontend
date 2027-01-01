@@ -2,6 +2,8 @@
 // (Phase 1.51, design §3.4, §3.5, §3.13 and §5). One place, so the copy is read and changed together.
 // Area: organizations
 
+import { longDayName } from '../settings/dates.js';
+
 export const ORG = {
   rename: 'Rename organisation',
   invite: 'Invite a teacher',
@@ -43,9 +45,12 @@ export const PRIVACY = {
   title: 'Your privacy',
   admins: {
     subject: 'Admins',
-    rest: ' see your name, email, classes, pupils, results, what you share, and how much you use AI. They never see your Personal space.',
+    rest: ' see your name, email, classes, students, results, what you share, and how much you use AI. They never see your Personal space.',
   },
-  teachers: { subject: 'Other teachers', rest: ' see your name and what you share with them.' },
+  teachers: {
+    subject: 'Other teachers',
+    rest: ' see your name, what you share with them, and the name and number of a student who may be theirs, too.',
+  },
 };
 
 export const INVITES = {
@@ -124,8 +129,9 @@ export const CONFIRM = {
   makeMemberLine: 'Their waiting invite links will be cancelled.',
   makeMember: 'Make member',
   removeTitle: (name) => `Remove ${name}?`,
-  removeLine: (org) =>
-    `They lose access straight away, and any live quiz they're running ends for pupils now. Their work stays with ${org}, and their Personal space isn't affected.`,
+  // `until`: the last day on which the work they brought can go back, or null
+  removeLine: (org, until) =>
+    `They lose access straight away, and any live quiz they’re running ends now. Their work stays in ${org}.${until ? ` What they brought, they can take back until ${longDayName(until)}.` : ''}`,
   remove: 'Remove',
   removed: (name) => `${name} removed`,
   cancelInviteTitle: (label) => `Cancel the invite for ${label}?`,
@@ -134,8 +140,8 @@ export const CONFIRM = {
   keep: 'Keep',
   inviteCancelled: 'Invite cancelled',
   leaveTitle: (org) => `Leave ${org}?`,
-  leaveLine: (org) =>
-    `You'll lose access straight away, and any live quiz you're running here ends for pupils now. Your work in ${org} stays there, and Personal is unchanged.`,
+  leaveLine: (org, until) =>
+    `You lose access straight away, and any live quiz you’re running here ends now. Your work stays in ${org}.${until ? ` What you brought, you can take back until ${longDayName(until)}.` : ''}`,
   leave: 'Leave',
   left: (org) => `You left ${org}`,
 };
@@ -144,7 +150,7 @@ export const CONFIRM = {
 export const TEACHERS = {
   teacher: 'Teacher',
   classes: 'Classes',
-  pupils: 'Pupils',
+  pupils: 'Students',
   quizzes: 'Quizzes',
   assessments: 'Assessments',
   ai: 'AI requests · 30 days',
@@ -157,19 +163,19 @@ export const TEACHERS = {
 export const POPUP = {
   tabs: 'Details',
   overview: 'Overview',
-  pupils: 'Pupils',
+  pupils: 'Students',
   quizzes: 'Quizzes',
   assessments: 'Assessments',
   ai: 'AI requests',
   last30: 'last 30 days',
   classes: 'Classes',
-  pupilsIn: (n) => `${n} ${n === 1 ? 'pupil' : 'pupils'}`,
-  searchPupils: 'Search pupils',
-  noMatch: (text) => `No pupil matches “${text}”`,
-  pupil: 'Pupil',
+  pupilsIn: (n) => `${n} ${n === 1 ? 'student' : 'students'}`,
+  searchPupils: 'Search students',
+  noMatch: (text) => `No student matches “${text}”`,
+  pupil: 'Student',
   overall: 'Overall grade',
-  // The count is this teacher's graded results, so the heading says whose (the overall grade is from all teachers).
-  resultsFrom: (name) => (name ? `Results from ${name}` : 'Results'),
+  // Only this teacher's assessments with a final mark; what the overall grade counts stands in the caption.
+  markedAssessments: 'Marked assessments',
   quiz: 'Quiz',
   runs: 'Runs',
   average: 'Average',
@@ -178,14 +184,14 @@ export const POPUP = {
   class: 'Class',
   marked: 'Marked',
   created: 'Created',
-  caption: "Overall grade comes from all the pupil's teachers here.",
-  overallLine: (grade, n) => `Overall ${grade} · ${n} ${n === 1 ? 'result' : 'results'}`,
-  none: { pupils: 'No pupils yet', quizzes: 'No quizzes yet', assessments: 'No assessments yet' },
+  caption: "Overall grade counts quizzes and assessments from all the student's teachers here.",
+  overallLine: (grade, n) => `Overall ${grade}${n ? ` · ${n} marked ${n === 1 ? 'assessment' : 'assessments'}` : ''}`,
+  none: { pupils: 'No students yet', quizzes: 'No quizzes yet', assessments: 'No assessments yet' },
   failed: (name) => `Couldn't load ${name}'s details. Try again.`,
   tryAgain: 'Try again',
   close: 'Close',
   admin: 'Admin',
-  joined: (date) => `joined ${date}`,
+  joined: (date) => `joined ${date}`.replace(/ /g, '\u00a0'), // stays together on one line
   truncated: (n, what) => `Showing the first ${n.toLocaleString('en-GB')} ${what}.`,
 };
 
@@ -196,9 +202,12 @@ export const DELETE = {
   rowLine: "Ends everyone's access and stops every invite link. Personal spaces aren't touched.",
   button: 'Delete organisation',
   title: (org) => `Delete ${org}?`,
-  lose: (n, org) => (n === 1 ? `You lose access to ${org}.` : `All ${n} teachers lose access to ${org}.`),
-  ends: 'Live quizzes and open homework end for pupils now.',
-  nobody: 'Nobody can open its classes, quizzes, files or results any more.',
+  lose: (n, org) => {
+    if (n === 1) return `You lose access to ${org}.`;
+    return `${n === 2 ? 'Both' : `All ${n}`} teachers lose access to ${org}.`;
+  },
+  ends: 'Live quizzes and open homework end for students now.',
+  nobody: 'Every teacher can take their own work back for 30 days. Nobody can open anything else.',
   undo: "You can't undo this.",
   personal: "Personal spaces aren't touched.",
   confirmBefore: 'Type ',
@@ -239,8 +248,9 @@ export const JOIN = {
   sentTo: (email) => `Sent to ${email}`,
   // Signed in with another address than the invited one: the words before and after the address, which is bold.
   otherAddress: ['This invitation was sent to ', '. To join with that address instead, switch account.'],
-  // Signed out, from the email's link: the auth pages' own bottom lines under the one main button.
-  askHaveAccount: 'Already have an account? ',
+  // Signed out: the line at the foot. An account with another address can join, too, and bring its work (Phase 1.58).
+  askHaveAccount: 'Already use MySmartTeach, even with another email? ',
+  comeAlong: ', and your classes can come along.',
   askNoAccount: "Don't have an account? ",
   signUp: 'Sign up',
   // The three things the member page's Your privacy says, as the invite page tells them before joining.

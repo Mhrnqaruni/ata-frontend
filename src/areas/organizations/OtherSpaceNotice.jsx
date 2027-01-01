@@ -11,29 +11,38 @@ import { useSpace } from './SpaceProvider';
 import { SPACES } from './words';
 import './spaces.css';
 
-export default function OtherSpaceNotice() {
+/** One sentence with its button at the top of a page; on a phone it stands under the words. `button`: its props, `as` another kind. */
+export function SpaceNotice({ button: { as: Press = Button, ...button }, children, ...alert }) {
+  return (
+    <Alert
+      action={<Press color="inherit" size="small" variant="outlined" {...button} />}
+      className="mst-other-space"
+      severity="info"
+      {...alert}
+    >
+      {children}
+    </Alert>
+  );
+}
+
+/** `otherwise`: what stands here when the page's own item needs no notice. */
+export default function OtherSpaceNotice({ otherwise = null }) {
   const shell = useSpace();
   const item = useSyncExternalStore(subscribeItem, currentItem);
   const { pathname } = useLocation();
   const { showSnackbar } = useSnackbar();
-  if (!shell || !item || item.pathname !== pathname) return null;
+  if (!shell || !item || item.pathname !== pathname) return otherwise;
   const { space, organization, personalId, switchSpace } = shell;
   const notice = noticeFor(item, { here: space.id ?? personalId, organization, personalId });
-  if (!notice) return null;
+  if (!notice) return otherwise;
   const change = () =>
     switchSpace(notice.switchTo, { reopen: true }).catch(() => showSnackbar(SPACES.switchFailed, 'error'));
   return (
-    <Alert
-      action={
-        <Button color="inherit" data-mst="switch-to-item-space" onClick={change} size="small" variant="outlined">
-          {notice.button}
-        </Button>
-      }
-      className="mst-other-space"
+    <SpaceNotice
+      button={{ children: notice.button, 'data-mst': 'switch-to-item-space', onClick: change }}
       data-mst="other-space-notice"
-      severity="info"
     >
       {notice.text}
-    </Alert>
+    </SpaceNotice>
   );
 }

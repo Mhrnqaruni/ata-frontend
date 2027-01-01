@@ -1,5 +1,5 @@
-// A student's one Download button (SOT-6 frontend, MST's one-download rule): the report as PDF or Word, and the marked
-// paper with comments or the grade only. Feedback that isn't ready is prepared first, and says when it's ready.
+// A student's one Download button (SOT-6 frontend): the report as PDF or Word, the marked paper with comments or the grade
+// only. Feedback that isn't ready is prepared first, and while it's written each item says how far it is (Phase 1.73).
 // Area: assessments
 
 import { useEffect, useId, useRef, useState } from 'react';
@@ -29,9 +29,11 @@ import PictureAsPdfOutlined from '@mui/icons-material/PictureAsPdfOutlined';
 import RateReviewOutlined from '@mui/icons-material/RateReviewOutlined';
 import RefreshRounded from '@mui/icons-material/RefreshRounded';
 import { useSnackbar } from '../../hooks/useSnackbar';
+import { useFeedback } from './progress/useFeedback';
+import { isRunning } from './progress/waitRules';
 import RealisticProgressDialog from './RealisticProgressDialog';
 import realisticService, { realisticKey } from './realisticService';
-import { menuItems, readStatus, refusalWords, WATCH_MS, watchEnd, WORDS } from './realisticRules';
+import { menuItems, readStatus, refusalWords, WORDS, writingStatus } from './realisticRules';
 
 // The items in order: Try again (after a failure) sits under the report items whose line asks for it, and Redraw the
 // red marks directly under the commented paper it redraws.
@@ -64,49 +66,53 @@ export default function ReportDownloadMenu({ jobId, entityId, name, compact = fa
   const [anchor, setAnchor] = useState(null);
   const [busy, setBusy] = useState(null);
   const [preparing, setPreparing] = useState(null); // the item the progress dialog prepares, then downloads
-  // A preparation started here: { item, since }, since being when its dialog was closed (0 while it's open).
-  const [watch, setWatch] = useState(null);
+  const [asked, setAsked] = useState(null); // the item asked for here, until its feedback is written
   const [asking, setAsking] = useState(false); // Redraw the red marks waits for the teacher's yes
   const button = useRef(null);
   const id = useId();
   const { showSnackbar } = useSnackbar();
-  // Read each time the menu opens, and every WATCH_MS while a preparation started here goes on with its dialog closed,
-  // whether the menu is open or not. Rows that only show a status don't poll.
-  const watching = Boolean(watch?.since) && !preparing;
-  const status = useQuery({
-    queryKey: realisticKey(jobId, entityId),
-    queryFn: () => realisticService.realisticStatus(jobId, entityId),
-    enabled: Boolean(anchor) || watching,
-    staleTime: 0,
-    refetchInterval: watching ? WATCH_MS : false,
+  // How the feedback stands, from the one call (progress/useFeedback.js); with the menu closed only its state counts, so
+  // the time that passes doesn't draw a whole table's menus again.
+  const { data: now } = useFeedback(jobId, (all) => {
+    const entry = all.students[entityId] ?? { state: '' };
+    return anchor ? entry : { state: entry.state };
   });
-  const shown = status.isError ? UNREAD : menuItems(status.data ?? null);
+  const state = now?.state ?? '';
+  const writing = isRunning(now);
+  // What a finished one allows is read each time the menu opens, and again when the state changes under an open menu.
+  const status = useQuery({
+    queryKey: [...realisticKey(jobId, entityId), state],
+    queryFn: () => realisticService.realisticStatus(jobId, entityId),
+    enabled: Boolean(anchor) && !writing,
+    staleTime: 0,
+  });
+  const shown = writing ? menuItems(writingStatus(now)) : status.isError ? UNREAD : menuItems(status.data ?? null);
 
-  // A status read after the dialog closed ends the watch: ready says so, with Download for the item asked for (Try
-  // again asked for none, so its Download opens the menu); anything else ends quietly, and the menu shows why.
-  const { data, dataUpdatedAt } = status;
+  // Feedback that was seen being written, and is ready with the dialog closed, says so, with Download for the item asked
+  // for (or the menu, when none was). In a table (compact) only the row it was asked in does: the page's line tells the
+  // rest. Anything else ends quietly, and the page shows why.
+  const ran = useRef(false);
   useEffect(() => {
-    if (!watching || !data || dataUpdatedAt <= watch.since) return;
-    const end = watchEnd(data);
-    if (!end) return;
-    setWatch(null);
-    if (end !== 'ready') return;
-    const { item } = watch;
+    if (writing) ran.current = true;
+    if (writing || preparing || !ran.current) return;
+    ran.current = false;
+    setAsked(null);
+    if (state !== 'ready' || (compact && !asked)) return;
     const download = () =>
       realisticService
-        .download(jobId, entityId, item)
-        .catch((error) => showSnackbar(refusalWords(error, item), 'error'));
+        .download(jobId, entityId, asked)
+        .catch((error) => showSnackbar(refusalWords(error, asked), 'error'));
     showSnackbar(WORDS.ready(name), 'success', null, {
       label: WORDS.download,
-      onClick: item === 'retry' ? () => setAnchor(button.current) : download,
+      onClick: asked && asked !== 'retry' ? download : () => setAnchor(button.current),
     });
-  }, [watching, watch, data, dataUpdatedAt, name, jobId, entityId, showSnackbar]);
+  }, [writing, preparing, state, asked, compact, name, jobId, entityId, showSnackbar]);
 
-  // The progress dialog prepares the item, then downloads it; this menu watches the preparation once it's closed.
+  // The progress dialog prepares the item, then downloads it; once it's closed, this menu says when it's ready.
   function follow(key) {
     setAnchor(null);
     setPreparing(key);
-    setWatch({ item: key, since: 0 });
+    setAsked(key);
   }
 
   async function choose(key) {
@@ -201,11 +207,11 @@ export default function ReportDownloadMenu({ jobId, entityId, name, compact = fa
         entityId={entityId}
         item={preparing}
         jobId={jobId}
-        onClose={() => {
-          setPreparing(null);
-          setWatch((last) => last && { ...last, since: Date.now() });
+        onClose={() => setPreparing(null)}
+        onDone={() => {
+          ran.current = false; // it delivered, so there's nothing left to say
+          setAsked(null);
         }}
-        onDone={() => setWatch(null)}
       />
     </>
   );

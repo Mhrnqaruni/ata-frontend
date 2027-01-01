@@ -1,5 +1,5 @@
 // The four tabs of the teacher pop-up (Phase 1.52 S4.3; design §3.7), each one read when it opens: Overview (four flat stats
-// and the classes), Pupils (searchable, with the overall grade), Quizzes and Assessments. Read-only, with a dash for no grade.
+// and the classes), Students (searchable, with the overall grade), Quizzes and Assessments. Read-only, with a dash for no grade.
 // Area: organizations
 
 import { useMemo, useState } from 'react';
@@ -10,16 +10,7 @@ import { usePlanMe } from '../settings/queries';
 import { POPUP } from './orgWords';
 import { MEMBER_USAGE } from './planWords';
 import { useOrgUsage, useTeacherTab } from './queries';
-import {
-  SEARCH_OVER,
-  dayText,
-  figure,
-  filterPupils,
-  firstName,
-  newestFirst,
-  percentText,
-  pupilLine,
-} from './teacherRules';
+import { SEARCH_OVER, dayText, figure, filterPupils, newestFirst, percentText, pupilLine } from './teacherRules';
 import './organization.css';
 
 // The tab's states: skeleton rows while it loads, "Couldn't load ⟨name⟩'s details. Try again." with Try again, an empty
@@ -172,7 +163,7 @@ export function TeacherPupils({ organization, teacher }) {
                 { key: 'name', label: POPUP.pupil },
                 { key: 'classes', label: POPUP.classes },
                 { key: 'grade', label: POPUP.overall, numeric: true },
-                { key: 'results', label: POPUP.resultsFrom(firstName(teacher.name)), numeric: true },
+                { key: 'results', label: POPUP.markedAssessments, numeric: true },
               ]}
               label={POPUP.pupils}
               rows={shown.map((pupil) => ({

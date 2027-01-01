@@ -2,6 +2,7 @@
 // before any mark (the pupil's choice and the right one, or their words and what's accepted), then mark and comment.
 // Area: quizzes
 
+import { memo } from 'react';
 import { Chip } from '@mui/material';
 import CheckRounded from '@mui/icons-material/CheckRounded';
 import CloseRounded from '@mui/icons-material/CloseRounded';
@@ -15,7 +16,7 @@ import MarkField from '../../../components/review/MarkField';
 import ReviewCard from '../../../components/review/ReviewCard';
 import { REVIEW } from '../../../components/review/words';
 import { config } from '../../../config';
-import { acceptedLine, chipOf, chosen, markable, optionRows, stateOf, typedAnswer } from './answers';
+import { acceptedLine, chipOf, chosen, markable, optionRows, questionId, stateOf, typedAnswer } from './answers';
 import CommentField from './CommentField';
 import { PUPIL_REVIEW } from './words';
 
@@ -96,8 +97,10 @@ function Typed({ question }) {
 
 const pictureOf = (url) => (/^https?:/i.test(url) ? url : `${config.apiBaseUrl}${url}`);
 
-// question: the freshest record; card: useReviewSaves' card() for it (null for a poll); locked: marks can't change.
-export default function QuizCard({ question, card, locked, onReload }) {
+// question: the freshest record; locked: marks can't change; onReload(id) reads the question again after it changed
+// somewhere else; card: useReviewSaves' card() for it, given thing by thing (nothing for a poll).
+function QuizCard({ question, locked, onReload, ...card }) {
+  const marked = Boolean(card.values);
   const typed = question.type === 'short_answer';
   const blank = !typed && question.type !== 'poll' && !chosen(question.answer?.value).length;
   return (
@@ -106,7 +109,7 @@ export default function QuizCard({ question, card, locked, onReload }) {
       id={String(question.question_id)}
       kind={PUPIL_REVIEW.types[question.type] ?? null}
       marking={
-        card ? (
+        marked ? (
           <>
             <MarkField
               disabled={locked}
@@ -128,7 +131,9 @@ export default function QuizCard({ question, card, locked, onReload }) {
         ) : null
       }
       question={<MathTextDisplay text={question.text} />}
-      status={card ? <CardStatus card={card} max={question.points} onReload={onReload} /> : null}
+      status={
+        marked ? <CardStatus card={card} max={question.points} onReload={() => onReload(questionId(question))} /> : null
+      }
       title={REVIEW.question(question.number)}
     >
       {question.media_url ? (
@@ -145,3 +150,6 @@ export default function QuizCard({ question, card, locked, onReload }) {
     </ReviewCard>
   );
 }
+
+// Drawn again only when something of its own changed, as the assessment's card is (AssessmentReviewCard.jsx).
+export default memo(QuizCard);

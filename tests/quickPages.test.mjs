@@ -355,11 +355,32 @@ test('a question with nothing to mark by has its box with "Draft with AI", which
     notices([given, empty]),
     'Question 2 needs a model answer or marking scheme Type it in below, or let the AI write it. Draft with AI'
   );
-  const couldnt = { questionId: 'q2', field: 'answer', document: 'draft', note: 'The figure is missing.' };
+  const tried = { referenceStatus: 'needs_review' };
   assert.equal(
-    notices([empty, given, empty], { referenceStatus: 'needs_review', issues: [couldnt] }),
-    "Questions 1 and 3 need a model answer or marking scheme The AI couldn't write them. Type them in below, or let the AI try again. Draft with AI"
+    notices([empty, given, empty], tried),
+    "Questions 1 and 3 need a model answer or marking scheme The AI couldn't write them. Type them in below (a short answer is enough), or let the AI try again. Draft with AI"
   );
+});
+
+test('the AI said why it left a question empty: the box names one reason and the way out, not "try again"', () => {
+  const tried = { referenceStatus: 'needs_review' };
+  const why = {
+    questionId: 'q2',
+    field: 'answer',
+    document: 'draft',
+    note: 'Table 1 is missing from the question paper.',
+  };
+  assert.equal(
+    notices([empty, given, empty], { ...tried, issues: [why] }),
+    'Questions 1 and 3 need a model answer or marking scheme The AI left them empty and says why at each question. For question 3: “Table 1 is missing from the question paper.” If a table or picture is missing in your file, add it with “Add or change files”. Or type the answers in; a short one is enough. Draft with AI'
+  );
+  assert.equal(
+    notices([given, given, empty], { ...tried, issues: [why] }),
+    'Question 3 needs a model answer or marking scheme The AI left it empty: “Table 1 is missing from the question paper.” If a table or picture is missing in your file, add it with “Add or change files”. Or type the answer in; a short one is enough. Draft with AI'
+  );
+  // A note about an answer that the AI did write is no reason why another one is empty.
+  const written = { ...why, questionId: 'q1' };
+  assert.match(notices([empty, drafted, empty], { ...tried, issues: [written] }), /The AI couldn't write them\./);
 });
 
 test('a whole file, a note at a question, the marks and answers read from the paper each have their own box', () => {

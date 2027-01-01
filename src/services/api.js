@@ -164,13 +164,27 @@ function reportFailure(error) {
   });
 }
 
+// A form the server doesn't take: a field it doesn't know, or one it needs that never came. That's never the teacher's
+// mistake, and pressing again sends the same form, so "try again" is the wrong advice (Phase 1.73, W1).
+const UNFIT_FORM =
+  "That didn't work, and the fault is ours: pressing again won't help. Reload the page and try once more. " +
+  'If it happens again, please tell us.';
+const isUnfitForm = (error) =>
+  error?.response?.status === 422 &&
+  Array.isArray(error.response.data?.detail) &&
+  error.response.data.detail.some((fault) => fault?.type === 'extra_forbidden' || fault?.type === 'missing');
+
 // The error a service re-throws or a page shows: the backend's message, or the fallback (also for a validation
-// list, which isn't a sentence), keeping the reference to show the teacher and the status (404: not found).
+// list, which isn't a sentence), keeping the reference to show the teacher, the status (404: not found) and the cause.
 export const apiError = (error, fallback) => {
   if (isPlanLimit(error)) return error; // the plan refusal stays as it is: its dialog is open, and its words are the server's
   const detail = error?.response?.data?.detail;
-  const message = typeof detail === 'string' && detail ? detail : fallback;
-  return Object.assign(new Error(message), { reference: error?.reference, status: error?.response?.status });
+  const words = isUnfitForm(error) ? UNFIT_FORM : fallback;
+  const message = typeof detail === 'string' && detail ? detail : words;
+  return Object.assign(new Error(message, { cause: error }), {
+    reference: error?.reference,
+    status: error?.response?.status,
+  });
 };
 
 // 4. Export the now-intelligent, configured instance as the default export.

@@ -8,6 +8,8 @@ import { Button, Skeleton } from '@mui/material';
 import ConfirmationNumberOutlined from '@mui/icons-material/ConfirmationNumberOutlined';
 import PageHeader from '../../../components/common/PageHeader';
 import { useSpace } from '../../organizations/SpaceProvider';
+import { classesIn } from '../../space_moves/places';
+import { useMoves } from '../../space_moves/queries';
 import { contactHref } from '../contact';
 import { useCatalogue, usePlanMe } from '../queries';
 import { LoadError } from '../SectionLoading';
@@ -52,11 +54,13 @@ export default function PlansPage() {
   const personal = useCatalogue('personal');
   const organization = useCatalogue('organization');
   const reads = [query, personal, organization];
-  const ready = reads.every((read) => read.data !== undefined);
+  const moves = useMoves();
+  const classes = classesIn(moves.data);
+  const ready = !moves.isLoading && reads.every((read) => read.data !== undefined);
   const failed = reads.filter((read) => read.error);
   const space = { id: shell?.space?.id ?? null, name: shell?.space?.name ?? '', admin: Boolean(shell?.isAdmin) };
   const view = ready
-    ? plansView({ me: query.data, personal: personal.data, organization: organization.data, space })
+    ? plansView({ me: query.data, personal: personal.data, organization: organization.data, space, classes })
     : null;
   // The box works even when the catalogue can't load (design §4); before launch there's none.
   const showBox = query.data ? query.data.launched !== false : Boolean(query.error);
@@ -107,7 +111,7 @@ export default function PlansPage() {
         {showBox ? (
           <VoucherBox
             contact={contactHref(query.data?.contact)}
-            hint={hintFor(space)}
+            hint={hintFor(space, classes)}
             inOrganisation={Boolean(space.id)}
             linkCode={linkCode}
             onStep={setBoxStep}

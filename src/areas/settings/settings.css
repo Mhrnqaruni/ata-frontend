@@ -41,10 +41,18 @@
 .mst-set-switch { display: grid; justify-items: start; gap: 16px; padding-block: 18px; }
 .mst-set-switch p { margin: 0; max-width: 60ch; font-size: 15px; line-height: 24px; color: var(--mst-ink); }
 
+/* "My work" (Phase 1.58): a place's name stands beside the first line of what is there; what was brought in parts belongs to it */
+@media (min-width: 600px) { .mst-work .mst-set-row { align-items: first baseline; } }
+.mst-work .mst-set-row[data-part] { border-top: 0; padding-top: 0; }
+.mst-work .MuiButton-root::after { content: ''; position: absolute; inset: -5px 0; }
+
 @media (max-width: 599px) {
   .mst-set-card { padding: 4px 16px; }
   .mst-set-card.mst-set-switch { padding-block: 18px; }
   .mst-set-row { flex-wrap: wrap; gap: 4px 12px; }
   .mst-set-key { width: 100%; font-size: 12px; line-height: 16px; }
   .mst-set-val { flex: 1 1 60%; }
+  .mst-work .mst-set-key:empty { display: none; }
+  .mst-work .mst-set-val { flex-basis: 100%; }
+  .mst-work .mst-set-act { margin-top: 6px; } /* with the row's gap, 10 px under its text */
 }

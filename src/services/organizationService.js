@@ -16,10 +16,11 @@ export function readOrganization(data) {
   return data?.id ? { id: data.id, name: String(data.name ?? ''), role: readRole(data.role) } : null;
 }
 
-/** The teacher's spaces (SOT-4): Personal's id, and the one organisation they're in, if any. */
+/** The teacher's spaces (SOT-4): Personal's id, their one organisation, if any, and whether they were in one before. */
 export const readSpaces = (data) => ({
   personalId: data?.personal?.id ?? null,
   organization: readOrganization(data?.organization),
+  wasInOrganization: Boolean(data?.was_in_organization),
 });
 
 export const spacesKey = (userId) => ['teacher', sessionGeneration(), userId, 'spaces'];

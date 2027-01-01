@@ -33,11 +33,11 @@ export function teacherRows(teachers, members) {
 const count = (value, one, many) =>
   value === null ? '—' : `${value.toLocaleString('en-GB')}\u00a0${value === 1 ? one : many}`;
 
-/** A phone card's first line: "4 classes · 112 pupils · 23 quizzes · 9 assessments", each number held to its word. */
+/** A phone card's first line: "4 classes · 112 students · 23 quizzes · 9 assessments", each number held to its word. */
 export const factsLine = (teacher) =>
   [
     count(teacher.classes, 'class', 'classes'),
-    count(teacher.pupils, 'pupil', 'pupils'),
+    count(teacher.pupils, 'student', 'students'),
     count(teacher.quizzes, 'quiz', 'quizzes'),
     count(teacher.assessments, 'assessment', 'assessments'),
   ].join(' · ');
@@ -59,12 +59,6 @@ export function headerLine(teacher, now = new Date()) {
   return [teacher.email, state, joined ? POPUP.joined(joined) : null].filter(Boolean).join(' · ');
 }
 
-/** A teacher's first name, for "Results from Jo": the first word of the name, or nothing when there is none. */
-export const firstName = (name) =>
-  String(name ?? '')
-    .trim()
-    .split(/\s+/)[0] || '';
-
 const timeOf = (value) => Date.parse(value ?? '') || 0;
 
 /** The rows with the newest `key` date first. A row with no date goes last, and equal dates keep the order they came in. */
@@ -84,7 +78,7 @@ export function filterPupils(pupils, text) {
     : pupils;
 }
 
-/** A pupil's second line on a phone: "Year 5 Maths, Year 5 Science · Overall 78% · 6 results". */
+/** A pupil's second line on a phone: "Year 5 Maths, Year 5 Science · Overall 78% · 6 marked assessments", or no count for 0. */
 export const pupilLine = (pupil) =>
   [pupil.classes.join(', '), POPUP.overallLine(percentText(pupil.grade), pupil.results)].filter(Boolean).join(' · ');
 

@@ -1,5 +1,6 @@
 // A draft's card rendered from the real component (Phase 1.64, design §3.1 and §5): the name, the neutral Draft
-// chip, "class · date", "5 questions · 7 marks" (only the questions unless every question has a mark), and Continue.
+// chip, "class · date", "5 questions · 7 marks" (only the questions unless every question has a mark), and Continue; and
+// its other states (Phase 1.73, W2, design 3.2).
 // Area: assessments
 import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -58,7 +59,7 @@ const text = (markup) =>
   markup
     .replace(/<style[^>]*>[\s\S]*?<\/style>/g, '')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&#x27;/g, "'")
+    .replace(/&#x27;|’/g, "'")
     .replace(/\s+/g, ' ')
     .trim();
 const day = (iso) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
@@ -91,6 +92,42 @@ test('one question and one mark; a question without a mark shows only the questi
   const unmarked = text(html(draft({ totalMarks: null })));
   assert.match(unmarked, / 5 questions Continue$/);
   assert.doesNotMatch(unmarked, /mark/);
+});
+
+test('each state says what is happening, with a bar while something is under way (Phase 1.73, design 3.2)', () => {
+  const wait = { state: 'running', step: 'reading', since: 60, expected: 330, late: false, seen: 2 };
+  const none = { questions: 0, totalMarks: null, readAt: null, changedAt: '2026-12-10T16:20:00+00:00' };
+  const says = (extra) => {
+    const markup = html(draft({ ...none, ...extra }));
+    const said = text(markup).split('2026 ').at(-1); // after the date
+    return [said, /role="progressbar"/.test(markup), /aria-valuenow/.test(markup)];
+  };
+  assert.deepEqual(says({ state: 'named' }), ['No question paper yet Continue', false, false]);
+  assert.deepEqual(says({ state: 'sending' }), ['Sending the question paper Open', true, false]);
+  assert.deepEqual(says({ state: 'waiting', wait: { ...wait, state: 'waiting' } }), [
+    'Waiting its turn About 5 minutes left Open',
+    true,
+    true,
+  ]);
+  assert.deepEqual(says({ state: 'reading', wait }), ['Reading the paper About 5 minutes left Open', true, true]);
+  assert.deepEqual(says({ state: 'reading', wait, questions: 5, totalMarks: 7 }), [
+    'Reading the paper again About 5 minutes left Open',
+    true,
+    true,
+  ]);
+  assert.deepEqual(says({ state: 'drafting', wait: { ...wait, late: true } }), [
+    'Writing the model answers Taking longer than usual Open',
+    true,
+    false,
+  ]);
+  assert.deepEqual(says({ state: 'reading', wait: null }), ['Reading the paper Open', false, false]);
+  const error = "The AI didn't finish its answer.";
+  assert.deepEqual(says({ state: 'failed', error }), [`The paper couldn't be read. ${error} Open`, false, false]);
+  const faults = 'locked.pdf has a password\nSave a copy without it, then choose that one.';
+  assert.deepEqual(
+    says({ state: 'failed', error: faults })[0],
+    "The paper couldn't be read. locked.pdf has a password Open"
+  );
 });
 
 test('never saved, the date is when it was read; with no class (tags only, a removed class) the date alone', () => {

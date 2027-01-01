@@ -140,7 +140,7 @@ test('a paused organisation names it, and a member is told who can help but an a
     );
   const member = ended({ orgName: 'Oak Primary School', you: 'Bo Chan' });
   assert.equal(member.title, 'AI work is paused');
-  assert.equal(member.main, "Oak Primary School's plan has ended, so AI work is paused here.");
+  assert.equal(member.main, 'Oak Primary School has no plan, so AI work is paused here.');
   assert.equal(member.adminLine, "Sam Lee and Ana Diaz can upgrade Oak Primary School's plan.");
   assert.equal(member.sub, null);
   assert.equal(ended({ orgName: 'Oak Primary School', you: 'Sam Lee' }).adminLine, null);

@@ -11,6 +11,7 @@ import DataUsageOutlined from '@mui/icons-material/DataUsageOutlined';
 import GroupsOutlined from '@mui/icons-material/GroupsOutlined';
 import PersonOutlineRounded from '@mui/icons-material/PersonOutlineRounded';
 import SwapHorizRounded from '@mui/icons-material/SwapHorizRounded';
+import WorkOutline from '@mui/icons-material/WorkOutline';
 import { sectionPath } from './sections';
 import { SET } from './words';
 import './settings.css';
@@ -18,6 +19,7 @@ import './settings.css';
 /** Each section's icon, for the phone list and the sidebar. */
 export const SECTION_ICONS = {
   account: PersonOutlineRounded,
+  work: WorkOutline,
   plan: CreditCardOutlined,
   usage: DataUsageOutlined,
   members: GroupsOutlined,

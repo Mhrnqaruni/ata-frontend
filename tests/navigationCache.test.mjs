@@ -312,11 +312,15 @@ test('polling is bounded by activity and historical quiz cards never request ses
   assert.equal(quick.refetchOnWindowFocus, 'always');
 });
 
-// Phase 1.64 (SOT-3, Q2-18): the drafts list refreshes like an idle list, and on focus when stale.
-test('the drafts family polls every 15 s and reads the drafts from its answer', async () => {
+// Phase 1.64 (SOT-3, Q2-18); since Phase 1.73 a draft can be waiting or read just now, so it refreshes as assessments do.
+test('the drafts family polls every 15 s, every 5 s while a paper is read, and reads the drafts from its answer', async () => {
   const drafts = runtime.teacherOptions('A', 'drafts');
-  assert.equal(drafts.refetchInterval({ state: { data: [{ id: 'd1' }] } }), 15000);
-  assert.equal(drafts.refetchOnWindowFocus, true);
+  const every = (...states) =>
+    drafts.refetchInterval({ state: { data: states.map((state, i) => ({ id: `d${i}`, state })) } });
+  assert.equal(every(undefined, 'named', 'failed', 'read'), 15000, 'an older server sends no state');
+  for (const state of ['waiting', 'reading', 'drafting']) assert.equal(every('read', state), 5000);
+  assert.equal(drafts.refetchInterval({ state: {} }), 15000, 'not there yet');
+  assert.equal(drafts.refetchOnWindowFocus, 'always');
   let url;
   api.defaults.adapter = (config) => {
     url = config.url;

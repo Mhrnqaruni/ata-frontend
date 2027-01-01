@@ -18,6 +18,7 @@ import {
 import PageHeader from '../../components/common/PageHeader';
 import ErrorAlert from '../../components/common/ErrorAlert';
 import QuickGroupReview from '../../components/assessments/QuickGroupReview';
+import useFilesNotSent from '../../areas/assessments/useFilesNotSent';
 import QuickPaperAsk, { PAPER_FAILED, SKIP_FAILED, QuickPaperSkip } from '../../areas/assessments/QuickPaperAsk';
 import service from '../../services/quickAssessmentService';
 import { apiError } from '../../services/api';
@@ -74,11 +75,12 @@ export default function QuickAssessment() {
   const running = ['queued', 'running'].includes(record?.status);
   const ask = record?.status === 'needs_input' && record.result?.kind === 'question_paper_needed'; // design §3.2
   const limited = useLimitRecord(record); // stopped at the handoff by the plan (Phase 1.53): its dialog opens
+  useFilesNotSent(Object.values(files).flat().length, busy);
   useEffect(() => {
     classService
       .getAllClasses()
       .then(setClasses)
-      .catch(() => setError('Classes could not load. You can still create a classless assessment.'));
+      .catch(() => setError({ message: 'Classes could not load. You can still create a classless assessment.' }));
   }, []);
   useEffect(() => {
     if (!id) {
@@ -115,7 +117,7 @@ export default function QuickAssessment() {
           setRecord(null);
           setUnavailable(true);
           setSyncError(false);
-          setError('This preparation is no longer available. Return to Assessments.');
+          setError({ message: 'This preparation is no longer available. Return to Assessments.' });
           return;
         }
         if (!stopped) {
@@ -130,17 +132,18 @@ export default function QuickAssessment() {
       clearTimeout(timer);
     };
   }, [id, record?.revision]);
+  const refuse = (message) => setError({ message }); // a new object: the same words twice are shown twice
   // Checks the chosen files for one role (students, questions, keys) against the type, count and size limits.
   const pick = (role) => (chosen) => {
     setError('');
     const valid = chosen.filter((f) => /\.(pdf|png|jpe?g|webp)$/i.test(f.name));
     if (valid.length !== chosen.length)
-      setError('Only PDFs, PNG, JPG and WebP images are supported. Other files were not added.');
+      refuse('Only PDFs, PNG, JPG and WebP images are supported. Other files were not added.');
     const next = { ...files, [role]: valid };
     const all = Object.values(next).flat();
-    if (all.some((file) => !file.size)) return setError('Empty files cannot be uploaded.');
+    if (all.some((file) => !file.size)) return refuse('Empty files cannot be uploaded.');
     if (all.length > 50 || all.reduce((sum, file) => sum + file.size, 0) > 50 * 1024 * 1024)
-      return setError('Use at most 50 files and 50 MB combined. Your previous selection is kept.');
+      return refuse('Use at most 50 files and 50 MB combined. Your previous selection is kept.');
     setFiles(next);
   };
   const start = async () => {
@@ -149,7 +152,7 @@ export default function QuickAssessment() {
     try {
       const next = await service.start(request.current, settings, files);
       setRecord(next);
-      setParams({ id: next.id });
+      if (window.location.pathname === '/assessments/quick') setParams({ id: next.id }); // not if they've gone elsewhere
       setFiles(emptyFiles());
     } catch (e) {
       setError(apiError(e, 'Upload did not finish. Your selected files are still here; try again.'));
@@ -201,8 +204,7 @@ export default function QuickAssessment() {
   const blockedGroups = !!groups?.issues?.length || !!groups?.groups?.some((g) => g.uncertain);
   const needsAcknowledgement = !!config || record?.status !== 'needs_input';
   const keyIsEnough = !ask && files.keys.length > 0; // the one ask needs the question paper itself
-  const needsSource =
-    record?.status === 'needs_input' && !config && !groupingIssue && !files.questions.length && !keyIsEnough;
+  const needsSource = !needsAcknowledgement && !groupingIssue && !files.questions.length && !keyIsEnough;
   const message =
     labels[record?.stage] ||
     (record?.status === 'completed'
@@ -236,11 +238,7 @@ export default function QuickAssessment() {
         backTo="/assessments"
         backLabel="Back to assessments"
       />
-      {error && (
-        <ErrorAlert reference={error.reference} sx={{ mb: 2 }}>
-          {error.message ?? error}
-        </ErrorAlert>
-      )}
+      {error && <ErrorAlert error={error} intoSight sx={{ mb: 2 }} />}
       {syncError && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           Reconnecting. Showing the last confirmed update.
@@ -255,7 +253,7 @@ export default function QuickAssessment() {
           classes={classes}
           busy={busy}
           start={start}
-          onError={setError}
+          onError={refuse}
         />
       ) : !record ? (
         unavailable ? null : (
@@ -300,7 +298,7 @@ export default function QuickAssessment() {
                     />
                   )}
                   {config && <QuickSchemeReview config={config} busy={busy} changeQuestion={changeQuestion} />}
-                  {ask && <QuickPaperAsk files={files} pick={pick} busy={busy} onError={setError} />}
+                  {ask && <QuickPaperAsk files={files} pick={pick} busy={busy} onError={refuse} />}
                   {!config && !groupingIssue && !ask && !limited && record.status === 'needs_input' && (
                     <div className="qa-recovery-sources">
                       <div className="qa-section-heading">
@@ -316,7 +314,7 @@ export default function QuickAssessment() {
                           files={files.questions}
                           onChange={pick('questions')}
                           disabled={busy}
-                          onError={setError}
+                          onError={refuse}
                         />
                         <QuickFiles
                           label="Answer key"
@@ -324,7 +322,7 @@ export default function QuickAssessment() {
                           files={files.keys}
                           onChange={pick('keys')}
                           disabled={busy}
-                          onError={setError}
+                          onError={refuse}
                         />
                       </div>
                     </div>

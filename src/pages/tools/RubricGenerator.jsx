@@ -27,6 +27,7 @@ import {
 
 // Custom Component Imports
 import ToolPageLayout from '../../components/tools/ToolPageLayout';
+import { NOTHING, chosen, sourceOf } from '../../components/tools/rubricSource';
 import OutputPanel from '../../components/tools/OutputPanel';
 import SourceInputBlock from '../../components/tools/SourceInputBlock'; // <<< Using our new reusable component
 
@@ -39,8 +40,7 @@ import TuneOutlined from '@mui/icons-material/TuneOutlined';
 import toolService from '../../services/toolService';
 import libraryService from '../../services/libraryService';
 import historyService from '../../services/historyService';
-
-// Custom Hook Imports
+import { isPlanLimit } from '../../areas/settings/planLimit';
 import { useSnackbar } from '../../hooks/useSnackbar';
 
 // --- Sub-Component: A specialized input for managing a list of Chips ---
@@ -98,14 +98,8 @@ const SettingsPanel = ({ formState, setFormState, onSubmit, isLoading, libraryTr
   // --- Handlers for the Dual Source Input Blocks ---
   const handleAssignmentText = (value) => setFormState((prev) => ({ ...prev, assignment_text: value }));
   const handleAssignmentFile = (file) => setFormState((prev) => ({ ...prev, assignment_file: file }));
-  const handleAssignmentLibrary = (field, value) => {
-    const newState = { ...formState, assignment_library: { ...formState.assignment_library, [field]: value } };
-    // Reset child dropdowns on parent change
-    if (field === 'selected_level') {
-      newState.assignment_library.selected_year = null; /* etc. */
-    }
-    setFormState(newState);
-  };
+  const handleAssignmentLibrary = (field, value) =>
+    setFormState((prev) => ({ ...prev, assignment_library: chosen(prev.assignment_library, field, value) }));
 
   // For the second source block, we need separate handlers
   const handleGuidanceText = (value) => setFormState((prev) => ({ ...prev, guidance_text: value }));
@@ -228,13 +222,7 @@ const RubricGenerator = () => {
     // State for the primary (Assignment) source
     assignment_text: '',
     assignment_file: null,
-    assignment_library: {
-      selected_level: null,
-      selected_year: null,
-      selected_subject: null,
-      selected_book: null,
-      selected_chapters: [],
-    },
+    assignment_library: NOTHING,
     // State for the secondary (Guidance) source
     guidance_text: '',
     // State for rubric structure
@@ -264,8 +252,7 @@ const RubricGenerator = () => {
     const settingsForApi = {
       grade_level: educationLabel(formState.education, formState.grade_level),
       education: formState.education,
-      assignment_text: formState.assignment_text,
-      assignment_chapter_paths: formState.assignment_library.selected_chapters.map((c) => c.path),
+      ...sourceOf(formState),
       guidance_text: formState.guidance_text,
       criteria: formState.criteria,
       levels: formState.levels,
@@ -282,6 +269,7 @@ const RubricGenerator = () => {
       const response = await toolService.generateContent(requestPayload, formState.assignment_file);
       setGeneratedContent(response.content);
     } catch (err) {
+      if (isPlanLimit(err)) return; // its window says it
       setError(err.message || 'An unexpected error occurred.');
     } finally {
       setIsLoading(false);

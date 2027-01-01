@@ -58,6 +58,10 @@ const reviewService = {
         // #67: an unmatched sheet's alert reads these two.
         isOutsider: data.isOutsider ?? false,
         matchNote: data.matchNote ?? null,
+        // Phase 1.73: whether it can be given to a student, its number, and what a paper that was given says.
+        canMatch: data.canMatch ?? false,
+        paperNumber: data.paperNumber ?? null,
+        matchedFrom: data.matchedFrom ?? null,
       };
     } catch (error) {
       console.error(`Error fetching review data for student ${studentId} in job ${jobId}:`, error);

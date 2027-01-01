@@ -1,5 +1,5 @@
 // The homework list's rows (SOT-10; design.md §3.10): each class pupil once, with their state, answers so far, points
-// and time once handed in, and walk-ins apart, from the run's summary and progress read, matched by school number.
+// and time once handed in, and walk-ins apart, from the run's summary and progress read, matched by attempt.
 // Area: quizzes
 
 // The summary's statuses as the page's three states: handed in, working, not started (a closed run's "absent" too).
@@ -16,10 +16,12 @@ const number = (value) =>
 export function homeworkRows(summary, progress = []) {
   if (!summary) return { pupils: [], walkIns: [], total: 0 };
   const total = summary.questions?.length || 0;
+  // By the attempt's id, as a number can be corrected meanwhile (Phase 1.58); by number while the server sends no id.
   const opened = new Map();
-  for (const attempt of progress) opened.set(number(attempt.display_student_id || attempt.student_id), attempt);
+  for (const attempt of progress)
+    opened.set(attempt.attempt_id ?? number(attempt.display_student_id || attempt.student_id), attempt);
   const row = (pupil) => {
-    const attempt = pupil.display_id ? opened.get(number(pupil.display_id)) : undefined;
+    const attempt = opened.get(pupil.attempt_id) ?? (pupil.display_id && opened.get(number(pupil.display_id)));
     const state = STATE_OF[pupil.status] || 'notStarted';
     const handedIn = state === 'handedIn';
     return {

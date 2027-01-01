@@ -1,0 +1,21 @@
+/* A paper given to a student of the class (Phase 1.73, W4): its buttons in the results list and on the paper's page, and */
+/* the window's text and list. */
+/* Area: assessments */
+
+.mst-match-button.MuiButton-root { flex: none; white-space: nowrap; }
+/* In the list it stands under the paper's note, its words in line with the name above them. */
+.mst-person .mst-match-button.MuiButton-root { justify-self: start; margin: 2px 0 0 -8px; padding: 6px 8px; }
+@media (max-width: 640px) {
+  .mst-match-button.MuiButton-root, .mst-match-option.MuiMenuItem-root { min-height: 44px; }
+}
+
+.mst-match-text { margin: 0 0 16px; font-size: 15px; line-height: 24px; color: var(--mst-ink-2); }
+.mst-match-text:last-child { margin-bottom: 0; }
+.mst-match-hint { color: var(--mst-ink-2); }
+
+/* A student who has a paper is grey, but the line that says why stays readable. */
+.mst-match-option.MuiMenuItem-root { display: grid; justify-items: start; gap: 0; white-space: normal; }
+.mst-match-option.MuiMenuItem-root.Mui-disabled { opacity: 1; }
+.mst-match-option.Mui-disabled .mst-match-student { opacity: 0.45; }
+.mst-match-student { overflow-wrap: anywhere; }
+.mst-match-second { font-size: 12px; line-height: 16px; color: var(--mst-ink-2); }

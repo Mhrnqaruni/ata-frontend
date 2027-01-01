@@ -8,6 +8,7 @@ import { build } from 'esbuild';
 const bundle = await build({
   stdin: {
     contents: `export * from './src/areas/assessments/realisticRules.js';
+export { stepWords } from './src/areas/assessments/progress/feedbackRules.js';
 export { filenameFrom, default as saveBlob } from './src/utils/saveBlob.js';`,
     resolveDir: process.cwd(),
   },
@@ -116,6 +117,7 @@ const OPEN = { disabled: false, line: '', prepares: false };
 const PREPARES = { disabled: false, line: '', prepares: true };
 const shut = (line) => ({ disabled: true, line, prepares: false });
 const AI = 'Comments on the marked paper are written by AI from your marking.';
+const DOWNLOADING = 'The feedback is ready. Downloading it now…';
 
 test('ready: every item downloads at once, with the AI line and Redraw the red marks under the commented paper', () => {
   assert.deepEqual(items({}), {
@@ -147,13 +149,7 @@ test('redrawing asks first, with the words for it', () => {
   assert.deepEqual([r.WORDS.redraw, r.WORDS.cancel], ['Redraw', 'Cancel']);
 });
 
-test('with the dialog closed, the menu reads the status every 5 s until it ends, and says when it is ready', () => {
-  assert.equal(r.WATCH_MS, 5000);
-  const end = (body) => r.watchEnd(r.readStatus({ ...READY, ...body }));
-  assert.equal(end({ status: 'preparing', stage: 'marking', done: 1, total: 2 }), null);
-  assert.equal(end({}), 'ready');
-  for (const status of ['needed', 'interrupted', 'failed', 'unavailable'])
-    assert.equal(end({ status }), 'stop', status);
+test('the message once it is ready names the student', () => {
   assert.equal(r.WORDS.ready('Ana Lopez'), 'Feedback for Ana Lopez is ready');
   assert.equal(r.WORDS.ready(''), 'Feedback is ready');
   assert.equal(r.WORDS.ready(undefined), 'Feedback is ready');
@@ -171,7 +167,7 @@ test('not ready yet: a click on any item, the report too, prepares first and the
 });
 
 test('while preparing, every item says the stage and is disabled', () => {
-  const writing = shut('Preparing · writing the feedback');
+  const writing = shut('Writing the feedback');
   assert.deepEqual(items({ status: 'preparing', stage: 'writing' }), {
     pdf: writing,
     docx: writing,
@@ -182,14 +178,27 @@ test('while preparing, every item says the stage and is disabled', () => {
   });
   assert.equal(
     items({ status: 'preparing', stage: 'marking', done: 1, total: 3 }).pdf.line,
-    'Preparing · marking page 2 of 3'
+    'Putting the comments on page 2 of 3'
   );
   assert.equal(
     items({ status: 'preparing', stage: 'marking', done: 3, total: 3 }).grade.line,
-    'Preparing · marking page 3 of 3'
+    'Putting the comments on page 3 of 3'
   );
   // A preparation that hasn't said its stage is at the first one.
-  assert.equal(items({ status: 'preparing' }).comments.line, 'Preparing · writing the feedback');
+  assert.equal(items({ status: 'preparing' }).comments.line, 'Writing the feedback');
+});
+
+test('while the one call says it is written, every item says how far it is and about how long it takes', () => {
+  const wait = { state: 'running', step: 'writing', since: 100, expected: 433, late: false, seen: 2 };
+  const entry = { state: 'running', step: 'writing', done: 0, total: 2, wait };
+  const line = shut('Writing the feedback · about 6 minutes left');
+  const shown = r.menuItems(r.writingStatus(entry));
+  assert.deepEqual(shown, { pdf: line, docx: line, retry: null, comments: line, again: null, grade: line });
+  // No kept pages: there is no marked paper to wait for.
+  const words = r.menuItems(r.writingStatus({ ...entry, total: 0 }));
+  assert.deepEqual([words.pdf, words.grade], [line, shut('No kept pages for this paper')]);
+  // A closed menu knows only the state.
+  assert.equal(r.menuItems(r.writingStatus({ state: 'running' })).grade.line, 'Writing the feedback');
 });
 
 test('after a failure the report still downloads at once, and Try again and the marked paper prepare again', () => {
@@ -257,40 +266,39 @@ test("nothing is greyed out because of a comment's length: an old body's warning
   assert.deepEqual(r.menuItems(r.readStatus(old)), items({}));
 });
 
-// A stubbed API that answers `prepare` and then each `status` call from a list, and records the steps and the line the
-// dialog shows for each, with the dialog's own withCounts.
+// A stubbed API that answers the press and then each look from a list, and records the steps and the line the dialog
+// shows for each.
 function stubbed(first, later = [], { failDownload, report = false } = {}) {
-  const log = { waits: [], states: [], downloads: 0, statusCalls: 0 };
+  const log = { waits: [], states: [], downloads: 0, looks: 0 };
   let closed = false;
-  let last = null;
   const api = {
-    prepare: async () => (first instanceof Error ? Promise.reject(first) : r.readStatus(first)),
-    status: async () => r.readStatus(later[log.statusCalls++]),
+    prepare: async () => (first instanceof Error ? Promise.reject(first) : r.entryOf(r.readStatus(first))),
+    look: async () => r.entryOf(r.readStatus(later[log.looks++])),
     download: async () => {
       log.downloads += 1;
       if (failDownload) throw failDownload;
     },
     report,
     wait: async (ms) => log.waits.push(ms),
-    onState: (state, phase) => {
-      last = r.withCounts(state, last);
-      const following = phase === 'preparing' || phase === 'download';
-      log.states.push([phase, following ? r.stageLine(last) : r.stopLine(phase, last)]);
+    onState: (entry, phase) => {
+      const line = phase === 'download' ? r.WORDS.downloading : r.stopWords(phase, entry);
+      log.states.push([phase, phase === 'preparing' ? r.stepWords(entry) : line]);
     },
     stopped: () => closed,
   };
   return { api, log, close: () => (closed = true) };
 }
 
-test("the dialog's words (SOT-6 frontend)", () => {
-  assert.equal(r.WORDS.title, 'Preparing feedback');
-  assert.equal(
-    r.WORDS.aboutTime,
-    "Usually 2–4 minutes for a student. Longer when the AI is busy. You can close this; it keeps going. We'll tell you here when it's ready."
-  );
-  assert.equal(r.stageLine({ stage: 'writing' }), 'Writing the feedback…');
-  assert.equal(r.stageLine({ stage: 'marking', done: 0, total: 3 }), 'Marking page 1 of 3…');
-  assert.equal(r.stageLine(null), 'Writing the feedback…');
+test('a status reads as a student of the one call, so an older server is followed the same way', () => {
+  const entry = (body) => r.entryOf(r.readStatus({ ...READY, ...body }));
+  const step = { done: 0, total: 0, wait: null };
+  assert.deepEqual(entry({ status: 'preparing' }), { state: 'running', step: 'writing', ...step });
+  const drawing = { state: 'running', step: 'drawing', done: 1, total: 3, wait: null };
+  assert.deepEqual(entry({ status: 'preparing', stage: 'marking', done: 1, total: 3 }), drawing);
+  assert.equal(entry({ status: 'needed' }), null);
+  assert.deepEqual(entry({}), { state: 'ready' });
+  const failed = { state: 'failed', drawingOnly: true, interrupted: false, reason: 'No answer.' };
+  assert.deepEqual(entry({ status: 'failed', stage: 'marking', reason: 'No answer.' }), failed);
 });
 
 test('the report: prepare, follow every 2 s through writing and each page, then download once', async () => {
@@ -306,10 +314,10 @@ test('the report: prepare, follow every 2 s through writing and each page, then 
   assert.equal(await r.runPreparation(run.api), 'downloaded');
   assert.deepEqual(run.log.waits, [2000, 2000, 2000]);
   assert.deepEqual(run.log.states, [
-    ['preparing', 'Writing the feedback…'],
-    ['preparing', 'Marking page 1 of 2…'],
-    ['preparing', 'Marking page 2 of 2…'],
-    ['download', 'Marking page 2 of 2…'],
+    ['preparing', 'Writing the feedback'],
+    ['preparing', 'Putting the comments on page 1 of 2'],
+    ['preparing', 'Putting the comments on page 2 of 2'],
+    ['download', DOWNLOADING],
   ]);
   assert.equal(run.log.downloads, 1);
 });
@@ -325,7 +333,7 @@ test('a failed preparation still gives the report: the plain version, or whole w
   );
   assert.equal(await r.runPreparation(plain.api), 'plain');
   assert.equal(plain.log.downloads, 1);
-  assert.deepEqual(plain.log.states.at(-1), ['plain', `Personal comments couldn't be written. ${busy}`]);
+  assert.deepEqual(plain.log.states.at(-1), ['plain', `The feedback couldn't be written. ${busy} The marks are safe.`]);
 
   const whole = stubbed({ status: 'failed', stage: 'marking', done: 1, total: 2, reason: busy }, [], { report: true });
   assert.equal(await r.runPreparation(whole.api), 'downloaded');
@@ -336,20 +344,33 @@ test('a failure stops the marked paper, with the words for the stage it failed a
   const words = stubbed({ status: 'preparing', stage: 'writing' }, [{ status: 'failed', stage: 'writing' }]);
   assert.equal(await r.runPreparation(words.api), 'failed');
   assert.equal(words.log.downloads, 0);
-  assert.deepEqual(words.log.states.at(-1), ['failed', "Personal comments couldn't be written."]);
+  assert.deepEqual(words.log.states.at(-1), ['failed', "The feedback couldn't be written. The marks are safe."]);
 
   const paper = stubbed({ status: 'failed', stage: 'marking', done: 1, total: 2, reason: 'No answer.' });
   assert.equal(await r.runPreparation(paper.api), 'failed');
-  assert.deepEqual(paper.log.states, [['failed', "Couldn't prepare the marked paper. No answer."]]);
+  const notDrawn = "The comments couldn't be put on the paper. The report is ready under Download.";
+  assert.deepEqual(paper.log.states, [['failed', notDrawn]]);
 });
 
 test('an interruption stops the following, for the report and the marked paper alike', async () => {
   for (const report of [false, true]) {
     const stopped = stubbed({ status: 'interrupted', stage: 'marking', done: 1, total: 3 }, [], { report });
-    assert.equal(await r.runPreparation(stopped.api), 'stopped');
+    assert.equal(await r.runPreparation(stopped.api), 'failed');
     assert.deepEqual([stopped.log.waits.length, stopped.log.downloads], [0, 0]);
-    assert.deepEqual(stopped.log.states, [['stopped', 'Preparation stopped.']]);
+    assert.deepEqual(stopped.log.states[0][0], 'failed');
   }
+  const writing = stubbed({ status: 'interrupted', stage: 'writing' });
+  await r.runPreparation(writing.api);
+  const line = 'The feedback stopped. It was interrupted on our side. The marks are safe.';
+  assert.deepEqual(writing.log.states, [['failed', line]]);
+});
+
+test('a mark that changes while it is written stops the following, and nothing downloads', async () => {
+  const run = stubbed({ status: 'preparing', stage: 'writing' }, [], { report: true });
+  run.api.look = async () => ({ state: 'changed' });
+  assert.equal(await r.runPreparation(run.api), 'changed');
+  assert.equal(run.log.downloads, 0);
+  assert.deepEqual(run.log.states.at(-1), ['changed', 'A mark changed after the feedback was written.']);
 });
 
 test('a refusal shows the status it carries; any other error shows its own words', async () => {
@@ -381,7 +402,7 @@ test('closing the dialog stops the following, and the job is left to run', async
     run.close();
   };
   assert.equal(await r.runPreparation(run.api), 'closed');
-  assert.equal(run.log.statusCalls, 0);
+  assert.equal(run.log.looks, 0);
   assert.equal(run.log.downloads, 0);
 });
 
@@ -391,8 +412,8 @@ test('Try again: prepares, follows, and ends ready without downloading; failing 
   assert.equal(await r.runPreparation(run.api), 'ready');
   assert.equal(run.log.downloads, 0);
   assert.deepEqual(run.log.states, [
-    ['preparing', 'Writing the feedback…'],
-    ['download', 'Writing the feedback…'],
+    ['preparing', 'Writing the feedback'],
+    ['download', DOWNLOADING],
   ]);
   assert.equal(r.doneWords('retry'), 'Feedback ready to download.');
   assert.deepEqual(
@@ -412,7 +433,7 @@ test('Try again: prepares, follows, and ends ready without downloading; failing 
   assert.equal(await r.runPreparation(again.api), 'failed');
   assert.deepEqual(again.log.states.at(-1), [
     'failed',
-    "Personal comments couldn't be written. The AI is busy right now.",
+    "The feedback couldn't be written. The AI is busy right now. The marks are safe.",
   ]);
 });
 
@@ -446,11 +467,11 @@ test('make again: its own job, or a preparation when the paper is not ready yet,
 
   // Through the dialog's loop: the commented paper is marked again, then downloaded.
   const run = stubbed(again, [READY]);
-  run.api.prepare = () => r.makeAgainOrPrepare(async () => again, prepare);
+  run.api.prepare = async () => r.entryOf(await r.makeAgainOrPrepare(async () => again, prepare));
   assert.equal(await r.runPreparation(run.api), 'downloaded');
   assert.deepEqual(run.log.states, [
-    ['preparing', 'Marking page 1 of 2…'],
-    ['download', 'Marking page 2 of 2…'],
+    ['preparing', 'Putting the comments on page 1 of 2'],
+    ['download', DOWNLOADING],
   ]);
 });
 
@@ -467,7 +488,7 @@ test('a refused download says why when its 409 carries the status that disables 
     'Finish the review first'
   );
   const marking = { status: 'preparing', stage: 'marking', done: 0, total: 2 };
-  assert.equal(r.refusalWords(refusal(marking), 'comments'), 'Preparing · marking page 1 of 2');
+  assert.equal(r.refusalWords(refusal(marking), 'comments'), 'Putting the comments on page 1 of 2');
   // A status that leaves the item open (its line is no reason), an error with no status, and the report's items keep
   // the error's words.
   assert.equal(r.refusalWords(refusal({ status: 'needed' }), 'comments'), 'Could not download the marked paper.');
@@ -475,19 +496,10 @@ test('a refused download says why when its 409 carries the status that disables 
   assert.equal(r.refusalWords(refusal(noScript), 'pdf'), 'Could not download the marked paper.');
 });
 
-test('while it downloads, the dialog keeps the last stage and page counts the ready status lacks', () => {
-  const ready = r.readStatus(READY);
-  assert.deepEqual([ready.stage, ready.done, ready.total], [null, 0, 0]);
-  const shown = r.withCounts(ready, r.readStatus({ status: 'preparing', stage: 'marking', done: 2, total: 3 }));
-  assert.deepEqual([shown.status, shown.stage, shown.done, shown.total], ['ready', 'marking', 3, 3]);
-  assert.equal(r.stageLine(shown), 'Marking page 3 of 3…');
-  // A student with no kept pages only ever writes, so the line stays "Writing the feedback…".
-  const words = r.withCounts(ready, r.readStatus({ status: 'preparing', stage: 'writing', hasPaper: false }));
-  assert.equal(r.stageLine(words), 'Writing the feedback…');
-  // A status with its own stage is kept as it is, and with nothing seen before there is nothing to keep.
-  const failed = r.readStatus({ status: 'failed', stage: 'marking', done: 1, total: 3, reason: 'No answer.' });
-  assert.equal(r.withCounts(failed, shown), failed);
-  assert.equal(r.withCounts(ready, null), ready);
+test("a refused press on the page's line says why, or the error's own words", () => {
+  const notFinal = { realistic: r.readStatus({ status: 'unavailable', reason: 'not_final' }) };
+  assert.equal(r.pressRefused(Object.assign(new Error('x'), notFinal)), 'Finish the review first');
+  assert.equal(r.pressRefused(new Error('Network Error')), 'Network Error');
 });
 
 test('prepare all: the counts are read safely, and the words say how many are queued and ready', () => {

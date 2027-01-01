@@ -93,11 +93,12 @@ export async function downloadAllReports(kind, runId, format = 'docx') {
 // A live run's spreadsheet, as the server makes it today.
 export const downloadLiveSpreadsheet = (runId) => quizService.exportSessionCSV(runId);
 
-// Matches a walk-in to a pupil on the class list, by that pupil's school ID; the services refresh the results.
-export const matchWalkIn = (kind, runId, recordId, schoolId) =>
+// Matches a walk-in to a student on the class list, by the student's id in the app, because a number can be corrected
+// meanwhile (Phase 1.58); the services refresh the results.
+export const matchWalkIn = (kind, runId, recordId, studentId) =>
   kind === 'live'
-    ? quizService.assignOutsiderToStudent(runId, recordId, schoolId)
-    : quizSPService.assignOutsiderToStudent(runId, recordId, schoolId);
+    ? quizService.assignOutsiderToStudent(runId, recordId, studentId)
+    : quizSPService.assignOutsiderToStudent(runId, recordId, studentId);
 
 // A live run's answers that AI marking couldn't decide, for the teacher to mark.
 export const marksWaiting = (runId) =>

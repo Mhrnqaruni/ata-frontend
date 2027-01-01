@@ -6,6 +6,7 @@ import { formatDay } from '../../../utils/dates';
 import { codeWords } from '../../organizations/orgWords';
 import { readSharedWith, whoHasIt } from '../../organizations/share/shareRules';
 import { SHARE } from '../../organizations/share/shareWords';
+import { isUntitled } from '../untitled';
 import { SHARING } from './sharingWords';
 
 export const TABS = { mine: 'mine', shared: 'shared' };
@@ -45,9 +46,11 @@ export const sharedChip = (quiz, organization) =>
  * The ⋯ menu item sharing adds after Make a copy, for one row: in an organisation Share… (which also changes who has it
  * and stops sharing); in Personal, for a teacher who is in an organisation, Copy to ⟨Org⟩. An archived quiz, or one with
  * no questions, can't be shared or copied there, so it has neither: a control that can only refuse is worse than none.
+ * One without a title isn't shared until it has one; its copy in ⟨Org⟩ is an untitled draft again, so it may go there.
  */
 export function sharingItems(quiz, { organization, inOrganization } = {}) {
   if (!organization || quiz.archived_at || quiz.question_count === 0) return [];
+  if (inOrganization && isUntitled(quiz) && !isShared(quiz)) return []; // a shared one can still be stopped
   return [inOrganization ? 'share' : 'copyToOrg'];
 }
 

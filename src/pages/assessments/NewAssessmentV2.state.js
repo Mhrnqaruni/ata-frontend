@@ -28,6 +28,9 @@ export const initialStateV2 = {
   error: null,
 };
 
+/** What the wizard starts with: blank, or a draft from the address that is just opening. */
+export const stateAtFirst = (analysisId) => (analysisId ? { ...initialStateV2, status: 'parsing' } : initialStateV2);
+
 // The question paper's and answer key's names and sizes, in order: what "the files differ" compares, with no hashing.
 const filesKey = ({ questionFiles, answerKeyFiles }) =>
   JSON.stringify([questionFiles, answerKeyFiles].map((files) => files.map((file) => [file.name, file.size])));
@@ -38,6 +41,23 @@ const filesKey = ({ questionFiles, answerKeyFiles }) =>
  * the same files.
  */
 export const filesChanged = (state) => Boolean(state.config) && filesKey(state) !== state.readFiles;
+
+/**
+ * How many question-paper and answer-key files were chosen and aren't on the server yet: the ones of the last reading
+ * are. None while one runs: they're on their way, and closing the tab asks for them (sendingPapers.js).
+ */
+export function papersNotSent(state, running = false) {
+  const there = new Set(
+    JSON.parse(state.readFiles || '[]')
+      .flat()
+      .map(String)
+  );
+  const chosen = [...state.questionFiles, ...state.answerKeyFiles];
+  return running ? 0 : chosen.filter((file) => !there.has(String([file.name, file.size]))).length;
+}
+
+/** Whether these are the files that couldn't be read, so "Try again" sends the same ones once more (Phase 1.73, W2). */
+export const sameFiles = (state) => state.questionFiles.length > 0 && filesKey(state) === state.readFiles;
 
 // This reducer function manages all state transitions for the V2 wizard.
 export function wizardReducerV2(state, action) {
@@ -99,6 +119,9 @@ export function wizardReducerV2(state, action) {
       return { ...state, status: 'reviewing', config: action.payload, readFiles: filesKey(state) };
     case 'PARSE_FAILURE':
       return { ...state, status: 'setup', error: action.payload };
+    case 'READ_FAILED':
+      // A first reading failed. Its draft stays open with these files; its reason comes with its status (Phase 1.73).
+      return { ...state, status: 'setup', error: null, readFiles: filesKey(state) };
     case 'START_SUBMITTING':
       return { ...state, status: 'submitting', error: null };
     case 'SUBMIT_FAILURE':

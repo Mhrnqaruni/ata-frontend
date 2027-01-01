@@ -64,7 +64,7 @@ export const CREDITS = {
     `Your organisation's trial ends on ${end}. Ask an admin${admin ? ` (${admin})` : ''} about what comes next.`,
   orgTrialAdmin: (end, org) => `After ${end}, AI work in ${org || 'your organisation'} pauses until it has a plan. `,
   contactUs: 'Contact us',
-  ended: "This organisation's plan has ended, so new AI work is paused.",
+  ended: 'This organisation has no plan, so AI work is paused.',
   firstClass: (n) => `Includes ${figure(n)} credits for your first class (no end date)`,
   extra: (n, date) => `Includes ${figure(n)} extra credits from MySmartTeach (${until(date)})`,
   held: (n) => `${figure(n)} held for work in progress`,

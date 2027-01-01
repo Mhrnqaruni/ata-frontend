@@ -87,6 +87,17 @@ test('handed in 1 · working 1 · not started 1, each pupil once, the walk-in ap
   assert.deepEqual(counters(null), { handedIn: null, working: null, notStarted: null }, 'loading: dashes');
 });
 
+test('a student whose number was corrected meanwhile keeps their answers and time: the attempt says whose they are', () => {
+  const [ada, ...others] = summary.pupils;
+  const corrected = { ...summary, pupils: [{ ...ada, display_id: '1207-2', attempt_id: 'a1' }, ...others] };
+  const [row] = homeworkRows(corrected, [{ ...progress[0], attempt_id: 'a1' }]).pupils;
+  assert.deepEqual([row.number, row.answered, row.seconds, row.studentId], ['1207-2', 2, 754, 'S-700']);
+  // Without a number on either side nobody gets somebody else's answers.
+  const nobody = { ...summary, pupils: [{ ...ada, display_id: null }] };
+  const [blank] = homeworkRows(nobody, [{ ...progress[0], display_student_id: '', student_id: '' }]).pupils;
+  assert.deepEqual([blank.answered, blank.studentId], [0, null]);
+});
+
 test('honest numbers: the average says whom it covers, and a missing score is never 0', () => {
   assert.equal(
     HOMEWORK.average({ count: 3, all: true, average: 16, max: 20 }),
